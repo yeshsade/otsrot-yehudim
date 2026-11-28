@@ -64,6 +64,7 @@ class LeanProbe : Instrumentation() {
         if (mode == "hostile") { hostile(); return }
         if (mode == "sharp") { sharp(); return }
         if (mode == "sorttop") { sortTop(); return }
+        if (mode == "split") { splitScreen(); return }
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
@@ -1752,6 +1753,61 @@ class LeanProbe : Instrumentation() {
             SystemClock.sleep(3000); waitForIdleSync()
             onMainChecked { list.finish() }
             record("the list opens after the broken files")
+            result.putString("stream", "Passed $passed checks.\n")
+            finish(Activity.RESULT_OK, result)
+        } catch (error: Throwable) {
+            result.putString("stream", "FAILED after $passed checks: ${error.stackTraceToString()}")
+            finish(Activity.RESULT_CANCELED, result)
+        }
+    }
+
+    /**
+     * Owner, 2026-11-28: "when I split the screen top and bottom the app doesn't respond" — it did not flip or zoom.
+     * In the lower window a touch's place on the screen is far below its place in the window, and every drag was
+     * taken for a pull from the phone's bottom edge. Here a drag in the middle of the window that sits low on the
+     * screen must move the pages; a pull from the window's own edge (the phone's, in full screen) still must not.
+     */
+    private fun splitScreen() {
+        val result = Bundle()
+        try {
+            waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            app.settings.whatsAppPromptDismissed = true; app.settings.bookmarkHintNever = true
+            app.settings.frameMode = com.yeshsade.otzarot.reader.data.FramePolicy.TAP
+            val reader = openDoc()
+            waitLoaded(reader)
+            val v = pdfView(reader)
+            SystemClock.sleep(3000); waitForIdleSync()
+            onMainChecked { field<Any>(reader, "chrome").let { it.javaClass.getMethod("hide").invoke(it) } }
+            SystemClock.sleep(1500); waitForIdleSync()
+            var height = 0
+            onMainChecked { height = reader.window.decorView.height; check(field<View>(reader, "header").visibility != View.VISIBLE) { "frame is up" } }
+            // the lower window of a split screen: the window starts this far down the screen
+            val windowTop = height * 0.9f
+            fun dragAt(windowY: Float, dy: Float, shift: Float) {
+                fun send(action: Int, y: Float) = runOnMainSync {
+                    val now = SystemClock.uptimeMillis()
+                    val e = MotionEvent.obtain(now, now, action, v.width / 2f, y + shift, 0)
+                    e.offsetLocation(0f, -shift) // in the window: y; on the screen: y + shift
+                    reader.dispatchTouchEvent(e); e.recycle()
+                }
+                send(MotionEvent.ACTION_DOWN, windowY)
+                for (i in 1..10) { send(MotionEvent.ACTION_MOVE, windowY + dy * i / 10); SystemClock.sleep(16) }
+                send(MotionEvent.ACTION_UP, windowY + dy)
+                SystemClock.sleep(1500); waitForIdleSync()
+            }
+            var before = 0f
+            onMainChecked { before = v.currentYOffset }
+            dragAt(height / 2f, -height / 4f, windowTop)
+            var after = 0f
+            onMainChecked { after = v.currentYOffset }
+            check(kotlin.math.abs(after - before) > 50f) { "a drag in the middle of a low window did not move the pages ($before -> $after)" }
+            record("In the lower window of a split screen a drag moves the pages")
+            onMainChecked { before = v.currentYOffset }
+            dragAt(3f, height / 3f, 0f)
+            onMainChecked { after = v.currentYOffset }
+            check(kotlin.math.abs(after - before) < 1f) { "a pull from the top edge moved the pages ($before -> $after)" }
+            record("A pull from the phone's top edge still does not move the pages")
+            onMainChecked { reader.finish() }
             result.putString("stream", "Passed $passed checks.\n")
             finish(Activity.RESULT_OK, result)
         } catch (error: Throwable) {

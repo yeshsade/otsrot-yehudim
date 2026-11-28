@@ -348,9 +348,21 @@ class ReaderActivity : AppCompatActivity() {
         return super.dispatchTouchEvent(event)
     }
 
+    /**
+     * The touch is measured inside this window, not on the whole screen: in a split screen the window starts in the
+     * middle of the screen, and every touch in the lower window counted as "from the phone's bottom edge" — the pages
+     * would not move at all (owner, 2026-11-28).
+     */
     private fun fromPhoneEdge(event: MotionEvent): Boolean {
-        val height = window.decorView.height
-        return height > 0 && (event.rawY < edgeTop || event.rawY > height - edgeBottom)
+        val decor = window.decorView
+        val height = decor.height
+        if (height <= 0) return false
+        // a window in a split screen may not reach the phone's top or bottom: no phone pull starts at that side
+        val at = IntArray(2); decor.getLocationOnScreen(at)
+        val screen = android.graphics.Point().also { @Suppress("DEPRECATION") windowManager.defaultDisplay.getRealSize(it) }
+        val atTop = at[1] <= ui.dp(2)
+        val atBottom = at[1] + height >= screen.y - ui.dp(2)
+        return (atTop && event.y < edgeTop) || (atBottom && event.y > height - edgeBottom)
     }
 
     private fun inside(view: View, event: MotionEvent): Boolean {
