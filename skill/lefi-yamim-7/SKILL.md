@@ -33,6 +33,13 @@ Review the seven real Tehillim day boundaries and the end of Psalm 150. Set `teh
 
 Before layout, inspect the actual Gemara amud identities as well as daily page counts. Restore the Skill 6 manual gate: any duplicated amud or unusual daily run requires one owner question at a time confirming whether A, B or both are duplicated and the affected daily source range. A duplicate can straddle two apparently normal four-page runs, so counts alone are insufficient. Never call a duplicate an auxiliary page or remove its progress box without the owner's source classification. Preserve both copies and all their commentary; copies of the same amud on the confirmed day share one field and one progress unit. Record the complete reviewed daily partition in `gemara_review` in the source-hash-bound answers, never by editing derived `day_pages` or PDF pages. Unconfirmed, incomplete or contradictory review stops before layout. See `references/source-review.md` for the input contract.
 
+
+## החלטה מאושרת — השלמות במהדורת לפי נושאים (29.11.2026)
+
+במהדורת **לפי נושאים**, כל השלמה מהשבוע הקודם תופיע **מיד לפני תחילת הנושא שלה, ללא תיבות סימון**. תוכן העניינים יפנה לתחילת ההשלמה, ומשם ממשיכים ללימוד הנושא של השבוע הנוכחי.
+
+**מצב: ההחלטה מאושרת, אך עדיין דורשת יישום בקוד ובחוברות.** עדכון זה מתעד את ההחלטה בלבד ואינו מעיד שהיא כבר יושמה או שהחוברות הקיימות עודכנו.
+
 ## Agreed placement rules
 
 All checkbox rules below apply to current-week study pages only. Previous-week completion pages keep their content and navigation without progress boxes.
