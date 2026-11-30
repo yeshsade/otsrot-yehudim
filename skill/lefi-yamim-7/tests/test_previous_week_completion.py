@@ -22,7 +22,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'scripts'), str(ROOT / 'days/scripts')]
 import build_booklet as builder
-from validate_booklet import validate_progress_scope
+from validate_booklet import validate_progress_scope, validate_topics_completions
 
 
 class PreviousWeekCompletionTests(unittest.TestCase):
@@ -83,11 +83,39 @@ class PreviousWeekCompletionTests(unittest.TestCase):
                         self.assertEqual(list(page.widgets() or ()), [])
                         self.assertIn(f"Study source {row['source_page']}", page.get_text())
                         current = next(r for r in progress['pages'] if r.get('source_page') == row['source_page'] - 4)
+                        if edition == 'topics':
+                            self.assertEqual(row['page'] + 1, current['page'])
+                            contents = next(r for r in progress['pages'] if r['topic_id'] == 'contents')
+                            self.assertTrue(any(link.get('page') == row['page'] - 1
+                                                for link in pdf[contents['page'] - 1].get_links()))
                         self.assertTrue(any(link.get('page') == current['page'] - 1 for link in page.get_links()))
                         self.assertTrue(any(link.get('page') == row['page'] - 1 for link in pdf[current['page'] - 1].get_links()))
                 audit = json.loads((output.parent / 'validation.json').read_text())
                 self.assertTrue(audit['previous_week_pages_have_no_checkboxes'])
                 self.assertTrue(audit['progress_checks_cover_current_week_only'])
+
+    def test_topics_validator_rejects_appendix_and_skipped_initial_commentary(self):
+        rows = [{'page': 1, 'topic_id': 'contents', 'week_offset': 0},
+                {'page': 2, 'topic_id': 'gemara', 'week_offset': -1},
+                {'page': 3, 'topic_id': 'gemara', 'week_offset': 0},
+                {'page': 4, 'topic_id': 'gemara', 'week_offset': 0}]
+        with fitz.open() as doc:
+            for _ in rows:
+                doc.new_page()
+            for start, target in ((1, 2), (2, 3), (3, 2)):
+                doc[start - 1].insert_link({'kind': fitz.LINK_GOTO,
+                    'from': fitz.Rect(10, 10, 30, 30), 'page': target - 1})
+            validate_topics_completions(doc, rows)
+            misplaced = [dict(row) for row in rows]
+            misplaced[1]['week_offset'], misplaced[3]['week_offset'] = 0, -1
+            with self.assertRaisesRegex(ValueError, 'immediately precede'):
+                validate_topics_completions(doc, misplaced)
+            page = doc[1]
+            link = page.get_links()[0]
+            link['page'] = 3  # Skip current week's opening commentary page.
+            page.update_link(link)
+            with self.assertRaisesRegex(ValueError, 'Missing completion/current navigation'):
+                validate_topics_completions(doc, rows)
 
     def test_validator_rejects_prior_field_even_if_mislabeled_current(self):
         rows = [{'page': 1, 'week_offset': 0}, {'page': 2, 'week_offset': -1}]

@@ -1,0 +1,237 @@
+{
+  "requires_owner_confirmation": true,
+  "duplicates": [
+    [
+      {
+        "source_page": 4,
+        "day_id": "sunday",
+        "amud": "b"
+      },
+      {
+        "source_page": 6,
+        "day_id": "sunday",
+        "amud": "b"
+      }
+    ],
+    [
+      {
+        "source_page": 10,
+        "day_id": "monday",
+        "amud": "b"
+      },
+      {
+        "source_page": 12,
+        "day_id": "monday",
+        "amud": "b"
+      }
+    ],
+    [
+      {
+        "source_page": 19,
+        "day_id": "wednesday",
+        "amud": "a"
+      },
+      {
+        "source_page": 21,
+        "day_id": "wednesday",
+        "amud": "a"
+      }
+    ],
+    [
+      {
+        "source_page": 25,
+        "day_id": "thursday",
+        "amud": "a"
+      },
+      {
+        "source_page": 27,
+        "day_id": "thursday",
+        "amud": "a"
+      }
+    ],
+    [
+      {
+        "source_page": 32,
+        "day_id": "friday",
+        "amud": "b"
+      },
+      {
+        "source_page": 34,
+        "day_id": "friday",
+        "amud": "b"
+      }
+    ]
+  ],
+  "unusual_days": [
+    "sunday",
+    "monday",
+    "wednesday",
+    "thursday",
+    "friday"
+  ],
+  "day_runs": [
+    {
+      "day_id": "sunday",
+      "source_pages": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "duplicate_amud": "b"
+    },
+    {
+      "day_id": "monday",
+      "source_pages": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "duplicate_amud": "b"
+    },
+    {
+      "day_id": "tuesday",
+      "source_pages": [
+        14,
+        15,
+        16,
+        17
+      ],
+      "duplicate_amud": null
+    },
+    {
+      "day_id": "wednesday",
+      "source_pages": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "duplicate_amud": "a"
+    },
+    {
+      "day_id": "thursday",
+      "source_pages": [
+        24,
+        25,
+        26,
+        27,
+        28,
+        29
+      ],
+      "duplicate_amud": "a"
+    },
+    {
+      "day_id": "friday",
+      "source_pages": [
+        30,
+        31,
+        32,
+        33,
+        34,
+        35
+      ],
+      "duplicate_amud": "b"
+    },
+    {
+      "day_id": "saturday",
+      "source_pages": [
+        36,
+        37,
+        38,
+        39
+      ],
+      "duplicate_amud": null
+    }
+  ],
+  "confirmed_by_owner": true,
+  "resolved_day_runs": [
+    {
+      "day_id": "sunday",
+      "source_pages": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "duplicate_amud": "b"
+    },
+    {
+      "day_id": "monday",
+      "source_pages": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "duplicate_amud": "b"
+    },
+    {
+      "day_id": "tuesday",
+      "source_pages": [
+        14,
+        15,
+        16,
+        17
+      ],
+      "duplicate_amud": null
+    },
+    {
+      "day_id": "wednesday",
+      "source_pages": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "duplicate_amud": "a"
+    },
+    {
+      "day_id": "thursday",
+      "source_pages": [
+        24,
+        25,
+        26,
+        27,
+        28,
+        29
+      ],
+      "duplicate_amud": "a"
+    },
+    {
+      "day_id": "friday",
+      "source_pages": [
+        30,
+        31,
+        32,
+        33,
+        34,
+        35
+      ],
+      "duplicate_amud": "b"
+    },
+    {
+      "day_id": "saturday",
+      "source_pages": [
+        36,
+        37,
+        38,
+        39
+      ],
+      "duplicate_amud": null
+    }
+  ]
+}

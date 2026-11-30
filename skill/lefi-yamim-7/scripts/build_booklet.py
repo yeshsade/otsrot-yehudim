@@ -156,10 +156,18 @@ def build(interior, cover, answers, output, checker, edition="days"):
         for slug, numbers in src["days"].items():
             for n in numbers:
                 source_days[n].add(slug)
+        inserted_contexts = set()
         for n in sorted(src["owners"]):
+            if n in src["contexts"]:
+                continue
+            topic = src["owners"][n]
+            if topic not in inserted_contexts:
+                for previous_n, previous_topic in sorted(src["contexts"].items()):
+                    if previous_topic == topic:
+                        append_source(previous_n, previous=True)
+                inserted_contexts.add(topic)
             choices = source_days[n]
-            append_source(n, next(iter(choices)) if len(choices) == 1 else None,
-                          previous=n in src["contexts"])
+            append_source(n, next(iter(choices)) if len(choices) == 1 else None)
     append_pdf(cover_doc, 3, 3, {"topic_id": "cover"})
     cover_doc.close()
     print(f"LAYOUT_PAGES={len(doc)}", flush=True)
@@ -315,15 +323,11 @@ def build(interior, cover, answers, output, checker, edition="days"):
         insert_toc_links(fitz, doc[toc_number - 1], targets,
                          external_links_from_config(default_toc_config()))
     else:
-        # A previous-week page may sit in the source appendix, away from its
-        # current topic. The TOC opens it first, so provide the actual next
-        # reading destination and the reciprocal context link.
+        # Completions immediately precede their topics. Preserve explicit
+        # next/previous links as well as the physical reading sequence.
         for previous_source, topic in src["contexts"].items():
             prior = segments.get((topic, None, -1), [])
             current = [r["page"] for r in rows if r["topic_id"] == topic and r["week_offset"] == 0]
-            if topic == "gemara":
-                current = [pn for pn in current
-                           if gemara_identity(source[rows[pn - 1]["source_page"] - 1]) is not None]
             if not prior or not current:
                 raise ValueError(f"Missing context/current navigation for {topic}")
             link(prior[-1], current[0], "next")
@@ -415,9 +419,15 @@ def build(interior, cover, answers, output, checker, edition="days"):
     write_json(work / "navigation-manifest.json", links)
     from validate_booklet import validate
     audit = validate(final, source, src, checks, rows, links, inputs_before, interior, cover)
+    if edition == "topics":
+        from validate_booklet import validate_topics_completions
+        with fitz.open(final) as saved:
+            validate_topics_completions(saved, rows)
+        audit["topics_completions_immediately_before_subject"] = True
     write_json(output / "validation.json", audit)
     source.close()
-    result = subprocess.run([sys.executable, str(checker), str(final)], text=True, capture_output=True)
+    result = subprocess.run([sys.executable, "-X", "utf8", str(checker), str(final)],
+                            text=True, encoding="utf-8", capture_output=True)
     (output / "claude-checker.txt").write_text(result.stdout + result.stderr, encoding="utf-8")
     print(result.stdout, flush=True)
     if result.returncode or "✓ תקין" not in result.stdout:

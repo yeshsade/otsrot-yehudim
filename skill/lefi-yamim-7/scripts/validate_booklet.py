@@ -34,6 +34,24 @@ def validate_progress_scope(progress, placements, rows):
             raise ValueError("Previous-week completion pages must not have progress checkboxes")
 
 
+def validate_topics_completions(doc, rows):
+    """Check physical order and actual saved TOC/continuation destinations."""
+    contents = next(row for row in rows if row["topic_id"] == "contents")
+    toc_targets = {link.get("page") for link in doc[contents["page"] - 1].get_links()
+                   if link.get("kind") == fitz.LINK_GOTO}
+    for topic in {row["topic_id"] for row in rows if row.get("week_offset") == -1}:
+        prior = [row["page"] for row in rows if row["topic_id"] == topic and row.get("week_offset") == -1]
+        current = [row["page"] for row in rows if row["topic_id"] == topic and row.get("week_offset") == 0]
+        if not current or prior != list(range(current[0] - len(prior), current[0])):
+            raise ValueError(f"Topic completion must immediately precede current study: {topic}")
+        if prior[0] - 1 not in toc_targets:
+            raise ValueError(f"TOC must open the topic completion: {topic}")
+        for start, target in ((prior[-1], current[0]), (current[0], prior[-1])):
+            if not any(link.get("kind") == fitz.LINK_GOTO and link.get("page") == target - 1
+                       for link in doc[start - 1].get_links()):
+                raise ValueError(f"Missing completion/current navigation: {topic}")
+
+
 def validate(path, source, source_model, placements, rows, navigation, before_hashes, interior, cover):
     doc = fitz.open(path)
     if len(doc) != len(rows):
