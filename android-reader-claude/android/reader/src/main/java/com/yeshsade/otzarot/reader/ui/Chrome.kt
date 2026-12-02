@@ -153,6 +153,39 @@ class InfoLine(context: Context, private val settings: Settings) : LinearLayout(
         textSize = 12f
         setTextColor(Color.WHITE)
         maxLines = 1
+        ellipsize = android.text.TextUtils.TruncateAt.END
+    }
+
+    /**
+     * [height]: the line is at least this tall, so the camera sits inside it. [side]: the room from each edge of the
+     * screen to the camera; each side's text keeps to it. 0, 0: no camera in the line (owner, 2026-12-02).
+     */
+    fun aroundCamera(height: Int, side: Int) {
+        minimumHeight = height
+        val room = side - paddingLeft - (8 * resources.displayMetrics.density).toInt()
+        cameraRoom = if (side > 0 && room > 0) room else 0
+        if (cameraRoom > 0) {
+            // each side keeps to its own part; the camera sits in the free room between them (onMeasure)
+            page.layoutParams = LayoutParams(room, -2)
+            status.layoutParams = LayoutParams(room, -2)
+            status.gravity = Gravity.END
+        } else {
+            page.layoutParams = LayoutParams(0, -2, 1f)
+            status.layoutParams = LayoutParams(-2, -2)
+            status.gravity = Gravity.START
+        }
+        requestLayout()
+        tag = if (side > 0 && room > 0) "info_line:camera" else "info_line"
+    }
+
+    private var cameraRoom = 0
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val lp = status.layoutParams as LayoutParams
+        val gap = if (cameraRoom > 0) maxOf(0, MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight - 2 * cameraRoom) else 0
+        // the room between the two sides, on the side of the status that faces the page
+        if (layoutDirection == LAYOUT_DIRECTION_RTL) { lp.rightMargin = gap; lp.leftMargin = 0 } else { lp.leftMargin = gap; lp.rightMargin = 0 }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
     fun setPage(text: String) {

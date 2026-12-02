@@ -294,6 +294,31 @@ class ReaderActivity : AppCompatActivity() {
      * Window insets when the frame can hide. Uses the phone's bars' size even while they are hidden, so the
      * layout stays the same when they come and go (the page never jumps).
      */
+    private var infoCutout: Pair<Int, List<android.graphics.Rect>> = 0 to emptyList()
+
+    /**
+     * The thin line at the top of the screen (owner, 2026-12-02): with a camera in the middle of the top edge — most
+     * phones — the line starts at the very top and the camera sits between its two sides; with a camera in a corner
+     * the line goes under it, as before, so the camera never covers the time or the page.
+     */
+    private fun placeInfoLine() {
+        if (!::infoLine.isInitialized) return
+        val width = window.decorView.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+        val (top, rects) = infoCutout
+        val atTop = rects.filter { it.top <= 0 && it.bottom > 0 }
+        val middle = top > 0 && atTop.isNotEmpty() && atTop.all { it.left >= width * .3f && it.right <= width * .7f }
+        val side = if (middle) minOf(atTop.minOf { it.left }, width - atTop.maxOf { it.right }) else 0
+        val lp = infoLine.layoutParams as FrameLayout.LayoutParams
+        if (middle && side > ui.dp(80)) {
+            lp.topMargin = 0
+            infoLine.aroundCamera(top, side)
+        } else {
+            lp.topMargin = top
+            infoLine.aroundCamera(0, 0)
+        }
+        infoLine.requestLayout()
+    }
+
     private fun installFloating(root: LinearLayout, header: View, toolbar: View) {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
@@ -308,10 +333,11 @@ class ReaderActivity : AppCompatActivity() {
             edgeTop = maxOf(bars.top, gestures.top, ui.dp(24))
             edgeBottom = maxOf(bars.bottom, gestures.bottom, ui.dp(20))
             toolbar.requestLayout()
-            (infoLine.layoutParams as FrameLayout.LayoutParams).topMargin = cutout.top
-            infoLine.requestLayout()
+            infoCutout = cutout.top to (insets.displayCutout?.boundingRects ?: emptyList())
+            placeInfoLine()
             insets
         }
+        root.addOnLayoutChangeListener { _, l, _, r, _, ol, _, or, _ -> if (r - l != or - ol) root.post { placeInfoLine() } }
         setContentView(root)
         WindowCompat.getInsetsController(window, root).isAppearanceLightStatusBars = false
         WindowCompat.getInsetsController(window, root).isAppearanceLightNavigationBars = !ui.night

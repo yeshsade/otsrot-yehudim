@@ -65,6 +65,7 @@ class LeanProbe : Instrumentation() {
         if (mode == "sharp") { sharp(); return }
         if (mode == "sorttop") { sortTop(); return }
         if (mode == "split") { splitScreen(); return }
+        if (mode == "infoline") { infoLineCamera(); return }
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
@@ -1753,6 +1754,79 @@ class LeanProbe : Instrumentation() {
             SystemClock.sleep(3000); waitForIdleSync()
             onMainChecked { list.finish() }
             record("the list opens after the broken files")
+            result.putString("stream", "Passed $passed checks.\n")
+            finish(Activity.RESULT_OK, result)
+        } catch (error: Throwable) {
+            result.putString("stream", "FAILED after $passed checks: ${error.stackTraceToString()}")
+            finish(Activity.RESULT_CANCELED, result)
+        }
+    }
+
+    /**
+     * Owner, 2026-12-02: the thin line at the top sat under the camera hole, with a strip of the page above it. With a
+     * camera in the middle it now starts at the very top, the camera between its two sides; with a camera in a corner
+     * it stays under the camera. The host turns on the phone's camera emulation and passes expect=top|below|plain.
+     */
+    private fun infoLineCamera() {
+        val result = Bundle()
+        try {
+            val expect = extraArgs?.getString("expect") ?: "plain"
+            waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            app.settings.whatsAppPromptDismissed = true; app.settings.bookmarkHintNever = true
+            app.settings.frameMode = com.yeshsade.otzarot.reader.data.FramePolicy.TAP
+            app.settings.infoPage = true; app.settings.infoBattery = true; app.settings.infoClock = true
+            extraArgs?.getString("lang")?.let { l -> app.settings.language = l
+                runOnMainSync { androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags(l)) } }
+            val reader = openDoc()
+            waitLoaded(reader)
+            SystemClock.sleep(3000); waitForIdleSync()
+            onMainChecked { field<Any>(reader, "chrome").let { it.javaClass.getMethod("hide").invoke(it) } }
+            SystemClock.sleep(2000); waitForIdleSync()
+            // this emulator has no camera hole: hand the reader one, as a phone reports it (a small hole, 36dp from the top)
+            val holeTop = (36 * reader.resources.displayMetrics.density).toInt()
+            var hole: android.graphics.Rect? = null
+            if ((expect == "below" && extraArgs?.getString("real") == null) || expect == "top") onMainChecked {
+                val w = reader.window.decorView.width
+                hole = if (expect == "below") android.graphics.Rect(40, 0, 40 + holeTop, holeTop)
+                    else android.graphics.Rect(w / 2 - holeTop / 2, 0, w / 2 + holeTop / 2, holeTop)
+                ReaderActivity::class.java.getDeclaredField("infoCutout").apply { isAccessible = true }
+                    .set(reader, Pair(holeTop, listOf(hole!!)))
+                ReaderActivity::class.java.getDeclaredMethod("placeInfoLine").apply { isAccessible = true }.invoke(reader)
+            }
+            SystemClock.sleep(800); waitForIdleSync()
+            onMainChecked {
+                val line = reader.window.decorView.findViewWithTag<View>("info_line") ?: reader.window.decorView.findViewWithTag<View>("info_line:camera")
+                check(line != null && line.visibility == View.VISIBLE) { "the thin line is not shown" }
+                val at = IntArray(2); line.getLocationInWindow(at)
+                val cut = reader.window.decorView.rootWindowInsets?.displayCutout
+                val rects = cut?.boundingRects ?: emptyList()
+                val info = "line top=${at[1]} h=${line.height} tag=${line.tag} cutoutTop=${cut?.safeInsetTop} rects=$rects"
+                when (expect) {
+                    "top" -> {
+                        check(at[1] == 0 && line.tag == "info_line:camera") { "with a camera in the middle the line is not at the top: $info" }
+                        val cam = hole!!
+                        check(line.height >= cam.bottom) { "the camera reaches below the line: $info" }
+                        val g = line as android.view.ViewGroup
+                        for (i in 0 until g.childCount) {
+                            val c = g.getChildAt(i); if (c !is android.widget.TextView || c.text.isNullOrEmpty()) continue
+                            val cl = IntArray(2); c.getLocationInWindow(cl)
+                            val l = cl[0]; val r = cl[0] + c.width
+                            check(r <= cam.left || l >= cam.right) { "the text '${c.text}' ($l..$r) runs under the camera: $info" }
+                        }
+                        record("Camera in the middle: the line starts at the top, the camera between its sides, no text under it")
+                    }
+                    "below" -> {
+                        check(at[1] >= (if (hole != null) holeTop else (cut?.safeInsetTop ?: 1)) && line.tag == "info_line") { "with a camera in the corner the line is not under it: $info" }
+                        record(if (hole != null) "Camera in a corner: the line stays under the camera" else "A wide notch in the middle: the line stays under it")
+                    }
+                    else -> {
+                        check(at[1] == 0 && line.tag == "info_line") { "without a camera the line is not at the top: $info" }
+                        record("No camera: the line is at the top, as before")
+                    }
+                }
+                snapshot(reader, "infoline-$expect.png")
+            }
+            onMainChecked { reader.finish() }
             result.putString("stream", "Passed $passed checks.\n")
             finish(Activity.RESULT_OK, result)
         } catch (error: Throwable) {
