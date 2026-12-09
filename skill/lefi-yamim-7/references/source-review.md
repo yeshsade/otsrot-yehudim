@@ -24,6 +24,8 @@ When review is required, ask which amud (A, B or both) is duplicated and confirm
 
 For Vayetze 846, the owner confirmed Thursday's doubled A (Arakhin2a, sources17/19), with all sources16–21 on Thursday. The preceding Wednesday therefore ends at source15. These are an exact-input regression case, not defaults for another issue.
 
+At a tractate transition, the final daf may contain only one amud. Verify the tractate, amud identity, and day boundary against the source and the owner's confirmation. Preserve the full source run, including commentary, and count the single amud as one study unit. Use `duplicate_amud: null` when inspection finds a single occurrence. For Vayechi 851, the owner confirmed that Monday ends Arakhin with one amud on interior source pages 8–9 and that Tuesday starts Temurah on source page 10.
+
 ## Owner question format for Gemara duplication — 2026-11-08
 
 The owner explicitly restored this workflow: state one day and its full one-based SOURCE-page range in the uploaded interior, then ask which amud is duplicated. Use: **״יום רביעי — עמודי מקור16–21 בקובץ הפנים. איזה עמוד כפול: א׳, ב׳ או שניהם?״** Wait for the answer, record it against the source hashes, then ask the next unresolved day. Do not lead with the detected pair, ask the owner to confirm two identical photos, or present a table of predicted answers. The owner's short answer ״ב״ confirms B for that stated day/run. Show a photo if requested for duplication questions; this explicit preference supersedes the earlier mandatory-photo rule for those questions only. Completion-page questions still include a page preview. Keep all copies and commentaries; the internal identity review must independently agree with the owner's answer before building.
