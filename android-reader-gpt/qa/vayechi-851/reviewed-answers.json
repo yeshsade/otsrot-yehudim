@@ -1,0 +1,122 @@
+{
+  "source_sha256": "dcca8b7429c34849aab2685d65d6339f56db89852c3ffc8b2ce6b1797f8e67fc",
+  "cover_sha256": "5bbda7d27580f8d9fd483e77c00bd0199994bc8f5b8515ec57e1c9009822f2e8",
+  "booklet": {
+    "issue": "851",
+    "parsha": "ויחי",
+    "week_start": "2026-12-20",
+    "date_label": "י׳ טבת – ט״ז טבת תשפ״ז"
+  },
+  "previous_week": {
+    "mishnah_berurah": 160,
+    "likutey_moharan": 107,
+    "likutey_halakhot": {
+      "input": "cover",
+      "page": 3
+    },
+    "gemara": 159
+  },
+  "gemara_review": {
+    "confirmed_by_owner": true,
+    "day_runs": [
+      {
+        "day_id": "sunday",
+        "source_pages": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "duplicate_amud": "b"
+      },
+      {
+        "day_id": "monday",
+        "source_pages": [
+          8,
+          9
+        ],
+        "duplicate_amud": null
+      },
+      {
+        "day_id": "tuesday",
+        "source_pages": [
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "duplicate_amud": "a"
+      },
+      {
+        "day_id": "wednesday",
+        "source_pages": [
+          16,
+          17,
+          18,
+          19,
+          20,
+          21
+        ],
+        "duplicate_amud": "b"
+      },
+      {
+        "day_id": "thursday",
+        "source_pages": [
+          22,
+          23,
+          24,
+          25,
+          26,
+          27
+        ],
+        "duplicate_amud": "a"
+      },
+      {
+        "day_id": "friday",
+        "source_pages": [
+          28,
+          29,
+          30,
+          31,
+          32,
+          33
+        ],
+        "duplicate_amud": "b"
+      },
+      {
+        "day_id": "saturday",
+        "source_pages": [
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "duplicate_amud": "b"
+      }
+    ]
+  },
+  "tehillim": {
+    "boundaries_reviewed": true,
+    "exclude_after_psalms": [],
+    "review_provenance": "Visually checked the seven black weekly tabs on interior source pages 99–106. The current week ends with Psalm 82:8 at the top of page 106. The gray next-week text begins at Psalm 83 on that page, and the gray text before the Sunday tab on page 99 is preceding material. No Psalm 150 or post-Psalm prayer occurs in this reading range. Interior source 107 belongs to the confirmed previous-week Likutey Moharan."
+  },
+  "owner_answers_provenance": {
+    "gemara_sunday": "The owner replied ב for interior source pages 2–7 on Sunday.",
+    "gemara_monday": "The owner confirmed that Monday finishes Arakhin with a single amud and that Tuesday starts Temurah at interior source page 10.",
+    "gemara_tuesday": "The owner replied א for interior source pages 10–15 on Tuesday.",
+    "gemara_wednesday": "The owner replied ב for interior source pages 16–21 on Wednesday.",
+    "gemara_thursday": "The owner replied א for interior source pages 22–27 on Thursday.",
+    "gemara_friday": "The owner replied ב for interior source pages 28–33 on Friday.",
+    "gemara_saturday": "The owner replied ב for interior source pages 34–39 on Saturday.",
+    "mishnah_berurah": "The owner confirmed interior source page 160 (printed 162) using the page preview.",
+    "likutey_moharan": "The owner confirmed interior source page 107 (printed 109) using the page preview.",
+    "likutey_halakhot": "The owner confirmed source page 3 of the cover (printed 163) using the page preview.",
+    "gemara": "The owner confirmed interior source page 159 (printed 161) using the page preview."
+  }
+}
