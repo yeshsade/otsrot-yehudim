@@ -9,6 +9,14 @@ Use this skill when asked to prepare an אוצרות יהודים booklet. Versi
 
 Read `references/source-review.md` before reviewing a new source, and `references/validation.md` before delivery. Build only the editions requested by the user. Always start from pristine interior and cover PDFs; never patch a previously generated booklet or change source PDFs.
 
+## תיקיית עבודה זמנית בדרייב (13.12.2026)
+
+בתחילת העבודה על כל גיליון, אתר או צור תיקייה זמנית פרטית של הגיליון בדרייב של אוצרות יהודים. העלה אליה עותקים זהים של הכריכה וקובץ הפנים, ואמת את הקבצים והקישורים לאחר ההעלאה. פתח למשתמש את הקבצים בדרייב ותן קישורים ישירים. השתמש שוב בעותקים שכבר נמצאים בתיקיית העבודה של הגיליון.
+
+בעת שאלת עיון, פתח קישור ישיר לקטע הרלוונטי. בקטע רב־עמודי הצג בכל עמוד את מספרו בקובץ המקור ואת המספר המודפס כשיש כזה. אם תצוגת הדרייב מחסירה עמוד, השתמש בעותק עיון מבוסס תמונות. שמור את כללי השאלות והאישורים המפורטים להלן.
+
+רשום את מזהי התיקייה והעותקים הזמניים כדי להמשיך מאותה נקודה. לאחר מסירת המהדורות הסופיות ואימות הקישורים שלהן, העבר לאשפה בדרייב את עותקי המקור הזמניים, קטעי העיון ותיקיית העבודה שהוקמה לגיליון. השאר את קובצי המקור הקבועים, המהדורות שנמסרו ותיעוד ההפקה.
+
 ## Original typography
 
 Use the owner-approved 2026-11-08 `assets/font-profile.json` for every added component: David regular/bold for contents and controls, Guttman Hatzvi Bold for headings, and David Bold for day-card titles. The owner approved David Bold instead of unavailable Guttman David Bold, and the uploaded TZVIB.TTF Hatzvi version. The original October profile is archived as `assets/font-profile-2026-10-20.json`.
