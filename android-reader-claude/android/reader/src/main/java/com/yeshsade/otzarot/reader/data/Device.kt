@@ -19,8 +19,11 @@ import java.io.File
  * Android requires the user to switch it on once; without it the app keeps one working copy per document.
  */
 object AllFiles {
+    /** The store version asks for no access to all files (Google Play allows it only to file managers). */
+    val offered: Boolean get() = com.yeshsade.otzarot.reader.BuildConfig.ALL_FILES
+
     fun granted(context: Context): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-        Environment.isExternalStorageManager()
+        offered && Environment.isExternalStorageManager()
     } else {
         context.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED &&
             (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ||

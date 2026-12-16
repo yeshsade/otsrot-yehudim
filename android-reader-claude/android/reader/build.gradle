@@ -11,13 +11,28 @@ android {
         applicationId "com.yeshsade.otzarot.reader"
         minSdkVersion 23
         targetSdkVersion 36
-        versionCode 82
-        versionName "0.2.22-dev"
+        versionCode 83
+        versionName "0.2.23-dev"
         testInstrumentationRunner "com.yeshsade.otzarot.reader.LeanProbe"
     }
 
     buildFeatures {
         buildConfig = true
+    }
+
+    // Two versions from one code (owner, 2026-12-16): "direct" — the APK passed by hand, with access to all files;
+    // "play" — the Google Play version, without it: WhatsApp's folder (and any other) is given once in Android's
+    // folder picker. Same package name and key, so one can replace the other.
+    flavorDimensions = ["store"]
+    productFlavors {
+        direct {
+            dimension "store"
+            buildConfigField "boolean", "ALL_FILES", "true"
+        }
+        play {
+            dimension "store"
+            buildConfigField "boolean", "ALL_FILES", "false"
+        }
     }
 
     packaging {

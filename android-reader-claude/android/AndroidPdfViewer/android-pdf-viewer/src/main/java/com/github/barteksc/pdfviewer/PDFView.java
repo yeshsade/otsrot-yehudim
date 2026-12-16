@@ -1344,33 +1344,42 @@ public class PDFView extends RelativeLayout {
             return;
         }
 
-        // calculates the position of the point which in the center of view relative to big strip
-        float centerPointInStripXOffset = -currentXOffset + oldw * 0.5f;
-        float centerPointInStripYOffset = -currentYOffset + oldh * 0.5f;
-
-        float relativeCenterPointInStripXOffset;
-        float relativeCenterPointInStripYOffset;
-
-        if (swipeVertical) {
-            relativeCenterPointInStripXOffset = centerPointInStripXOffset / pdfFile.getMaxPageWidth();
-            relativeCenterPointInStripYOffset = centerPointInStripYOffset / pdfFile.getDocLen(zoom);
-        } else {
-            relativeCenterPointInStripXOffset = centerPointInStripXOffset / pdfFile.getDocLen(zoom);
-            relativeCenterPointInStripYOffset = centerPointInStripYOffset / pdfFile.getMaxPageHeight();
-        }
+        // Keep the same place in view when the screen turns (owner 2026-11-17: "התצוגה תישאר באותו מקום ולא תקפוץ").
+        // The top edge of the screen is anchored to its row (page) and to the same spot inside that row;
+        // a share of the whole document's length drifted by whole pages.
+        float[] anchor = topAnchor();
+        int anchorRow = (int) anchor[0];
+        float anchorFraction = anchor[1];
+        // the other axis keeps its share of the page width (or height)
+        float secondaryCenter = swipeVertical ? -currentXOffset + oldw * 0.5f : -currentYOffset + oldh * 0.5f;
+        float secondaryRelative = swipeVertical
+                ? secondaryCenter / pdfFile.getMaxPageWidth() : secondaryCenter / pdfFile.getMaxPageHeight();
 
         animationManager.stopAll();
         pdfFile.recalculatePageSizes(new Size(w, h));
 
+        float newPrimaryTop = pdfFile.getRowOffset(anchorRow, zoom) + anchorFraction * pdfFile.getRowLength(anchorRow, zoom);
         if (swipeVertical) {
-            currentXOffset = -relativeCenterPointInStripXOffset * pdfFile.getMaxPageWidth() + w * 0.5f;
-            currentYOffset = -relativeCenterPointInStripYOffset * pdfFile.getDocLen(zoom) + h * 0.5f;
+            currentXOffset = -secondaryRelative * pdfFile.getMaxPageWidth() + w * 0.5f;
+            currentYOffset = -newPrimaryTop;
         } else {
-            currentXOffset = -relativeCenterPointInStripXOffset * pdfFile.getDocLen(zoom) + w * 0.5f;
-            currentYOffset = -relativeCenterPointInStripYOffset * pdfFile.getMaxPageHeight() + h * 0.5f;
+            currentXOffset = -newPrimaryTop;
+            currentYOffset = -secondaryRelative * pdfFile.getMaxPageHeight() + h * 0.5f;
         }
         moveTo(currentXOffset, currentYOffset);
         loadPageByOffset();
+    }
+
+    /**
+     * Where the top edge of the screen is: {row, share of that row's length}. A row is one page, or two side by
+     * side. Kept when the screen turns.
+     */
+    public float[] topAnchor() {
+        if (pdfFile == null) return new float[]{0f, 0f};
+        float primaryTop = swipeVertical ? -currentYOffset : -currentXOffset;
+        int row = pdfFile.getRowAtLayoutIndex(pdfFile.getRowLayoutIndexAtOffset(primaryTop, zoom));
+        float length = pdfFile.getRowLength(row, zoom);
+        return new float[]{row, length > 0 ? (primaryTop - pdfFile.getRowOffset(row, zoom)) / length : 0f};
     }
 
     @Override

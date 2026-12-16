@@ -66,6 +66,7 @@ class LeanProbe : Instrumentation() {
         if (mode == "sorttop") { sortTop(); return }
         if (mode == "split") { splitScreen(); return }
         if (mode == "infoline") { infoLineCamera(); return }
+        if (mode == "store") { storeVersion(); return }
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
@@ -1687,6 +1688,157 @@ class LeanProbe : Instrumentation() {
             result.putString("stream", "FAILED after $passed checks: ${error.stackTraceToString()}")
             finish(Activity.RESULT_CANCELED, result)
         }
+    }
+
+    /**
+     * The store version (2026-12-16): rotation "כולל הפוך", the same place after the screen turns, "בבניה" on the
+     * marker and pen, the undo arrow on the right, "סריקת תיקיות", and the scanning line at the bottom of the list.
+     */
+    private fun storeVersion() {
+        val result = Bundle()
+        try {
+            waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            val s = app.settings
+            s.whatsAppPromptDismissed = true; s.allFilesPromptDismissed = true; s.bookmarkHintNever = true; s.language = "he"
+            s.frameMode = com.yeshsade.otzarot.reader.data.FramePolicy.TAP
+            s.lockedOrientation = com.yeshsade.otzarot.reader.data.Settings.UNLOCKED
+            onMainChecked { androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("he")) }
+            fun settle(ms: Long = 3000) { SystemClock.sleep(ms); waitForIdleSync() }
+
+            // 1. rotation: follow the phone / all four ways / locked
+            s.rotationFull = false
+            check(s.requestedOrientation == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
+            s.rotationFull = true
+            check(s.requestedOrientation == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER)
+            val reader = openDoc(); waitLoaded(reader)
+            settle()
+            onMainChecked { check(reader.requestedOrientation == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER) { "reader asks ${reader.requestedOrientation}" } }
+            record("\"כולל הפוך\": the reader turns all four ways (FULL_USER, the phone's own lock still holds)")
+            s.rotationFull = false
+            settle(1000)
+            onMainChecked { check(reader.requestedOrientation == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) }
+            record("\"כמוגדר במערכת\" back to the phone's way")
+
+            // 2. the same place after the screen turns
+            val v = pdfView(reader)
+            fun place(): Pair<Int, Float> {
+                var out = 0 to 0f
+                onMain { val a = v.topAnchor(); out = a[0].toInt() to a[1] }
+                return out
+            }
+            onMainChecked { v.jumpTo(6, false) }
+            settle()
+            onMainChecked { v.moveRelativeTo(0f, -v.height * .3f); v.loadPages() }
+            settle()
+            val before = place()
+            onMainChecked { snapshot(reader, "store-before-turn.png") }
+            onMainChecked { reader.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+            settle(12000)
+            val land = place()
+            onMainChecked { snapshot(reader, "store-landscape.png") }
+            check(land.first == before.first && kotlin.math.abs(land.second - before.second) < .03f) { "turned: $before -> $land" }
+            onMainChecked { reader.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+            settle(12000)
+            val back = place()
+            check(back.first == before.first && kotlin.math.abs(back.second - before.second) < .03f) { "turned back: $before -> $back" }
+            onMainChecked { reader.requestedOrientation = s.requestedOrientation }
+            record("The same place after turning: page ${before.first + 1} at ${"%.2f".format(before.second)} -> ${"%.2f".format(land.second)} -> ${"%.2f".format(back.second)}")
+
+            // 3. marker and pen: "בבניה"
+            tapPage(reader); settle(1500)
+            onMainChecked {
+                val bar = reader.window.decorView
+                val marker = findByDescription(bar, reader.getString(R.string.tool_marker)) ?: error("no marker")
+                marker.performClick()
+            }
+            settle(600)
+            onMainChecked {
+                val text = reader.window.decorView.findViewWithTag<android.widget.TextView>("offer_soon_text") ?: error("no bubble")
+                check(text.text.toString() == "בבניה") { "bubble says ${text.text}" }
+                snapshot(reader, "store-soon.png")
+            }
+            record("The marker and pen say \"בבניה\" in a bubble")
+
+            // 4. undo on the right, its arrow pointing right (Hebrew)
+            onMainChecked {
+                val undo = reader.window.decorView.findViewWithTag<View>("undo"); val redo = reader.window.decorView.findViewWithTag<View>("redo")
+                val u = IntArray(2); val r = IntArray(2); undo.getLocationOnScreen(u); redo.getLocationOnScreen(r)
+                android.util.Log.i("ProbeStore", "undo x=${u[0]} redo x=${r[0]} rtl=${undo.layoutDirection == View.LAYOUT_DIRECTION_RTL}")
+                check(u[0] > r[0]) { "undo at ${u[0]}, redo at ${r[0]}: undo is not on the right" }
+                snapshotView(reader.window.decorView, "store-arrows.png")
+            }
+            record("Undo sits right of redo")
+            onMainChecked { reader.finish() }
+            settle(1500)
+
+            // 5. folder scanning in the settings (the media index learns of the probe's file first, as after a download)
+            fileArg?.let { path ->
+                val indexed = java.util.concurrent.CountDownLatch(1)
+                android.media.MediaScannerConnection.scanFile(targetContext, arrayOf(path), arrayOf("application/pdf")) { _, _ -> indexed.countDown() }
+                indexed.await(60, java.util.concurrent.TimeUnit.SECONDS)
+            }
+            s.folderChoices = emptyMap(); s.scanOnlyChosen = false
+            val settingsScreen = startActivitySync(Intent(targetContext, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as SettingsActivity
+            settle(1500)
+            fun tagged(t: String) = settingsScreen.window.decorView.findViewWithTag<View>(t)
+            onMainChecked { tagged("group_app").performClick() }
+            settle(600)
+            onMainChecked { tagged("setting_folders").performClick() }
+            settle(8000)
+            onMainChecked {
+                val sheet = SettingsActivity::class.java.getDeclaredField("sheet").apply { isAccessible = true }.get(settingsScreen) as android.app.Dialog
+                val root = sheet.window!!.decorView
+                check(root.findViewWithTag<View>("choice_all") != null && root.findViewWithTag<View>("choice_only") != null)
+                snapshotView(root, "store-folders.png")
+                root.findViewWithTag<View>("choice_only").performClick()
+            }
+            check(s.scanOnlyChosen)
+            fileArg?.let { path ->
+                val folder = File(path).parentFile!!
+                onMainChecked {
+                    val sheet = SettingsActivity::class.java.getDeclaredField("sheet").apply { isAccessible = true }.get(settingsScreen) as android.app.Dialog
+                    val line = sheet.window!!.decorView.findViewWithTag<android.view.ViewGroup>("folder_" + folder.name) ?: error("folder ${folder.name} not listed")
+                    val sw = line.getChildAt(line.childCount - 1) as android.widget.CompoundButton
+                    check(!sw.isChecked) { "in \"only what I switch on\" a folder never switched is off" }
+                    sw.isChecked = true
+                    snapshotView(sheet.window!!.decorView, "store-folders-on.png")
+                }
+                check(s.folderChoices.any { it.key.endsWith("/Download/" + folder.name) && it.value }) { "choice not saved: ${s.folderChoices}" }
+                s.folderChoices = emptyMap()
+                record("The folder ${folder.name} is listed with its switch")
+            }
+            onMainChecked { (SettingsActivity::class.java.getDeclaredField("sheet").apply { isAccessible = true }.get(settingsScreen) as android.app.Dialog).dismiss() }
+            settle(800)
+            onMainChecked { snapshot(settingsScreen, "store-settings-app.png") }
+            s.scanOnlyChosen = false
+            record("\"סריקת תיקיות\" opens with its two ways and the folders")
+            onMainChecked { settingsScreen.finish() }
+
+            // 6. the scanning line at the bottom of the list
+            val list = startActivitySync(Intent(targetContext, LibraryActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(LibraryActivity.EXTRA_STAY, true)) as LibraryActivity
+            var seen = ""
+            val end = SystemClock.uptimeMillis() + 30_000
+            while (SystemClock.uptimeMillis() < end && !seen.contains("סיימנו")) {
+                runOnMainSync { list.window.decorView.findViewWithTag<android.widget.TextView>("scan_pill")?.takeIf { it.isShown }?.let { if (!seen.contains(it.text)) { seen += "|" + it.text; snapshot(list, "store-scan-${seen.count { c -> c == '|' }}.png") } } }
+                SystemClock.sleep(50)
+            }
+            check(seen.contains("סיימנו")) { "pill: $seen" }
+            record("The list shows the scanning line: $seen")
+            onMainChecked { list.finish() }
+            waitFor("pictures written", 120_000) { pendingPngs.get() == 0 }
+            result.putString("stream", "Passed $passed checks.\n")
+            finish(Activity.RESULT_OK, result)
+        } catch (error: Throwable) {
+            result.putString("stream", "FAILED after $passed checks: ${error.stackTraceToString()}")
+            finish(Activity.RESULT_CANCELED, result)
+        }
+    }
+
+    private fun findByDescription(root: View, text: String): View? {
+        if (root.contentDescription?.toString() == text) return root
+        if (root is android.view.ViewGroup) for (i in 0 until root.childCount) findByDescription(root.getChildAt(i), text)?.let { return it }
+        return null
     }
 
     /**

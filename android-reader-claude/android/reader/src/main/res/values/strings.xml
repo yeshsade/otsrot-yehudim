@@ -150,4 +150,7 @@
     <string name="reader_ignore">התעלם</string>
     <string name="reader_back_day">חזרה ל%1$s</string>
     <string name="reader_back_page">חזרה לעמוד %1$d</string>
+    <string name="reader_soon">בבניה</string>
+    <string name="scan_checking">בודק אם יש קבצים חדשים</string>
+    <string name="scan_done">סיימנו</string>
 </resources>

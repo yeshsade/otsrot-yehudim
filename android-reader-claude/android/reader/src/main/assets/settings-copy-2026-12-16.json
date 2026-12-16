@@ -1,0 +1,92 @@
+{
+  "version": "2026-12-16",
+  "status": "awaiting-owner",
+  "note": "Folder scanning ('סריקת תיקיות'). The structure (two ways + a list of folders with switches) was decided on 2026-11-22 ('שתיהן'); these words are the sketch's proposal and still go to the owner one by one before release. English is Claude's translation.",
+  "entries": [
+    {
+      "id": "folders_label",
+      "he": "סריקת תיקיות",
+      "en": "Folder scanning"
+    },
+    {
+      "id": "folders_desc",
+      "he": "",
+      "en": ""
+    },
+    {
+      "id": "folders_all",
+      "he": "כל התיקיות",
+      "en": "All folders"
+    },
+    {
+      "id": "folders_all_but",
+      "he": "הכול, חוץ מ־%d תיקיות",
+      "en": "All but %d folders"
+    },
+    {
+      "id": "folders_only_n",
+      "he": "רק %d תיקיות",
+      "en": "Only %d folders"
+    },
+    {
+      "id": "folders_mode_all",
+      "he": "לסרוק הכול, חוץ ממה שאכבה",
+      "en": "Scan everything except what I switch off"
+    },
+    {
+      "id": "folders_mode_all_sub",
+      "he": "תיקייה חדשה תיסרק",
+      "en": "A new folder will be scanned"
+    },
+    {
+      "id": "folders_mode_only",
+      "he": "לסרוק רק מה שאדליק",
+      "en": "Scan only what I switch on"
+    },
+    {
+      "id": "folders_mode_only_sub",
+      "he": "תיקייה חדשה לא תיסרק",
+      "en": "A new folder will not be scanned"
+    },
+    {
+      "id": "folders_found",
+      "he": "תיקיות שנמצאו בהן קבצי PDF",
+      "en": "Folders with PDF files"
+    },
+    {
+      "id": "folders_files_n",
+      "he": "%d קבצים",
+      "en": "%d files"
+    },
+    {
+      "id": "folders_whatsapp",
+      "he": "מסמכים של ווטסאפ",
+      "en": "WhatsApp documents"
+    },
+    {
+      "id": "folders_note",
+      "he": "קבצים מתיקייה כבויה יורדים מהרשימה. הם לא נמחקים מהטלפון.",
+      "en": "Files from a folder that is off leave the list. They are not deleted from the phone."
+    },
+    {
+      "id": "folders_add",
+      "he": "הוספת תיקייה",
+      "en": "Add a folder"
+    },
+    {
+      "id": "folders_looking",
+      "he": "מחפש תיקיות…",
+      "en": "Looking for folders…"
+    },
+    {
+      "id": "folders_none",
+      "he": "עוד לא נבחרה תיקייה",
+      "en": "No folder chosen yet"
+    },
+    {
+      "id": "folders_none_found",
+      "he": "לא נמצאו קבצי PDF בטלפון",
+      "en": "No PDF files found on the phone"
+    }
+  ]
+}

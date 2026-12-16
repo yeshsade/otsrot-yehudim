@@ -114,14 +114,13 @@ class WindowPolicy(private val settings: Settings) : Application.ActivityLifecyc
                 val remaining = AwakePolicy.EXTRA_MILLIS - idle
                 next = minOf(next ?: remaining, remaining)
             }
-            activity.requestedOrientation = if (settings.lockedOrientation != Settings.UNLOCKED) settings.lockedOrientation
-                else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            activity.requestedOrientation = settings.requestedOrientation
         }
         next?.let { handler.postDelayed(expire, it.coerceAtLeast(1)) }
     }
 
     override fun onSharedPreferenceChanged(p: SharedPreferences?, key: String?) {
-        if (key == Settings.AWAKE || key == Settings.ROTATION) refresh()
+        if (key == Settings.AWAKE || key == Settings.ROTATION || key == Settings.ROTATION_FULL) refresh()
     }
 
     override fun onActivityCreated(a: Activity, s: Bundle?) = Unit

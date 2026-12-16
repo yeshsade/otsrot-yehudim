@@ -62,7 +62,8 @@ class Intake(private val context: Context, private val library: Library, private
     fun scanDevice(): Boolean {
         if (!AllFiles.granted(context)) return scanFolder() > 0
         var changed = false
-        val found = DeviceScan.all(context)
+        // folders switched off in "סריקת תיקיות" are not scanned, and their files leave the list (not the phone)
+        val found = DeviceScan.all(context).filter { settings.folderOn(FolderScan.key(it.file.parentFile)) }
         for (item in found) {
             val fileUri = Uri.fromFile(item.file).toString()
             if (library.byUri(fileUri) != null || library.isHidden(fileUri)) continue
@@ -83,9 +84,12 @@ class Intake(private val context: Context, private val library: Library, private
         }
         for (doc in library.all()) {
             val uri = Uri.parse(doc.uri)
-            if (doc.kind == Doc.Kind.SOURCE && uri.scheme == "file" && !File(uri.path ?: "").exists()) {
-                library.remove(doc.id)
-                changed = true
+            if (doc.kind == Doc.Kind.SOURCE && uri.scheme == "file") {
+                val file = File(uri.path ?: "")
+                if (!file.exists() || !settings.folderOn(FolderScan.key(file.parentFile))) {
+                    library.remove(doc.id)
+                    changed = true
+                }
             }
         }
         return changed
@@ -122,14 +126,23 @@ class Intake(private val context: Context, private val library: Library, private
 
     /** Adds new PDFs from the WhatsApp folder granted earlier (only used without access to all files). */
     fun scanFolder(): Int {
-        val tree = WhatsAppFolder.grantedTree(context, settings) ?: return 0
+        val trees = WhatsAppFolder.grantedTrees(context, settings)
         var added = 0
-        for (entry in WhatsAppFolder.list(context, tree)) {
-            if (library.byUri(entry.uri.toString()) != null || library.isHidden(entry.uri.toString())) continue
-            val identity = Identity.of(context, entry.uri) ?: continue
-            if (library.byIdentity(identity) != null) continue
-            add(entry.uri, entry.name, identity, Doc.Kind.SOURCE, null, receivedAt = entry.modified.takeIf { it > 0 }, size = entry.size)
-            added++
+        // files reached through a folder that was switched off leave the list
+        for (doc in library.all()) {
+            if (doc.kind != Doc.Kind.SOURCE) continue
+            val tree = trees.firstOrNull { WhatsAppFolder.inTree(doc.uri, it) } ?: continue
+            if (!settings.folderOn(FolderScan.key(tree))) { library.remove(doc.id); added++ }
+        }
+        for (tree in trees) {
+            if (!settings.folderOn(FolderScan.key(tree))) continue
+            for (entry in WhatsAppFolder.list(context, tree)) {
+                if (library.byUri(entry.uri.toString()) != null || library.isHidden(entry.uri.toString())) continue
+                val identity = Identity.of(context, entry.uri) ?: continue
+                if (library.byIdentity(identity) != null) continue
+                add(entry.uri, entry.name, identity, Doc.Kind.SOURCE, null, receivedAt = entry.modified.takeIf { it > 0 }, size = entry.size)
+                added++
+            }
         }
         return added
     }

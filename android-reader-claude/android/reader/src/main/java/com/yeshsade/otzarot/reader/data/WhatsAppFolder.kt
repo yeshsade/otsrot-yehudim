@@ -36,9 +36,29 @@ object WhatsAppFolder {
                 tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
             true
         }.getOrDefault(false)
-        if (ok) settings.whatsAppTree = tree.toString()
+        if (ok) {
+            // the first folder given is WhatsApp's (the one asked for on first opening); any later one is an extra folder
+            val held = grantedTree(context, settings)
+            if (held == null) settings.whatsAppTree = tree.toString()
+            else if (tree != held) settings.extraTrees = settings.extraTrees + tree.toString()
+        }
         return ok
     }
+
+    /** Every folder this app may read, WhatsApp's first. */
+    fun grantedTrees(context: Context, settings: Settings): List<Uri> {
+        val held = context.contentResolver.persistedUriPermissions.filter { it.isReadPermission }.map { it.uri }.toSet()
+        return (listOfNotNull(settings.whatsAppTree) + settings.extraTrees).distinct().map(Uri::parse).filter { it in held }
+    }
+
+    /** True when [document] is inside [tree] (it was reached through that folder's permission). */
+    fun inTree(document: String, tree: Uri): Boolean = document.startsWith(tree.toString() + "/document/")
+
+    /** The folder's own name, e.g. "WhatsApp Documents". */
+    fun name(tree: Uri): String = DocumentsContract.getTreeDocumentId(tree).substringAfterLast(':').substringAfterLast('/')
+        .ifBlank { DocumentsContract.getTreeDocumentId(tree) }
+
+    fun isWhatsApp(tree: Uri): Boolean = CANDIDATES.any { DocumentsContract.getTreeDocumentId(tree) == it }
 
     fun grantedTree(context: Context, settings: Settings): Uri? {
         val tree = settings.whatsAppTree?.let(Uri::parse) ?: return null

@@ -33,6 +33,24 @@
   <item type="id" name="otzr_rotation_desc" />
   <item type="id" name="otzr_rotation_phone" />
   <item type="id" name="otzr_rotation_lock" />
+  <item type="id" name="otzr_rotation_full" />
+  <item type="id" name="otzr_folders_label" />
+  <item type="id" name="otzr_folders_desc" />
+  <item type="id" name="otzr_folders_all" />
+  <item type="id" name="otzr_folders_all_but" />
+  <item type="id" name="otzr_folders_only_n" />
+  <item type="id" name="otzr_folders_mode_all" />
+  <item type="id" name="otzr_folders_mode_all_sub" />
+  <item type="id" name="otzr_folders_mode_only" />
+  <item type="id" name="otzr_folders_mode_only_sub" />
+  <item type="id" name="otzr_folders_found" />
+  <item type="id" name="otzr_folders_files_n" />
+  <item type="id" name="otzr_folders_whatsapp" />
+  <item type="id" name="otzr_folders_note" />
+  <item type="id" name="otzr_folders_add" />
+  <item type="id" name="otzr_folders_looking" />
+  <item type="id" name="otzr_folders_none" />
+  <item type="id" name="otzr_folders_none_found" />
   <item type="id" name="otzr_awake_label" />
   <item type="id" name="otzr_awake_desc" />
   <item type="id" name="otzr_awake_more" />

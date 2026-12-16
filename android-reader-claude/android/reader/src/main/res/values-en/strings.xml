@@ -142,4 +142,7 @@
     <string name="reader_ignore">Ignore</string>
     <string name="reader_back_day">Back to %1$s</string>
     <string name="reader_back_page">Back to page %1$d</string>
+    <string name="reader_soon">Coming soon</string>
+    <string name="scan_checking">Checking for new files</string>
+    <string name="scan_done">Done</string>
 </resources>

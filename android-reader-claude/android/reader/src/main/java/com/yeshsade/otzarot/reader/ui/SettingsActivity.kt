@@ -49,7 +49,7 @@ class SettingsActivity : AppCompatActivity() {
     private val open = linkedSetOf<String>()
 
     private data class Choice(val value: String, val label: Int)
-    private enum class Kind { RADIO, FRAME, HANDLE }
+    private enum class Kind { RADIO, FRAME, HANDLE, FOLDERS }
     private data class Setting(val key: String, val label: Int, val description: Int, val choices: List<Choice>,
                                val enabled: Boolean = true, val kind: Kind = Kind.RADIO)
     private data class Palette(val canvas: Int, val card: Int, val header: Int, val ink: Int, val muted: Int, val accent: Int, val border: Int, val selection: Int)
@@ -95,13 +95,21 @@ class SettingsActivity : AppCompatActivity() {
         val ninth = JSONObject(assets.open("settings-copy-2026-11-03.json").bufferedReader().use { it.readText() })
         require(ninth.getString("status") == "approved")
         val warmWording = ninth.getJSONArray("entries")
+        // folder scanning (2026-12-16): words still going to the owner one by one, so no "approved" check here
+        val folderWording = JSONObject(assets.open("settings-copy-2026-12-16.json").bufferedReader().use { it.readText() }).getJSONArray("entries")
+        // and on 2026-12-15 ("כולל הפוך")
+        val tenth = JSONObject(assets.open("settings-copy-2026-12-15.json").bufferedReader().use { it.readText() })
+        require(tenth.getString("status") == "approved")
+        val rotationWording = tenth.getJSONArray("entries")
         wording = ((0 until entries.length()).map { entries.getJSONObject(it) } + (0 until extra.length()).map { extra.getJSONObject(it) } +
             (0 until more.length()).map { more.getJSONObject(it) } + (0 until latest.length()).map { latest.getJSONObject(it) } +
             (0 until newest.length()).map { newest.getJSONObject(it) } +
             (0 until turnWording.length()).map { turnWording.getJSONObject(it) } +
             (0 until dayWording.length()).map { dayWording.getJSONObject(it) } +
             (0 until dayWording2.length()).map { dayWording2.getJSONObject(it) } +
-            (0 until warmWording.length()).map { warmWording.getJSONObject(it) })
+            (0 until warmWording.length()).map { warmWording.getJSONObject(it) } +
+            (0 until rotationWording.length()).map { rotationWording.getJSONObject(it) } +
+            (0 until folderWording.length()).map { folderWording.getJSONObject(it) })
             .associateBy { it.getString("id") }
         font = Fonts.regular(this)
         mediumFont = Fonts.medium(this)
@@ -163,13 +171,15 @@ class SettingsActivity : AppCompatActivity() {
         R.id.otzr_group_display to listOf(
             Setting("awake", R.id.otzr_awake_label, R.id.otzr_awake_desc, listOf(Choice("more", R.id.otzr_awake_more), Choice("always", R.id.otzr_awake_always), Choice("system", R.id.otzr_awake_system))),
             Setting("frame", R.id.otzr_frame_label, R.id.otzr_frame_desc, listOf(Choice(FramePolicy.AUTO, R.id.otzr_frame_auto), Choice(FramePolicy.TAP, R.id.otzr_frame_tap), Choice(FramePolicy.ALWAYS, R.id.otzr_frame_always)), kind = Kind.FRAME),
-            Setting("rotation", R.id.otzr_rotation_label, R.id.otzr_rotation_desc, listOf(Choice("phone", R.id.otzr_rotation_phone), Choice("lock", R.id.otzr_rotation_lock))),
+            Setting("rotation", R.id.otzr_rotation_label, R.id.otzr_rotation_desc, listOf(Choice("phone", R.id.otzr_rotation_phone), Choice("full", R.id.otzr_rotation_full), Choice("lock", R.id.otzr_rotation_lock))),
             Setting("theme", R.id.otzr_theme_label, R.id.otzr_theme_desc, listOf(Choice("day", R.id.otzr_theme_day), Choice("night", R.id.otzr_theme_dark))),
             Setting("warm", R.id.otzr_warm_label, R.id.otzr_warm_desc, listOf(Choice("on", R.id.otzr_warm_on), Choice("off", R.id.otzr_warm_off))),
         ),
         R.id.otzr_group_app to listOf(
             Setting("language", R.id.otzr_language_label, R.id.otzr_language_desc, listOf(Choice("he", R.id.otzr_language_he), Choice("en", R.id.otzr_language_en))),
             Setting("sortsize", R.id.otzr_sortsize_label, R.id.otzr_sortsize_desc, listOf(Choice("off", R.id.otzr_sortsize_off), Choice("on", R.id.otzr_sortsize_on))),
+            // the last row of "ממשק" (sketch, 2026-11-22)
+            Setting("folders", R.id.otzr_folders_label, R.id.otzr_folders_desc, emptyList(), kind = Kind.FOLDERS),
         ),
     )
 
@@ -180,7 +190,7 @@ class SettingsActivity : AppCompatActivity() {
         "resume" -> settings.resume
         "marks" -> "once"
         "awake" -> settings.awake.name.lowercase()
-        "rotation" -> if (settings.lockedOrientation == Settings.UNLOCKED) "phone" else "lock"
+        "rotation" -> if (settings.lockedOrientation != Settings.UNLOCKED) "lock" else if (settings.rotationFull) "full" else "phone"
         "theme" -> if (settings.night) "night" else "day"
         "language" -> settings.language ?: if (resources.configuration.localesLanguage() in setOf("he", "iw")) "he" else "en"
         "frame" -> settings.frameMode
@@ -198,7 +208,10 @@ class SettingsActivity : AppCompatActivity() {
             "turn" -> settings.pageTurn = value
             "resume" -> settings.resume = value
             "awake" -> settings.awake = AwakeMode.valueOf(value.uppercase())
-            "rotation" -> settings.lockedOrientation = if (value == "phone") Settings.UNLOCKED else ScreenOrientation.current(this)
+            "rotation" -> {
+                if (value != "lock") settings.rotationFull = value == "full"
+                settings.lockedOrientation = if (value == "lock") ScreenOrientation.current(this) else Settings.UNLOCKED
+            }
             "theme" -> {
                 settings.night = value == "night"
                 ReaderApp.applyTheme(settings)
@@ -335,6 +348,11 @@ class SettingsActivity : AppCompatActivity() {
     /** The line(s) under a setting's name: what is chosen now. */
     private fun summary(setting: Setting): String = when (setting.kind) {
         Kind.RADIO, Kind.FRAME -> choiceText(setting.choices.first { it.value == current(setting.key) })
+        Kind.FOLDERS -> {
+            val choices = settings.folderChoices
+            if (settings.scanOnlyChosen) copy(R.id.otzr_folders_only_n).format(choices.count { it.value })
+            else choices.count { !it.value }.let { off -> if (off == 0) copy(R.id.otzr_folders_all) else copy(R.id.otzr_folders_all_but).format(off) }
+        }
         Kind.HANDLE -> listOf(
             copy(R.id.otzr_handle_place_value).format(copy(if (settings.scrubberSide == "left") R.id.otzr_scrub_left else R.id.otzr_scrub_right)),
             copy(R.id.otzr_hold_value).format(holdNumber(settings.scrubberHoldMillis)),
@@ -394,6 +412,7 @@ class SettingsActivity : AppCompatActivity() {
         if (description.isNotBlank()) box.addView(label(description, 13f, colors.muted).apply { setPadding(dp(9), dp(5), dp(9), if (setting.kind == Kind.FRAME) dp(2) else dp(14)) })
         if (setting.kind == Kind.FRAME) box.addView(label(copy(R.id.otzr_frame_desc_tap), 13f, colors.ink, true).apply { setPadding(dp(9), 0, dp(9), dp(14)) })
         if (setting.kind == Kind.HANDLE) handleSheet(box)
+        if (setting.kind == Kind.FOLDERS) foldersSheet(box)
         if (setting.kind == Kind.RADIO || setting.kind == Kind.FRAME) setting.choices.forEach { choice ->
             val selected = choice.value == current(setting.key)
             val option = row().apply { minimumHeight = dp(58); gravity = Gravity.CENTER_VERTICAL; setPadding(dp(10), dp(8), dp(10), dp(8)); background = rounded(if (selected) colors.selection else Color.TRANSPARENT, 12f) }
@@ -425,9 +444,112 @@ class SettingsActivity : AppCompatActivity() {
             if (sheet === dialog) sheet = null
             // bars and check boxes save as they change; show the new value in the list
             if (setting.kind != Kind.RADIO) { scrollPosition = scroll.scrollY; render() }
+            // a folder switched on or off takes effect in the list at once (on its next scan)
         }
         sheet = dialog
         dialog.show()
+    }
+
+    private val pickFolder = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { result ->
+        val tree = result.data?.data ?: return@registerForActivityResult
+        if (com.yeshsade.otzarot.reader.data.WhatsAppFolder.accept(this, settings, tree)) {
+            // a folder added by hand is meant to be scanned, whichever way is chosen
+            settings.setFolder(com.yeshsade.otzarot.reader.data.FolderScan.key(tree), true)
+            sheet?.dismiss()
+            definitions().flatMap { it.second }.firstOrNull { it.key == "folders" }?.let { showChoices(it) }
+        }
+    }
+
+    /**
+     * "סריקת תיקיות" (owner, 2026-11-22: "שתיהן"): the two ways, then every folder with a switch. Without access
+     * to all files (the store version) the folders are the ones given in Android's folder picker, and one more
+     * can be added here.
+     */
+    private fun foldersSheet(box: LinearLayout) {
+        fun modeRow(only: Boolean, title: Int, sub: Int, paint: () -> Unit): Pair<View, () -> Unit> {
+            val option = row().apply { minimumHeight = dp(62); gravity = Gravity.CENTER_VERTICAL; setPadding(dp(10), dp(8), dp(10), dp(8)); tag = if (only) "choice_only" else "choice_all" }
+            val radio = RadioButton(this).apply { isClickable = false; isFocusable = false; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+            option.addView(radio, LinearLayout.LayoutParams(dp(36), dp(42)))
+            val texts = column()
+            val name = label(copy(title), 15f, colors.ink)
+            texts.addView(name)
+            texts.addView(label(copy(sub), 13f, colors.muted).apply { setPadding(0, dp(2), 0, 0) })
+            option.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+            option.isFocusable = true
+            option.contentDescription = copy(title)
+            option.setOnClickListener { settings.scanOnlyChosen = only; paint() }
+            return option to {
+                val on = settings.scanOnlyChosen == only
+                radio.isChecked = on
+                radio.jumpDrawablesToCurrentState()
+                radio.buttonTintList = ColorStateList.valueOf(if (on) colors.accent else colors.ink)
+                name.setTextColor(if (on) colors.accent else colors.ink)
+                option.background = rounded(if (on) colors.selection else Color.TRANSPARENT, 12f)
+            }
+        }
+        val list = column()
+        val painters = mutableListOf<() -> Unit>()
+        // a folder never switched by hand follows the way chosen, so its switch is painted again when the way changes
+        val switches = mutableListOf<Pair<String, android.widget.Switch>>()
+        painters += {
+            switches.forEach { (key, sw) ->
+                sw.setOnCheckedChangeListener(null)
+                sw.isChecked = settings.folderOn(key)
+                sw.jumpDrawablesToCurrentState()
+                sw.setOnCheckedChangeListener { _, on -> settings.setFolder(key, on) }
+            }
+        }
+        val paintAll = { painters.forEach { it() } }
+        listOf(false to (R.id.otzr_folders_mode_all to R.id.otzr_folders_mode_all_sub), true to (R.id.otzr_folders_mode_only to R.id.otzr_folders_mode_only_sub))
+            .forEach { (only, texts) ->
+                val (view, paint) = modeRow(only, texts.first, texts.second, paintAll)
+                painters += paint
+                box.addView(view)
+            }
+        box.addView(label(copy(R.id.otzr_folders_found), 14f, colors.muted, true).apply { setPadding(dp(10), dp(12), dp(10), dp(4)) })
+        val waiting = label(copy(R.id.otzr_folders_looking), 14f, colors.muted).apply { setPadding(dp(10), dp(8), dp(10), dp(8)) }
+        list.addView(waiting)
+        box.addView(list)
+        if (!com.yeshsade.otzarot.reader.data.AllFiles.granted(this)) {
+            box.addView(label(copy(R.id.otzr_folders_add), 15f, colors.accent, true).apply {
+                minimumHeight = dp(48); setPadding(dp(10), dp(6), dp(10), dp(6)); tag = "folders_add"; isClickable = true; isFocusable = true
+                setOnClickListener { pickFolder.launch(com.yeshsade.otzarot.reader.data.WhatsAppFolder.pickerIntent()) }
+            })
+        }
+        box.addView(label(copy(R.id.otzr_folders_note), 13f, colors.muted).apply { setPadding(dp(10), dp(8), dp(10), 0) })
+        paintAll()
+        // the folders are found off the main thread (with access to all files this walks the phone)
+        app.io.execute {
+            val folders = runCatching { com.yeshsade.otzarot.reader.data.FolderScan.folders(this, settings) }.getOrDefault(emptyList())
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                list.removeAllViews()
+                val none = if (com.yeshsade.otzarot.reader.data.AllFiles.granted(this)) R.id.otzr_folders_none_found else R.id.otzr_folders_none
+                if (folders.isEmpty()) list.addView(label(copy(none), 14f, colors.muted).apply { setPadding(dp(10), dp(8), dp(10), dp(8)) })
+                folders.forEach { folder ->
+                    val line = row().apply { minimumHeight = dp(56); gravity = Gravity.CENTER_VERTICAL; setPadding(dp(10), dp(4), dp(10), dp(4)); tag = "folder_" + folder.name }
+                    val texts = column()
+                    texts.addView(label(if (folder.whatsApp) copy(R.id.otzr_folders_whatsapp) else folder.name, 15f, colors.ink))
+                    val count = copy(R.id.otzr_folders_files_n).format(folder.files)
+                    texts.addView(label(folder.where?.let { "$it · $count" } ?: count, 13f, colors.muted).apply { setPadding(0, dp(2), 0, 0) })
+                    line.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+                    // the plain Android switch: the app's theme is not a Material one (a Material switch crashed here)
+                    val switch = android.widget.Switch(this).apply {
+                        showText = false
+                        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+                        thumbTintList = ColorStateList(states, intArrayOf(colors.accent, colors.card))
+                        trackTintList = ColorStateList(states, intArrayOf(colors.accent and 0x00FFFFFF or 0x80000000.toInt(), colors.muted and 0x00FFFFFF or 0x66000000))
+                        // painted before the listener, so showing the folder doesn't count as a choice
+                        isChecked = settings.folderOn(folder.key)
+                        contentDescription = folder.name
+                        setOnCheckedChangeListener { _, on -> settings.setFolder(folder.key, on) }
+                    }
+                    switches += folder.key to switch
+                    line.addView(switch)
+                    list.addView(line)
+                }
+            }
+        }
     }
 
     /** The page handle's sheet: position, when it shows, hold time — three parts with lines between them. */

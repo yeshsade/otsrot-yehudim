@@ -108,9 +108,18 @@ class LibraryActivity : AppCompatActivity() {
         empty = ui.label(getString(R.string.library_empty), 15f, ui.colors.muted).apply {
             gravity = Gravity.CENTER; setPadding(ui.dp(24), ui.dp(48), ui.dp(24), ui.dp(48)); visibility = View.GONE
         }
+        scanPill = ui.label("", 15f, android.graphics.Color.WHITE).apply {
+            gravity = Gravity.CENTER
+            background = ui.rounded(0xF0252438.toInt(), 24f)
+            setPadding(ui.dp(20), ui.dp(12), ui.dp(20), ui.dp(12))
+            elevation = ui.dp(6).toFloat()
+            visibility = View.GONE
+            tag = "scan_pill"
+        }
         val stack = android.widget.FrameLayout(this).apply {
             addView(list, android.widget.FrameLayout.LayoutParams(-1, -1))
             addView(empty, android.widget.FrameLayout.LayoutParams(-1, -2))
+            addView(scanPill, android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = ui.dp(16) })
         }
         refresher = SwipeRefreshLayout(this).apply {
             setColorSchemeColors(ui.colors.accent)
@@ -465,6 +474,10 @@ class LibraryActivity : AppCompatActivity() {
         if (scanning) { if (userAsked) refresher.isRefreshing = true; return }
         scanning = true
         if (userAsked) refresher.isRefreshing = true
+        // owner, 2026-11-22 (his words): while scanning "בודק אם יש קבצים חדשים" at the bottom, at the end "סיימנו"
+        main.removeCallbacks(hidePill)
+        scanPill.text = getString(R.string.scan_checking)
+        scanPill.visibility = View.VISIBLE
         app.io.execute {
             val changed = runCatching { Intake(this, app.library, app.settings).scanDevice() }.getOrDefault(false)
             main.post {
@@ -472,15 +485,36 @@ class LibraryActivity : AppCompatActivity() {
                 if (isDestroyed) return@post
                 refresher.isRefreshing = false
                 if (changed || userAsked) refresh()
+                scanPill.text = getString(R.string.scan_done)
+                main.postDelayed(hidePill, PILL_DONE_MS)
             }
         }
     }
 
+    private lateinit var scanPill: TextView
+    private val hidePill = Runnable { if (::scanPill.isInitialized) scanPill.visibility = View.GONE }
+
     /** One-time explanation, then Android's own "access to all files" switch for this app. */
     private fun maybeAskForAllFiles() {
         val settings = app.settings
+        if (!AllFiles.offered) { maybeAskForWhatsApp(); return }
         if (settings.allFilesPromptDismissed || AllFiles.granted(this)) return
         allFilesDialog()
+    }
+
+    /**
+     * The store version (no access to all files): once, Android's folder picker opened at WhatsApp's documents
+     * folder, so booklets from WhatsApp appear here by themselves (owner, 2026-12-16: "חייבים לבנות עכשיו").
+     */
+    private fun maybeAskForWhatsApp() {
+        val settings = app.settings
+        if (settings.whatsAppPromptDismissed || WhatsAppFolder.grantedTree(this, settings) != null) return
+        Messages.ask(this, ui, getString(R.string.wa_title), getString(R.string.wa_body),
+            yes = getString(R.string.wa_choose), no = getString(R.string.wa_later), cancelable = false,
+            onNo = { settings.whatsAppPromptDismissed = true }) {
+            settings.whatsAppPromptDismissed = true
+            pickFolder.launch(WhatsAppFolder.pickerIntent())
+        }
     }
 
     /** The explanation before Android's "access to all files" screen (wording approved 2026-10-14). */
@@ -505,5 +539,6 @@ class LibraryActivity : AppCompatActivity() {
         /** Set when coming back from a document, so the list is shown instead of reopening it. */
         const val EXTRA_STAY = "stay"
         private const val REQUEST_FILES = 7
+        private const val PILL_DONE_MS = 1_500L
     }
 }

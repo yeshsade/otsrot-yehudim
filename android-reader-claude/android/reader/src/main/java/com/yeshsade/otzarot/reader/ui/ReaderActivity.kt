@@ -408,8 +408,9 @@ class ReaderActivity : AppCompatActivity() {
                    val tap: (() -> Unit)? = null, val hold: (() -> Unit)? = null)
         listOf(
             Tool(R.drawable.ic_book, R.string.tool_read, selected = true, enabled = true),
-            Tool(R.drawable.ic_marker, R.string.tool_marker, selected = false, enabled = false),
-            Tool(R.drawable.ic_pen, R.string.tool_pen, selected = false, enabled = false),
+            // not built yet: a tap says so in a bubble (owner, 2026-12-16: "שייכתב בבועה. \"בבניה\"")
+            Tool(R.drawable.ic_marker, R.string.tool_marker, selected = false, enabled = false, tap = { comingSoon() }),
+            Tool(R.drawable.ic_pen, R.string.tool_pen, selected = false, enabled = false, tap = { comingSoon() }),
             Tool(R.drawable.ic_bookmark, R.string.tool_bookmark, selected = false, enabled = true,
                 tap = { addBookmark() }, hold = { bookmarks.showList(); Unit }),
             // owner, 2026-10-21: "התקדמות", a small live gauge with today's percentage ("שעון קטן חי")
@@ -452,6 +453,8 @@ class ReaderActivity : AppCompatActivity() {
         }
         return bar
     }
+
+    private fun comingSoon() = showOffer(getString(R.string.reader_soon), emptyList(), SOON_MS, "offer_soon")
 
     // ---------- opening ----------
 
@@ -906,9 +909,12 @@ class ReaderActivity : AppCompatActivity() {
             background = ui.rounded(OFFER_BG, 24f)
             elevation = ui.dp(8).toFloat()
             // the same on both sides, so a bubble of one button has it in the middle (owner: "לא ממורכז")
-            setPadding(ui.dp(if (text != null) 18 else 6), ui.dp(6), ui.dp(6), ui.dp(6))
+            setPadding(ui.dp(if (text != null) 18 else 6), ui.dp(6), ui.dp(if (buttons.isEmpty()) 18 else 6), ui.dp(6))
         }
-        if (text != null) pill.addView(ui.label(text, 15f, Color.WHITE).apply { setPadding(0, 0, ui.dp(8), 0) })
+        if (text != null) pill.addView(ui.label(text, 15f, Color.WHITE).apply {
+            setPadding(0, if (buttons.isEmpty()) ui.dp(8) else 0, if (buttons.isEmpty()) 0 else ui.dp(8), if (buttons.isEmpty()) ui.dp(8) else 0)
+            tag = "${tagName}_text"
+        })
         buttons.forEachIndexed { i, (label, action) ->
             pill.addView(ui.label(label, 15f, if (action == null) OFFER_IGNORE else OFFER_BUTTON, action != null).apply {
                 gravity = Gravity.CENTER
@@ -1267,6 +1273,7 @@ class ReaderActivity : AppCompatActivity() {
         const val OFFER_DELAY_MS = 900L
         const val OFFER_MS = 30_000L
         const val UNDO_OFFER_MS = 10_000L
+        const val SOON_MS = 2_500L
         const val BACK_DELAY_MS = 700L
         private val OFFER_IGNORE = Color.parseColor("#D9D6E3")
         private val OFFER_BG = Color.parseColor("#2E2A3D")

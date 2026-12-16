@@ -38,6 +38,17 @@ class Settings(context: Context) {
     var lockedOrientation: Int
         get() = prefs.getInt(ROTATION, UNLOCKED)
         set(v) = prefs.edit().putInt(ROTATION, v).apply()
+    /** When not locked: follow the phone (false) or turn all four ways, upside-down too ("כולל הפוך", 2026-12-15). */
+    var rotationFull: Boolean
+        get() = prefs.getBoolean(ROTATION_FULL, false)
+        set(v) = prefs.edit().putBoolean(ROTATION_FULL, v).apply()
+    /** What the screens ask the system for. FULL_USER still respects the phone's own rotation lock. */
+    val requestedOrientation: Int
+        get() = when {
+            lockedOrientation != UNLOCKED -> lockedOrientation
+            rotationFull -> ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+            else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
     var night: Boolean
         get() = prefs.getString(THEME, "day") == "night"
         set(v) = prefs.edit().putString(THEME, if (v) "night" else "day").apply()
@@ -51,6 +62,30 @@ class Settings(context: Context) {
     var whatsAppTree: String?
         get() = prefs.getString(WA_TREE, null)
         set(v) = prefs.edit().putString(WA_TREE, v).apply()
+    /** Folders picked later through Android's folder picker, besides WhatsApp's (store version, 2026-12-16). */
+    var extraTrees: Set<String>
+        get() = prefs.getStringSet(EXTRA_TREES, emptySet())!!.toSet()
+        set(v) = prefs.edit().putStringSet(EXTRA_TREES, v).apply()
+
+    // ---------- folder scanning (owner, 2026-11-22: "שתיהן"; built 2026-12-16) ----------
+    /** false: scan everything except the folders switched off; true: scan only the folders switched on. */
+    var scanOnlyChosen: Boolean
+        get() = prefs.getBoolean(SCAN_ONLY, false)
+        set(v) = prefs.edit().putBoolean(SCAN_ONLY, v).apply()
+
+    /** The folders the reader switched on or off by hand, by key (a path, or a folder permission's address). */
+    var folderChoices: Map<String, Boolean>
+        get() = runCatching {
+            val o = org.json.JSONObject(prefs.getString(FOLDER_CHOICES, "{}")!!)
+            o.keys().asSequence().associateWith { o.getBoolean(it) }
+        }.getOrDefault(emptyMap())
+        set(v) = prefs.edit().putString(FOLDER_CHOICES, org.json.JSONObject(v).toString()).apply()
+
+    /** A folder never switched by hand follows the mode: scanned in "everything except", not in "only". */
+    fun folderOn(key: String): Boolean = folderChoices[key] ?: !scanOnlyChosen
+
+    fun setFolder(key: String, on: Boolean) { folderChoices = folderChoices + (key to on) }
+
     /** List order; default "received" = newest received first (owner's requirement). */
     var sort: String
         get() = prefs.getString(SORT, "received")!!
@@ -145,6 +180,10 @@ class Settings(context: Context) {
         const val RESUME = "resume"
         const val AWAKE = "awake"
         const val ROTATION = "rotation"
+        const val ROTATION_FULL = "rotation_full"
+        const val EXTRA_TREES = "extra_trees"
+        const val SCAN_ONLY = "scan_only_chosen"
+        const val FOLDER_CHOICES = "folder_choices"
         const val THEME = "theme"
         const val LANGUAGE = "language"
         const val START = "start"
