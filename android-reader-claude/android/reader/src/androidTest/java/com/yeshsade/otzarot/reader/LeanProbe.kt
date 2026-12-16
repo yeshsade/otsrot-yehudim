@@ -67,6 +67,7 @@ class LeanProbe : Instrumentation() {
         if (mode == "split") { splitScreen(); return }
         if (mode == "infoline") { infoLineCamera(); return }
         if (mode == "store") { storeVersion(); return }
+        if (mode == "foldersdemo") { foldersDemo(); return }
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
@@ -1799,8 +1800,9 @@ class LeanProbe : Instrumentation() {
                     val sheet = SettingsActivity::class.java.getDeclaredField("sheet").apply { isAccessible = true }.get(settingsScreen) as android.app.Dialog
                     val line = sheet.window!!.decorView.findViewWithTag<android.view.ViewGroup>("folder_" + folder.name) ?: error("folder ${folder.name} not listed")
                     val sw = line.getChildAt(line.childCount - 1) as android.widget.CompoundButton
-                    check(!sw.isChecked) { "in \"only what I switch on\" a folder never switched is off" }
-                    sw.isChecked = true
+                    // already shown once, so not "new": it keeps its tick when the way for new folders changes (2026-12-16)
+                    check(sw.isChecked) { "a folder already seen lost its tick when the way changed" }
+                    sw.isChecked = false; sw.isChecked = true
                     snapshotView(sheet.window!!.decorView, "store-folders-on.png")
                 }
                 check(s.folderChoices.any { it.key.endsWith("/Download/" + folder.name) && it.value }) { "choice not saved: ${s.folderChoices}" }
@@ -1831,6 +1833,41 @@ class LeanProbe : Instrumentation() {
             finish(Activity.RESULT_OK, result)
         } catch (error: Throwable) {
             result.putString("stream", "FAILED after $passed checks: ${error.stackTraceToString()}")
+            finish(Activity.RESULT_CANCELED, result)
+        }
+    }
+
+    /** Pictures for the owner: the settings row and its window, with three folders and one of them unticked. */
+    private fun foldersDemo() {
+        val result = Bundle()
+        try {
+            waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            val s = app.settings
+            s.whatsAppPromptDismissed = true; s.allFilesPromptDismissed = true; s.language = "he"
+            onMainChecked { androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("he")) }
+            val paths = extraArgs!!.getString("paths")!!.split(',')
+            val indexed = java.util.concurrent.CountDownLatch(1)
+            android.media.MediaScannerConnection.scanFile(targetContext, paths.toTypedArray(), null) { _, _ -> if (indexed.count > 0) indexed.countDown() }
+            indexed.await(60, java.util.concurrent.TimeUnit.SECONDS); SystemClock.sleep(4000)
+            s.scanOnlyChosen = false
+            val all = com.yeshsade.otzarot.reader.data.FolderScan.folders(targetContext, s)
+            s.folderChoices = all.associate { it.key to !it.key.endsWith(extraArgs!!.getString("off") ?: "-") }
+            val screen = startActivitySync(Intent(targetContext, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as SettingsActivity
+            SystemClock.sleep(1500); waitForIdleSync()
+            onMainChecked { screen.window.decorView.findViewWithTag<View>("group_app").performClick() }
+            SystemClock.sleep(800); waitForIdleSync()
+            onMainChecked { snapshot(screen, "demo-row.png") }
+            onMainChecked { screen.window.decorView.findViewWithTag<View>("setting_folders").performClick() }
+            SystemClock.sleep(8000); waitForIdleSync()
+            onMainChecked {
+                val sheet = SettingsActivity::class.java.getDeclaredField("sheet").apply { isAccessible = true }.get(screen) as android.app.Dialog
+                snapshotView(sheet.window!!.decorView, "demo-window.png")
+            }
+            waitFor("pictures written", 120_000) { pendingPngs.get() == 0 }
+            result.putString("stream", "Passed: ${all.map { it.name }}\n")
+            finish(Activity.RESULT_OK, result)
+        } catch (error: Throwable) {
+            result.putString("stream", "FAILED: ${error.stackTraceToString()}")
             finish(Activity.RESULT_CANCELED, result)
         }
     }

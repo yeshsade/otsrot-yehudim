@@ -1,12 +1,13 @@
 {
   "version": "2026-12-16",
-  "status": "awaiting-owner",
-  "note": "Folder scanning ('סריקת תיקיות'). The structure (two ways + a list of folders with switches) was decided on 2026-11-22 ('שתיהן'); these words are the sketch's proposal and still go to the owner one by one before release. English is Claude's translation.",
+  "status": "approved",
+  "note": "Folder scanning. Structure decided 2026-11-22 ('שתיהן') and changed 2026-12-16: a tick always means 'scan this folder'; the two ways decide only whether a new folder gets a tick. Every word approved by the owner one by one on 2026-12-16 (folders_desc stays empty). English is Claude's translation.",
   "entries": [
     {
       "id": "folders_label",
-      "he": "סריקת תיקיות",
-      "en": "Folder scanning"
+      "he": "תיקיות לסריקת קבצים",
+      "en": "Folders to scan for files",
+      "approved": "2026-12-16"
     },
     {
       "id": "folders_desc",
@@ -14,79 +15,100 @@
       "en": ""
     },
     {
-      "id": "folders_all",
-      "he": "כל התיקיות",
-      "en": "All folders"
+      "id": "folders_only_n",
+      "he": "רק ב־%d תיקיות",
+      "en": "Only in %d folders",
+      "approved": "2026-12-16"
     },
     {
       "id": "folders_all_but",
-      "he": "הכול, חוץ מ־%d תיקיות",
-      "en": "All but %d folders"
+      "he": "הכל (למעט תיקיות שביטלת)",
+      "en": "All (except folders you turned off)",
+      "approved": "2026-12-16"
     },
     {
-      "id": "folders_only_n",
-      "he": "רק %d תיקיות",
-      "en": "Only %d folders"
+      "id": "folders_all",
+      "he": "כל התיקיות",
+      "en": "All folders",
+      "approved": "2026-12-16"
     },
     {
       "id": "folders_mode_all",
-      "he": "לסרוק הכול, חוץ ממה שאכבה",
-      "en": "Scan everything except what I switch off"
+      "he": "תיקיה חדשה נסרקת",
+      "en": "A new folder is scanned",
+      "approved": "2026-12-16"
     },
     {
       "id": "folders_mode_all_sub",
-      "he": "תיקייה חדשה תיסרק",
-      "en": "A new folder will be scanned"
+      "he": "",
+      "en": "",
+      "approved": "2026-12-16"
     },
     {
       "id": "folders_mode_only",
-      "he": "לסרוק רק מה שאדליק",
-      "en": "Scan only what I switch on"
+      "he": "תיקיה חדשה אינה נסרקת",
+      "en": "A new folder is not scanned",
+      "approved": "2026-12-16"
     },
     {
       "id": "folders_mode_only_sub",
-      "he": "תיקייה חדשה לא תיסרק",
-      "en": "A new folder will not be scanned"
+      "he": "אלא אם כן סימנתם אותה לסריקה",
+      "en": "unless you checked it for scanning",
+      "approved": "2026-12-16"
     },
     {
       "id": "folders_found",
       "he": "תיקיות שנמצאו בהן קבצי PDF",
-      "en": "Folders with PDF files"
+      "en": "Folders with PDF files",
+      "approved": "2026-12-16"
     },
     {
       "id": "folders_files_n",
       "he": "%d קבצים",
-      "en": "%d files"
+      "en": "%d files",
+      "approved": "2026-12-16"
     },
     {
       "id": "folders_whatsapp",
-      "he": "מסמכים של ווטסאפ",
-      "en": "WhatsApp documents"
+      "he": "הורדות WhatsApp",
+      "en": "WhatsApp downloads",
+      "approved": "2026-12-16"
     },
     {
       "id": "folders_note",
       "he": "קבצים מתיקייה כבויה יורדים מהרשימה. הם לא נמחקים מהטלפון.",
-      "en": "Files from a folder that is off leave the list. They are not deleted from the phone."
+      "en": "Files from a folder that is off leave the list. They are not deleted from the phone.",
+      "approved": "2026-12-16"
     },
     {
       "id": "folders_add",
-      "he": "הוספת תיקייה",
-      "en": "Add a folder"
+      "he": "הוספת תיקיה לסריקה",
+      "en": "Add a folder to scan",
+      "approved": "2026-12-16"
     },
     {
       "id": "folders_looking",
-      "he": "מחפש תיקיות…",
-      "en": "Looking for folders…"
+      "he": "מאתר קבצים במכשיר...",
+      "en": "Finding files on the device...",
+      "approved": "2026-12-16"
     },
     {
       "id": "folders_none",
       "he": "עוד לא נבחרה תיקייה",
-      "en": "No folder chosen yet"
+      "en": "No folder chosen yet",
+      "approved": "2026-12-16"
     },
     {
       "id": "folders_none_found",
       "he": "לא נמצאו קבצי PDF בטלפון",
-      "en": "No PDF files found on the phone"
+      "en": "No PDF files found on the phone",
+      "approved": "2026-12-16"
+    },
+    {
+      "id": "folders_files_one",
+      "he": "קובץ אחד",
+      "en": "1 file",
+      "approved": "2026-12-16"
     }
   ]
 }

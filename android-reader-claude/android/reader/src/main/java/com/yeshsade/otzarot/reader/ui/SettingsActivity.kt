@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.Surface
 import android.view.View
+import android.widget.CheckBox
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -336,8 +337,9 @@ class SettingsActivity : AppCompatActivity() {
         val summary = if (!setting.enabled && setting.key == "turn") copy(setting.description) else summary(setting)
         val text = column()
         text.addView(label(copy(setting.label), 16f, colors.ink, true))
-        text.addView(label(summary, 13f, colors.accent).apply { setPadding(0, dp(5), 0, 0) })
-        contentDescription = copy(setting.label) + ", " + summary
+        // "מאתר קבצים במכשיר..." has no line under it (owner, 2026-12-16: "רק")
+        if (summary.isNotBlank()) text.addView(label(summary, 13f, colors.accent).apply { setPadding(0, dp(5), 0, 0) })
+        contentDescription = if (summary.isBlank()) copy(setting.label) else copy(setting.label) + ", " + summary
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         text.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         addView(text, LinearLayout.LayoutParams(0, -2, 1f))
@@ -351,7 +353,7 @@ class SettingsActivity : AppCompatActivity() {
         Kind.FOLDERS -> {
             val choices = settings.folderChoices
             if (settings.scanOnlyChosen) copy(R.id.otzr_folders_only_n).format(choices.count { it.value })
-            else choices.count { !it.value }.let { off -> if (off == 0) copy(R.id.otzr_folders_all) else copy(R.id.otzr_folders_all_but).format(off) }
+            else if (choices.none { !it.value }) copy(R.id.otzr_folders_all) else copy(R.id.otzr_folders_all_but)
         }
         Kind.HANDLE -> listOf(
             copy(R.id.otzr_handle_place_value).format(copy(if (settings.scrubberSide == "left") R.id.otzr_scrub_left else R.id.otzr_scrub_right)),
@@ -473,7 +475,7 @@ class SettingsActivity : AppCompatActivity() {
             val texts = column()
             val name = label(copy(title), 15f, colors.ink)
             texts.addView(name)
-            texts.addView(label(copy(sub), 13f, colors.muted).apply { setPadding(0, dp(2), 0, 0) })
+            if (copy(sub).isNotBlank()) texts.addView(label(copy(sub), 13f, colors.muted).apply { setPadding(0, dp(2), 0, 0) })
             option.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
             option.isFocusable = true
             option.contentDescription = copy(title)
@@ -490,7 +492,7 @@ class SettingsActivity : AppCompatActivity() {
         val list = column()
         val painters = mutableListOf<() -> Unit>()
         // a folder never switched by hand follows the way chosen, so its switch is painted again when the way changes
-        val switches = mutableListOf<Pair<String, android.widget.Switch>>()
+        val switches = mutableListOf<Pair<String, CheckBox>>()
         painters += {
             switches.forEach { (key, sw) ->
                 sw.setOnCheckedChangeListener(null)
@@ -526,19 +528,37 @@ class SettingsActivity : AppCompatActivity() {
                 list.removeAllViews()
                 val none = if (com.yeshsade.otzarot.reader.data.AllFiles.granted(this)) R.id.otzr_folders_none_found else R.id.otzr_folders_none
                 if (folders.isEmpty()) list.addView(label(copy(none), 14f, colors.muted).apply { setPadding(dp(10), dp(8), dp(10), dp(8)) })
+                // a folder shown here is no longer new: it keeps the tick it has now, whichever way is chosen later
+                val seen = settings.folderChoices
+                folders.filter { it.key !in seen }.takeIf { it.isNotEmpty() }?.let { fresh ->
+                    settings.folderChoices = seen + fresh.associate { it.key to settings.folderOn(it.key) }
+                }
                 folders.forEach { folder ->
                     val line = row().apply { minimumHeight = dp(56); gravity = Gravity.CENTER_VERTICAL; setPadding(dp(10), dp(4), dp(10), dp(4)); tag = "folder_" + folder.name }
                     val texts = column()
-                    texts.addView(label(if (folder.whatsApp) copy(R.id.otzr_folders_whatsapp) else folder.name, 15f, colors.ink))
-                    val count = copy(R.id.otzr_folders_files_n).format(folder.files)
-                    texts.addView(label(folder.where?.let { "$it · $count" } ?: count, 13f, colors.muted).apply { setPadding(0, dp(2), 0, 0) })
+                    texts.addView(label(if (folder.whatsApp) copy(R.id.otzr_folders_whatsapp) else folder.name, 15f, colors.ink).apply {
+                        textDirection = View.TEXT_DIRECTION_LOCALE; textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+                        // "WhatsApp" in WhatsApp's colours, no logo (owner, 2026-12-16); its darker green by day, so it reads on white
+                        if (folder.whatsApp) {
+                            val words = text.toString(); val at = words.indexOf("WhatsApp")
+                            if (at >= 0) text = android.text.SpannableString(words).apply {
+                                setSpan(android.text.style.ForegroundColorSpan(c(if (night) "#25D366" else "#128C7E")), at, at + 8, 0)
+                                setSpan(android.text.style.StyleSpan(Typeface.BOLD), at, at + 8, 0)
+                            }
+                        }
+                    })
+                    val count = if (folder.files == 1) copy(R.id.otzr_folders_files_one) else copy(R.id.otzr_folders_files_n).format(folder.files)
+                    // the app's own direction for both lines, and an English path kept whole inside Hebrew (no jumbled order);
+                    // WhatsApp's folder needs no path under its name
+                    val where = folder.where?.takeIf { !folder.whatsApp }?.let { "\u2068$it\u2069" }
+                    texts.addView(label(where?.let { "$count · $it" } ?: count, 13f, colors.muted).apply {
+                        setPadding(0, dp(2), 0, 0); textDirection = View.TEXT_DIRECTION_LOCALE; textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+                    })
                     line.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
-                    // the plain Android switch: the app's theme is not a Material one (a Material switch crashed here)
-                    val switch = android.widget.Switch(this).apply {
-                        showText = false
-                        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
-                        thumbTintList = ColorStateList(states, intArrayOf(colors.accent, colors.card))
-                        trackTintList = ColorStateList(states, intArrayOf(colors.accent and 0x00FFFFFF or 0x80000000.toInt(), colors.muted and 0x00FFFFFF or 0x66000000))
+                    // a tick always means "look for files here" (owner, 2026-12-16: "וי" in place of a switch; the two
+                    // ways above only decide whether a folder seen for the first time gets a tick by itself)
+                    val switch = CheckBox(this).apply {
+                        buttonTintList = ColorStateList.valueOf(colors.accent)
                         // painted before the listener, so showing the folder doesn't count as a choice
                         isChecked = settings.folderOn(folder.key)
                         contentDescription = folder.name
