@@ -17,6 +17,10 @@ Read `references/source-review.md` before reviewing a new source, and `reference
 
 רשום את מזהי התיקייה והעותקים הזמניים כדי להמשיך מאותה נקודה. לאחר מסירת המהדורות הסופיות ואימות הקישורים שלהן, העבר לאשפה בדרייב את עותקי המקור הזמניים, קטעי העיון ותיקיית העבודה שהוקמה לגיליון. השאר את קובצי המקור הקבועים, המהדורות שנמסרו ותיעוד ההפקה.
 
+## מסירה לארכיון בדרייב
+
+מסירת החוברות הסופיות בדרייב מתבצעת בתיקיות המהדורות הקיימות בתוך ארכיון ← תשפ״ז. מהדורת לפי ימים נמסרת לתיקייה `1Ov0eLEXjT4Q6uSaXF9dUKZ_Lwm1bf7B1`, ומהדורת לפי נושאים לתיקייה `1OzLVd0UwqpkST2td_SGMh-6ghhgFh5a1`. שתי התיקיות נמצאות תחת תשפ״ז `1r-08C5sVzq-FJy3qIG00QQ0GNHbji_9U`, בתוך ארכיון `1SkAKg5tYbnOnoWoaFMQ692_4ojd8GyGB`. אתר ואמת את התיקיות לפני ההעלאה. לאחר אימות המסירה נקה את קובצי העבודה והתיקיות הזמניות שנוצרו במהלך ההפקה.
+
 ## Original typography
 
 Use the owner-approved 2026-11-08 `assets/font-profile.json` for every added component: David regular/bold for contents and controls, Guttman Hatzvi Bold for headings, and David Bold for day-card titles. The owner approved David Bold instead of unavailable Guttman David Bold, and the uploaded TZVIB.TTF Hatzvi version. The original October profile is archived as `assets/font-profile-2026-10-20.json`.
