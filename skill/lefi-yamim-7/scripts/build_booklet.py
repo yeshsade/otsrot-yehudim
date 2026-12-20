@@ -17,7 +17,7 @@ from source_model import (ROOT, DAYS, TOPICS, IDS, NAME_IDS, discover, model, sh
                           spans, column_of)
 from typography import audit_profile
 from shulchan import measure_shulchan, audit_shulchan_coverage
-from placement import Canvas, box_count, measured_regions, button_rect
+from placement import Canvas, box_count, measured_regions, button_rect, final_row_below_study
 from layout_rules import gemara_identity
 from add_vcheck_boxes import CandidateBox, make_checkbox_appearances, add_checkbox
 from gemara_checkboxes import join_shared_fields
@@ -197,6 +197,7 @@ def build(interior, cover, answers, output, checker, edition="days"):
     measurements = []
     shulchan_coverage = []
     page_indices = Counter()
+    final_below = src.get('likutey_halakhot_final_below', [])
     for row in rows:
         n = row.get("source_page")
         topic = row["topic_id"]
@@ -253,6 +254,8 @@ def build(interior, cover, answers, output, checker, edition="days"):
             else:
                 regions = measured_regions(page, topic,
                            tehillim=[r for r in src["tehillim"].get(day, []) if r["source_page"] == n])
+            below_y = (final_row_below_study(page, regions)
+                       if n in final_below else None)
             for region in regions:
                 col = region["column"]
                 rect = region["rect"]
@@ -264,7 +267,10 @@ def build(interior, cover, answers, output, checker, edition="days"):
                     "day_id": day, "column": col, "learning_rect": list(rect),
                     "full_rect": list(region["full_rect"]), "checkboxes": count})
                 for index in range(1, count + 1):
-                    add(canvas.checkbox(region, index / count), col, index, region=rect)
+                    box = (canvas.checkbox_below_study(region, below_y)
+                           if below_y is not None and index == count
+                           else canvas.checkbox(region, index / count))
+                    add(box, col, index, region=rect)
         if page_number % 20 == 0:
             print(f"PLACED_THROUGH_PAGE={page_number}", flush=True)
     write_json(work / "measurements.json", measurements)

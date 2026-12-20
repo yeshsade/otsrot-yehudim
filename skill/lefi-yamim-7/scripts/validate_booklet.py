@@ -6,7 +6,7 @@ from pathlib import Path
 import fitz
 
 from source_model import sha256
-from placement import button_rect, likutey_halakhot_regions, in_study_lane
+from placement import button_rect, likutey_halakhot_regions, in_study_lane, final_row_below_study
 from shulchan import audit_shulchan_coverage
 
 
@@ -68,6 +68,7 @@ def validate(path, source, source_model, placements, rows, navigation, before_ha
         planned[item["field"]].append(item["pages"][0])
     widget_count = link_count = 0
     shulchan_coverage = []
+    final_below = source_model.get('likutey_halakhot_final_below', [])
     for row, page in zip(rows, doc):
         if page.rotation:
             raise ValueError("Mixed annotation coordinate systems")
@@ -92,6 +93,7 @@ def validate(path, source, source_model, placements, rows, navigation, before_ha
         widgets = list(page.widgets() or [])
         lh_regions = ({r['column']: r for r in likutey_halakhot_regions(page)}
                       if row['topic_id'] == 'likutey_halakhot' and row.get('week_offset') == 0 else {})
+        below_y = final_row_below_study(page, lh_regions.values()) if n in final_below else None
         if row.get("week_offset") == -1 and widgets:
             raise ValueError("Previous-week completion pages must not have progress checkboxes")
         links = page.get_links()
@@ -111,9 +113,15 @@ def validate(path, source, source_model, placements, rows, navigation, before_ha
             if len(matches) != 1 or max(abs(a - b) for a, b in zip(widget.rect, matches[0]["rect"])) > .02:
                 raise ValueError("Widget differs from canonical placement list")
             if lh_regions:
-                region = lh_regions[matches[0]['column']]
-                if (max(abs(a - b) for a, b in zip(matches[0]['learning_rect'], region['rect'])) > .03
-                        or not in_study_lane(page, widget.rect, region['rect'])):
+                placement = matches[0]
+                region = lh_regions[placement['column']]['rect']
+                final_y = below_y if widget.field_name.endswith('_3') else None
+                if (max(abs(a - b) for a, b in zip(placement['learning_rect'], region)) > .03
+                        or not in_study_lane(page, widget.rect, region, below_y=final_y)
+                        or (final_y is not None and (
+                            abs(widget.rect.width - 9) > .02 or abs(widget.rect.height - 9) > .02
+                            or (placement['column'] == 1 and widget.rect.x0 < region.x1)
+                            or (placement['column'] == 2 and widget.rect.x1 > region.x0)))):
                     raise ValueError('Likutey Halakhot checkbox left its bounded study lane')
         for link in links:
             link_count += 1
@@ -174,6 +182,7 @@ def validate(path, source, source_model, placements, rows, navigation, before_ha
         "progress_checks_cover_current_week_only": True,
         "transparent_navigation_over_source_text_allowed": True,
         "progress_map_matches_widgets": True, "source_files_unchanged": True,
-        "shulchan_source_coverage": shulchan_coverage}
+        "shulchan_source_coverage": shulchan_coverage,
+        "likutey_halakhot_final_below": final_below}
     doc.close()
     return result

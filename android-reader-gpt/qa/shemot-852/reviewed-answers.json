@@ -1,0 +1,126 @@
+{
+  "source_sha256": "79eb1f14c8e7b52f9d001a9b50c1c42222f22f42a7d119dc56452ce9c1101be4",
+  "cover_sha256": "2bd48a5f6f5fe69c278a7c459540bed6023829fbee2b06a0141f895226094be8",
+  "booklet": {
+    "issue": "852",
+    "parsha": "שמות",
+    "week_start": "2026-12-27",
+    "date_label": "י״ז טבת – כ״ג טבת תשפ״ז"
+  },
+  "previous_week": {
+    "mishnah_berurah": 168,
+    "likutey_moharan": 114,
+    "likutey_halakhot": 122,
+    "gemara": 167
+  },
+  "gemara_review": {
+    "confirmed_by_owner": true,
+    "day_runs": [
+      {
+        "day_id": "sunday",
+        "source_pages": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "duplicate_amud": "b"
+      },
+      {
+        "day_id": "monday",
+        "source_pages": [
+          8,
+          9,
+          10,
+          11,
+          12,
+          13
+        ],
+        "duplicate_amud": "a"
+      },
+      {
+        "day_id": "tuesday",
+        "source_pages": [
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21
+        ],
+        "duplicate_amud": "both"
+      },
+      {
+        "day_id": "wednesday",
+        "source_pages": [
+          22,
+          23,
+          24,
+          25,
+          26,
+          27
+        ],
+        "duplicate_amud": "a"
+      },
+      {
+        "day_id": "thursday",
+        "source_pages": [
+          28,
+          29,
+          30,
+          31,
+          32,
+          33
+        ],
+        "duplicate_amud": "b"
+      },
+      {
+        "day_id": "friday",
+        "source_pages": [
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "duplicate_amud": "a"
+      },
+      {
+        "day_id": "saturday",
+        "source_pages": [
+          40,
+          41,
+          42,
+          43
+        ],
+        "duplicate_amud": null
+      }
+    ]
+  },
+  "tehillim": {
+    "boundaries_reviewed": true,
+    "exclude_after_psalms": [],
+    "review_provenance": "Visually reviewed seven black weekly tabs and checked their source placement. Current Tehillim spans interior 106–113: Sunday 106, Monday 106–107, Tuesday 107–109, Wednesday 109–110, Thursday 110–111, Friday 111–112, Saturday 112–113. Saturday ends with Psalm 112:10 in the rightmost column on source 113; gray next-week reading begins with Psalm 113 there. Psalm 150 and post-Psalm prayers do not occur in the current reading."
+  },
+  "owner_answers_provenance": {
+    "mishnah_berurah": "The owner confirmed interior source page 168 (printed 170) using the page preview.",
+    "likutey_moharan": "The owner confirmed interior source page 114 (printed 116) using the page preview.",
+    "likutey_halakhot": "The owner confirmed interior source page 122 (printed 124) using the page preview.",
+    "gemara": "The owner confirmed interior source page 167 (printed 169) using the page preview.",
+    "gemara_sunday": "The owner replied ״ב״ for interior source pages 2–7 on Sunday.",
+    "gemara_monday": "The owner replied ״א״ for interior source pages 8–13 on Monday.",
+    "gemara_tuesday": "The owner replied ״אז כנראה שתיהם כפולים מסתדר?״ for interior source pages 14–21 on Tuesday. Independent reading of the source found both duplicates, at source pages 15/17 and 18/20.",
+    "gemara_wednesday": "The owner replied ״עמוד א״ for interior source pages 22–27 on Wednesday.",
+    "gemara_thursday": "The owner replied ״ב״ for interior source pages 28–33 on Thursday.",
+    "gemara_friday": "The owner replied ״א״ for interior source pages 34–39 on Friday.",
+    "likutey_halakhot_final_below": "For source 135 (printed 137), the owner requested both final checkboxes lower. Both are aligned below the two study columns, outside the text."
+  },
+  "likutey_halakhot_final_below": [
+    135
+  ]
+}

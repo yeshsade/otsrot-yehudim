@@ -162,13 +162,20 @@ def likutey_halakhot_regions(page):
     return result
 
 
-def in_study_lane(page, rect, study):
+def in_study_lane(page, rect, study, *, below_y=None):
     """A checkbox stays 2–12 pt from study and at least 18 pt from paper edges."""
     if rect.x0 < 18 - .02 or rect.x1 > page.rect.width - 18 + .02:
         return False
     gap = rect.x0 - study.x1 if rect.x0 >= study.x1 else study.x0 - rect.x1
-    return (2 - .02 <= gap <= 12 + .02
-            and rect.y0 >= study.y0 - .02 and rect.y1 <= study.y1 + .02)
+    within_height = (rect.y0 >= study.y0 - .02 and rect.y1 <= study.y1 + .02
+                     if below_y is None else abs(rect.y0 - below_y) <= .02)
+    return 2 - .02 <= gap <= 12 + .02 and within_height
+
+
+def final_row_below_study(page, regions):
+    if page.rect.width >= page.rect.height or {r['column'] for r in regions} != {1, 2}:
+        raise ValueError('Below-study boxes require a two-column portrait page')
+    return max(r['rect'].y1 for r in regions) + 2
 
 
 def button_rect(page, kind, scale=1):
@@ -277,6 +284,15 @@ class Canvas:
                     if in_study_lane(self.page, rect, r) and self.clear(rect):
                         return self.reserve(rect, checkbox=True)
         raise ValueError(f"No safe bounded study lane, page {self.page.number + 1}, column {region['column']}")
+
+    def checkbox_below_study(self, region, y, size=9):
+        study = region['rect']
+        for gap in (7, 5, 3, 2, 9, 11, 12):
+            x = study.x1 + gap if region['column'] == 1 else study.x0 - gap - size
+            rect = fitz.Rect(x, y, x + size, y + size)
+            if in_study_lane(self.page, rect, study, below_y=y) and self.clear(rect):
+                return self.reserve(rect, checkbox=True)
+        raise ValueError(f"No safe below-study checkbox on page {self.page.number + 1}, column {region['column']}")
 
     def lower_corner(self, right=False, size=12):
         width, height = self.page.rect.width, self.page.rect.height

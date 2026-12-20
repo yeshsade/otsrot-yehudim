@@ -1,5 +1,7 @@
 # Source review
 
+`likutey_halakhot_final_below` lists current-week interior source pages where the owner approved placing both final Likutey Halakhot boxes below the columns. On an approved two-column portrait page, the final boxes share a row just below the lower study edge, outside the text. Record the approval with the source hashes. All boxes still require clear space and the regular side gap and paper-edge clearance.
+
 `inspect_source.py` writes discovery plus an unanswered JSON template. Bind review to both source and cover SHA-256. Read booklet metadata from the actual cover. Confirm four previous-week subjects with the owner, referring to one-based SOURCE page indices. Never copy an old issue's answers into a new issue.
 
 For Toldot 845 only, the owner explicitly confirmed source pages 67 (Mishnah Berurah), 99 (Likutey Moharan), 152 (Likutey Halakhot), and 151 (Gemara). The Hebrew cover dates are כ״ח חשון – ד׳ כסלו תשפ״ז; Sunday is 2026-11-08. These are validation-case answers, not defaults for future booklets.

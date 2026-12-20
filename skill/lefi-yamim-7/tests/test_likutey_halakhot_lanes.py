@@ -5,7 +5,7 @@ import unittest
 import fitz
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'scripts'), str(ROOT/'days/scripts')]
-from placement import Canvas, measured_regions, in_study_lane, box_count
+from placement import Canvas, measured_regions, in_study_lane, box_count, final_row_below_study
 
 
 def study_page(doc):
@@ -82,6 +82,22 @@ class LikuteyHalakhotLaneTests(unittest.TestCase):
             page=doc.new_page(width=468,height=680);r=fitz.Rect(240,60,414,600)
             self.assertFalse(in_study_lane(page,fitz.Rect(452,250,461,259),r))
             self.assertTrue(in_study_lane(page,fitz.Rect(421,250,430,259),r))
+
+    def test_reviewed_final_boxes_share_a_row_below_both_columns(self):
+        with fitz.open() as doc:
+            page = study_page(doc)
+            regions = measured_regions(page, 'likutey_halakhot')
+            canvas = Canvas(page)
+            y = final_row_below_study(page, regions)
+            for region in regions:
+                for fraction in (1 / 3, 2 / 3):
+                    canvas.checkbox(region, fraction)
+                box = canvas.checkbox_below_study(region, y)
+                self.assertGreater(box.y0, region['rect'].y1)
+                self.assertEqual(box.y0, y)
+                self.assertFalse(in_study_lane(page, box, region['rect']))
+                self.assertTrue(in_study_lane(page, box, region['rect'], below_y=y))
+            self.assertEqual(len(canvas.checkbox_rects), 6)
 
 
 if __name__=='__main__':unittest.main()

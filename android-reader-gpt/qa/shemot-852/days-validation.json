@@ -1,0 +1,554 @@
+{
+  "passed": true,
+  "pages": 184,
+  "checkbox_widgets": 845,
+  "logical_fields": 838,
+  "links": 332,
+  "source_sha256": "79eb1f14c8e7b52f9d001a9b50c1c42222f22f42a7d119dc56452ce9c1101be4",
+  "cover_sha256": "2bd48a5f6f5fe69c278a7c459540bed6023829fbee2b06a0141f895226094be8",
+  "output_sha256": "2e509d4fa344e35b3fabc0ef277ff70b8222e3e37b94a20a93daec84f66653f1",
+  "output_to_source_size_ratio": 0.7019697139830837,
+  "source_text_preserved": true,
+  "source_coverage_verified": true,
+  "zero_text_overlaps": true,
+  "zero_widget_overlaps": true,
+  "zero_widget_link_overlaps": true,
+  "navigation_matches_manifest": true,
+  "navigation_uses_fixed_anchors": true,
+  "all_internal_links_land_at_target_top": true,
+  "previous_week_pages_have_no_checkboxes": true,
+  "progress_checks_cover_current_week_only": true,
+  "transparent_navigation_over_source_text_allowed": true,
+  "progress_map_matches_widgets": true,
+  "source_files_unchanged": true,
+  "shulchan_source_coverage": [
+    {
+      "page": 27,
+      "source_page": 78,
+      "passed": true,
+      "columns": [
+        {
+          "column": 2,
+          "learning_rect": [
+            358.0667419433594,
+            42.415428161621094,
+            490.4873352050781,
+            373.6542053222656
+          ],
+          "full_height": 397.5954055786133,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 1042
+        },
+        {
+          "column": 3,
+          "learning_rect": [
+            188.35202026367188,
+            45.749908447265625,
+            320.7413330078125,
+            376.3913879394531
+          ],
+          "full_height": 397.5954055786133,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 925
+        },
+        {
+          "column": 4,
+          "learning_rect": [
+            46.26605224609375,
+            45.744110107421875,
+            179.07199096679688,
+            376.14208984375
+          ],
+          "full_height": 397.5954055786133,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 940
+        }
+      ],
+      "boundaries": [
+        {
+          "x0": 0.0,
+          "x1": 340.0,
+          "cutoff_y": 374.09090909090907,
+          "score": 0.850544273853302,
+          "template": "shulchan_aruch_left.png",
+          "template_sha256": "21831b21991ad0a10c9118e48b577fa98c789311a0d7ee2b97f227e4df310f1a"
+        },
+        {
+          "x0": 340.0,
+          "x1": 680.3150024414062,
+          "cutoff_y": 373.6363636363636,
+          "score": 0.8419492244720459,
+          "template": "shulchan_aruch_right.png",
+          "template_sha256": "972b271468e3da89ebf4a316549ffa7b8d052eebb256f506a16ee2bb5fb0f1cd"
+        }
+      ],
+      "gray_regions": [
+        [
+          496.06298828125,
+          43.938018798828125,
+          634.9609985351562,
+          374.17401123046875
+        ]
+      ]
+    },
+    {
+      "page": 49,
+      "source_page": 79,
+      "passed": true,
+      "columns": [
+        {
+          "column": 1,
+          "learning_rect": [
+            500.1578369140625,
+            47.59204864501953,
+            632.5930786132812,
+            360.36846923828125
+          ],
+          "full_height": 394.25946044921875,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 828
+        },
+        {
+          "column": 2,
+          "learning_rect": [
+            358.0769348144531,
+            45.754150390625,
+            490.5156555175781,
+            360.36737060546875
+          ],
+          "full_height": 394.25946044921875,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 1027
+        },
+        {
+          "column": 3,
+          "learning_rect": [
+            188.33538818359375,
+            45.749725341796875,
+            320.79010009765625,
+            368.77825927734375
+          ],
+          "full_height": 394.25946044921875,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 815
+        },
+        {
+          "column": 4,
+          "learning_rect": [
+            46.264404296875,
+            45.749725341796875,
+            178.72195434570312,
+            368.3910827636719
+          ],
+          "full_height": 394.25946044921875,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 867
+        }
+      ],
+      "boundaries": [
+        {
+          "x0": 0.0,
+          "x1": 340.0,
+          "cutoff_y": 366.3636363636363,
+          "score": 0.782251238822937,
+          "template": "shulchan_aruch_left.png",
+          "template_sha256": "21831b21991ad0a10c9118e48b577fa98c789311a0d7ee2b97f227e4df310f1a"
+        },
+        {
+          "x0": 340.0,
+          "x1": 680.3150024414062,
+          "cutoff_y": 357.7272727272727,
+          "score": 0.8477464914321899,
+          "template": "shulchan_aruch_right.png",
+          "template_sha256": "972b271468e3da89ebf4a316549ffa7b8d052eebb256f506a16ee2bb5fb0f1cd"
+        }
+      ],
+      "gray_regions": []
+    },
+    {
+      "page": 74,
+      "source_page": 80,
+      "passed": true,
+      "columns": [
+        {
+          "column": 1,
+          "learning_rect": [
+            498.8070068359375,
+            45.749908447265625,
+            632.5658569335938,
+            360.3670959472656
+          ],
+          "full_height": 397.5954055786133,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 810
+        },
+        {
+          "column": 2,
+          "learning_rect": [
+            358.0747375488281,
+            45.75238037109375,
+            490.5021667480469,
+            360.3714294433594
+          ],
+          "full_height": 397.5954055786133,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 946
+        },
+        {
+          "column": 3,
+          "learning_rect": [
+            188.32394409179688,
+            42.415428161621094,
+            320.77520751953125,
+            384.281005859375
+          ],
+          "full_height": 397.5954055786133,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 971
+        },
+        {
+          "column": 4,
+          "learning_rect": [
+            46.27191162109375,
+            47.59223175048828,
+            178.981201171875,
+            384.439208984375
+          ],
+          "full_height": 397.5954055786133,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 1387
+        }
+      ],
+      "boundaries": [
+        {
+          "x0": 0.0,
+          "x1": 340.0,
+          "cutoff_y": 382.27272727272725,
+          "score": 0.7908808588981628,
+          "template": "shulchan_aruch_left.png",
+          "template_sha256": "21831b21991ad0a10c9118e48b577fa98c789311a0d7ee2b97f227e4df310f1a"
+        },
+        {
+          "x0": 340.0,
+          "x1": 680.3150024414062,
+          "cutoff_y": 357.7272727272727,
+          "score": 0.8465991020202637,
+          "template": "shulchan_aruch_right.png",
+          "template_sha256": "972b271468e3da89ebf4a316549ffa7b8d052eebb256f506a16ee2bb5fb0f1cd"
+        }
+      ],
+      "gray_regions": []
+    },
+    {
+      "page": 98,
+      "source_page": 81,
+      "passed": true,
+      "columns": [
+        {
+          "column": 1,
+          "learning_rect": [
+            500.15728759765625,
+            45.749725341796875,
+            633.0389404296875,
+            361.0157470703125
+          ],
+          "full_height": 394.4029541015625,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 878
+        },
+        {
+          "column": 2,
+          "learning_rect": [
+            358.07720947265625,
+            45.78703689575195,
+            490.4988708496094,
+            360.568359375
+          ],
+          "full_height": 394.4029541015625,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 990
+        },
+        {
+          "column": 3,
+          "learning_rect": [
+            188.3353271484375,
+            45.749725341796875,
+            321.0219421386719,
+            392.4190979003906
+          ],
+          "full_height": 394.4029541015625,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 1303
+        },
+        {
+          "column": 4,
+          "learning_rect": [
+            46.2662353515625,
+            45.747467041015625,
+            178.945068359375,
+            392.44183349609375
+          ],
+          "full_height": 394.4029541015625,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 990
+        }
+      ],
+      "boundaries": [
+        {
+          "x0": 0.0,
+          "x1": 340.0,
+          "cutoff_y": 389.99999999999994,
+          "score": 0.8430939316749573,
+          "template": "shulchan_aruch_left.png",
+          "template_sha256": "21831b21991ad0a10c9118e48b577fa98c789311a0d7ee2b97f227e4df310f1a"
+        },
+        {
+          "x0": 340.0,
+          "x1": 680.3150024414062,
+          "cutoff_y": 357.7272727272727,
+          "score": 0.8469755053520203,
+          "template": "shulchan_aruch_right.png",
+          "template_sha256": "972b271468e3da89ebf4a316549ffa7b8d052eebb256f506a16ee2bb5fb0f1cd"
+        }
+      ],
+      "gray_regions": []
+    },
+    {
+      "page": 121,
+      "source_page": 82,
+      "passed": true,
+      "columns": [
+        {
+          "column": 1,
+          "learning_rect": [
+            500.1578369140625,
+            45.7852668762207,
+            632.5737915039062,
+            353.94927978515625
+          ],
+          "full_height": 397.5305595397949,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 837
+        },
+        {
+          "column": 2,
+          "learning_rect": [
+            358.0771789550781,
+            45.78865432739258,
+            490.5954895019531,
+            354.1398620605469
+          ],
+          "full_height": 397.5305595397949,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 853
+        },
+        {
+          "column": 3,
+          "learning_rect": [
+            188.33392333984375,
+            45.7852668762207,
+            320.76702880859375,
+            346.587158203125
+          ],
+          "full_height": 397.5305595397949,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 860
+        },
+        {
+          "column": 4,
+          "learning_rect": [
+            46.27484130859375,
+            42.48036575317383,
+            178.89300537109375,
+            345.85211181640625
+          ],
+          "full_height": 397.5305595397949,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 1033
+        }
+      ],
+      "boundaries": [
+        {
+          "x0": 0.0,
+          "x1": 340.0,
+          "cutoff_y": 350.0,
+          "score": 0.8357809782028198,
+          "template": "shulchan_aruch_left.png",
+          "template_sha256": "21831b21991ad0a10c9118e48b577fa98c789311a0d7ee2b97f227e4df310f1a"
+        },
+        {
+          "x0": 340.0,
+          "x1": 680.3150024414062,
+          "cutoff_y": 357.7272727272727,
+          "score": 0.8491843342781067,
+          "template": "shulchan_aruch_right.png",
+          "template_sha256": "972b271468e3da89ebf4a316549ffa7b8d052eebb256f506a16ee2bb5fb0f1cd"
+        }
+      ],
+      "gray_regions": []
+    },
+    {
+      "page": 144,
+      "source_page": 83,
+      "passed": true,
+      "columns": [
+        {
+          "column": 1,
+          "learning_rect": [
+            500.1578369140625,
+            47.59204864501953,
+            632.5680541992188,
+            373.655029296875
+          ],
+          "full_height": 394.54116439819336,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 920
+        },
+        {
+          "column": 2,
+          "learning_rect": [
+            358.0658264160156,
+            45.75146484375,
+            490.6159973144531,
+            373.6542053222656
+          ],
+          "full_height": 394.54116439819336,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 856
+        },
+        {
+          "column": 3,
+          "learning_rect": [
+            188.34652709960938,
+            45.468021392822266,
+            320.7551574707031,
+            363.9040222167969
+          ],
+          "full_height": 394.54116439819336,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 874
+        },
+        {
+          "column": 4,
+          "learning_rect": [
+            46.27728271484375,
+            45.78248977661133,
+            178.71022033691406,
+            363.9023742675781
+          ],
+          "full_height": 394.54116439819336,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 726
+        }
+      ],
+      "boundaries": [
+        {
+          "x0": 0.0,
+          "x1": 340.0,
+          "cutoff_y": 382.27272727272725,
+          "score": 0.7982422113418579,
+          "template": "shulchan_aruch_left.png",
+          "template_sha256": "21831b21991ad0a10c9118e48b577fa98c789311a0d7ee2b97f227e4df310f1a"
+        },
+        {
+          "x0": 340.0,
+          "x1": 680.3150024414062,
+          "cutoff_y": 373.6363636363636,
+          "score": 0.8575738668441772,
+          "template": "shulchan_aruch_right.png",
+          "template_sha256": "972b271468e3da89ebf4a316549ffa7b8d052eebb256f506a16ee2bb5fb0f1cd"
+        }
+      ],
+      "gray_regions": []
+    },
+    {
+      "page": 165,
+      "source_page": 84,
+      "passed": true,
+      "columns": [
+        {
+          "column": 1,
+          "learning_rect": [
+            500.1578369140625,
+            45.749908447265625,
+            632.6189575195312,
+            360.3680725097656
+          ],
+          "full_height": 397.6008605957031,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 1012
+        },
+        {
+          "column": 2,
+          "learning_rect": [
+            358.07720947265625,
+            42.40997314453125,
+            490.5340576171875,
+            360.3682861328125
+          ],
+          "full_height": 397.6008605957031,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 834
+        },
+        {
+          "column": 3,
+          "learning_rect": [
+            188.34469604492188,
+            42.48036575317383,
+            320.7716369628906,
+            376.3928527832031
+          ],
+          "full_height": 397.6008605957031,
+          "expected_checkboxes": 3,
+          "glyphs_checked": 955
+        },
+        {
+          "column": 4,
+          "learning_rect": [
+            46.27447509765625,
+            45.46811294555664,
+            178.6734161376953,
+            176.99847412109375
+          ],
+          "full_height": 397.6008605957031,
+          "expected_checkboxes": 1,
+          "glyphs_checked": 443
+        }
+      ],
+      "boundaries": [
+        {
+          "x0": 0.0,
+          "x1": 340.0,
+          "cutoff_y": 374.09090909090907,
+          "score": 0.8597986698150635,
+          "template": "shulchan_aruch_left.png",
+          "template_sha256": "21831b21991ad0a10c9118e48b577fa98c789311a0d7ee2b97f227e4df310f1a"
+        },
+        {
+          "x0": 340.0,
+          "x1": 680.3150024414062,
+          "cutoff_y": 357.7272727272727,
+          "score": 0.8322866559028625,
+          "template": "shulchan_aruch_right.png",
+          "template_sha256": "972b271468e3da89ebf4a316549ffa7b8d052eebb256f506a16ee2bb5fb0f1cd"
+        }
+      ],
+      "gray_regions": [
+        [
+          42.51898193359375,
+          179.29202270507812,
+          181.4169921875,
+          379.843017578125
+        ]
+      ]
+    }
+  ],
+  "likutey_halakhot_final_below": [
+    135
+  ],
+  "independent_checker": {
+    "path": "/workspace/scratch/shemot-852/check_booklet.py",
+    "sha256": "8b88335f57631fb69f91ab708035abe7622d4b47c1eba7dbd85ce33759b68001",
+    "passed": true
+  }
+}

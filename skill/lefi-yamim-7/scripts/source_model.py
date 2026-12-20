@@ -273,6 +273,13 @@ def model(base, answers, doc):
                 {"parsha", "tikkun_haklali", "supplements", "introduction"} and n not in context}
     if assigned != expected:
         raise ValueError(f"Missing or unexpected current-week source ownership: {sorted(expected ^ assigned)}")
+    final_below = answers.get('likutey_halakhot_final_below', [])
+    if (not isinstance(final_below, list)
+            or any(type(n) is not int or n in context or owners.get(n) != 'likutey_halakhot'
+                   for n in final_below)
+            or len(final_below) != len(set(final_below))):
+        raise ValueError('Below-study boxes require reviewed current-week Likutey Halakhot source pages')
     return {"owners": owners, "contexts": context, "days": current, "tehillim": teh,
             "gemara_review_audit": gemara_audit, "gemara_identities": identities,
+            "likutey_halakhot_final_below": final_below,
             "blank_pages": base["blank_pages"], "booklet": answers["booklet"]}
