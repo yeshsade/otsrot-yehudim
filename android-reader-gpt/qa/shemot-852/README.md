@@ -31,3 +31,12 @@
 - [לפי ימים](days-validation.json) · [הבודק העצמאי](days-checker.txt)
 - [לפי נושאים](topics-validation.json) · [הבודק העצמאי](topics-checker.txt)
 - [בדיקות הסקיל](tests.txt) · [גרסת הבודק העצמאי](https://github.com/yeshsade/otsrot-yehudim/commit/f46efa122c6a8c884f832c2d524a7b6e41730059)
+
+## מסירה בדרייב וניקוי תיקיית העבודה
+
+בעל הגיליון אישר שחשבון `036186699a@gmail.com` בשליטתו ושאפשר להעלות אליו את שתי החוברות. שתי המהדורות הועלו לתיקיית המסירה הפרטית, ולאחר מכן אומתו מזהי הקבצים, שמותיהם, הגדלים, גיבובי SHA-256 ותיקיית האב. [תיקיית המסירה](https://drive.google.com/drive/folders/1HxAgiRWCRR7llya1lMsB4UsvMZ7W13Rj)
+
+- [852 שמות — לפי ימים.pdf](https://drive.google.com/file/d/19vDL2_kyBrlsdYmxTwK1eLIBA9P4IS22/view?usp=drivesdk), 15,609,975 בתים, SHA-256 `2e509d4fa344e35b3fabc0ef277ff70b8222e3e37b94a20a93daec84f66653f1`.
+- [852 שמות — לפי נושאים.pdf](https://drive.google.com/file/d/1eDK20TQyExHyKUPOmVzfRkW5uoTo5Qrg/view?usp=drivesdk), 17,095,839 בתים, SHA-256 `fae1989ab3603a1b4ae2e97ae38c2c2888d60bf0496f80e523788fc8e6a435ad`.
+
+חמשת עותקי העבודה הזמניים הועברו לאשפה בהצלחה לפי תשובות הדרייב. קריאה חוזרת של תיקיית העבודה אישרה שהיא ריקה. התיקייה הריקה `1iuqi0SCFw27L1rcFI__wSI_GxFMCd6OA` עדיין קיימת, כי כלי ההעברה לאשפה דחה את כתובת התיקייה עם `INVALID_ARGUMENT`. קובצי המקור הקבועים שמורים במאגר.
