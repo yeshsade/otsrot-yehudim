@@ -24,8 +24,8 @@ test_margin_notes_do_not_define_study_extent (test_likutey_halakhot_lanes.Likute
 test_occupied_outer_margin_uses_clear_gutter (test_likutey_halakhot_lanes.LikuteyHalakhotLaneTests.test_occupied_outer_margin_uses_clear_gutter) ... ok
 test_real_tight_gutter_keeps_six_boxes_without_edge_escape (test_likutey_halakhot_lanes.LikuteyHalakhotLaneTests.test_real_tight_gutter_keeps_six_boxes_without_edge_escape) ... ok
 test_reviewed_final_boxes_share_a_row_below_both_columns (test_likutey_halakhot_lanes.LikuteyHalakhotLaneTests.test_reviewed_final_boxes_share_a_row_below_both_columns) ... ok
-test_both_editions_preserve_all_prior_topics_without_progress (test_previous_week_completion.PreviousWeekCompletionTests.test_both_editions_preserve_all_prior_topics_without_progress) ... TOC_PNG=/tmp/tmpl4hqsvc1/topics/qa/topics-toc.png
-TOC_PDF=/tmp/tmpl4hqsvc1/topics/qa/topics-toc.pdf
+test_both_editions_preserve_all_prior_topics_without_progress (test_previous_week_completion.PreviousWeekCompletionTests.test_both_editions_preserve_all_prior_topics_without_progress) ... TOC_PNG=/tmp/tmp60bhvpr0/topics/qa/topics-toc.png
+TOC_PDF=/tmp/tmp60bhvpr0/topics/qa/topics-toc.pdf
 ok
 test_topics_validator_rejects_appendix_and_skipped_initial_commentary (test_previous_week_completion.PreviousWeekCompletionTests.test_topics_validator_rejects_appendix_and_skipped_initial_commentary) ... ok
 test_validator_rejects_prior_field_even_if_mislabeled_current (test_previous_week_completion.PreviousWeekCompletionTests.test_validator_rejects_prior_field_even_if_mislabeled_current) ... ok
@@ -40,6 +40,7 @@ test_checkbox_at_corner_cannot_force_more_than_25_percent_shrink (test_skill7_ge
 test_checkbox_collision_shrinks_at_same_corner_and_reserves_click_area (test_skill7_geometry.Skill7GeometryTests.test_checkbox_collision_shrinks_at_same_corner_and_reserves_click_area) ... ok
 test_commentary_is_reference_height_not_learning (test_skill7_geometry.Skill7GeometryTests.test_commentary_is_reference_height_not_learning) ... ok
 test_controls_keep_approved_anchors_and_full_size_without_collision (test_skill7_geometry.Skill7GeometryTests.test_controls_keep_approved_anchors_and_full_size_without_collision) ... ok
+test_cover_badge_avoids_source_title_and_raster_ink (test_skill7_geometry.Skill7GeometryTests.test_cover_badge_avoids_source_title_and_raster_ink) ... ok
 test_crowded_header_keeps_transparent_return_at_top_center (test_skill7_geometry.Skill7GeometryTests.test_crowded_header_keeps_transparent_return_at_top_center) ... ok
 test_dense_footer_cannot_move_next_to_top_or_side (test_skill7_geometry.Skill7GeometryTests.test_dense_footer_cannot_move_next_to_top_or_side) ... ok
 test_fully_occupied_corner_still_stops (test_skill7_geometry.Skill7GeometryTests.test_fully_occupied_corner_still_stops) ... ok
@@ -76,6 +77,6 @@ test_resizing_date_preserves_original_family (test_typography.TypographyTests.te
 test_uploaded_faces_and_complete_hebrew_date (test_typography.TypographyTests.test_uploaded_faces_and_complete_hebrew_date) ... ok
 
 ----------------------------------------------------------------------
-Ran 74 tests in 21.745s
+Ran 75 tests in 50.249s
 
 OK

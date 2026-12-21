@@ -12,7 +12,7 @@ from placement import Canvas, box_count, measured_regions, button_rect, zohar_tr
 from source_model import column_of, validate_answers, gray_backgrounds
 from add_vcheck_boxes import CandidateBox, make_checkbox_appearances, add_checkbox
 from gemara_checkboxes import join_shared_fields, set_checkbox_state
-from build_booklet import map_topics, normalize_cover
+from build_booklet import map_topics, normalize_cover, cover_label_rect
 from validate_booklet import validate_source_dimensions, validate_internal_destination
 
 
@@ -290,6 +290,18 @@ class Skill7GeometryTests(unittest.TestCase):
                     self.assertAlmostEqual(direction[1], 0)
                 self.assertEqual(source[0].rotation, 0)
                 self.assertEqual(source[0].get_pixmap().samples, before_pixels)
+
+    def test_cover_badge_avoids_source_title_and_raster_ink(self):
+        with fitz.open() as doc:
+            page = doc.new_page(width=680, height=468)
+            page.insert_text((300, 160), "SOURCE TITLE", fontsize=30)
+            rect = cover_label_rect(page, .55)
+            self.assertGreater(rect.x0, page.rect.width / 2)
+            for word in page.get_text("words"):
+                self.assertFalse(rect.intersects(fitz.Rect(word[:4])))
+            page.draw_rect(rect, color=None, fill=(0, 0, 0))
+            with self.assertRaisesRegex(ValueError, "No clear cover-label"):
+                cover_label_rect(page, .55)
 
     def test_rotated_page_normalization_preserves_source_appearance(self):
         with fitz.open() as doc:

@@ -1,0 +1,15 @@
+{
+  "owner_statement": "אני מאשר מסירה",
+  "context": "Owner was informed that Skill7 requires one Mishnah Berurah box per page while the independent checker expects one logical unit per day. Owner explicitly authorized delivery.",
+  "scope": "Issue855 only, both editions, source90–91/printed92–93 Saturday Mishnah Berurah with independent page fields.",
+  "source_sha256": "1f589208fc3550a70b71e60acbd904ed73db8d67f0f2fab67f10d5f4bb5452fc",
+  "cover_sha256": "d917798a14d694db2dc1eae6723142cb2a7dcc488356315ce0e5fb0680ebf2a8",
+  "checker_sha256": "8b88335f57631fb69f91ab708035abe7622d4b47c1eba7dbd85ce33759b68001",
+  "approved_checker_problem": "mishnah_berurah ב־saturday: 2 תיבות, ולפי ההחלטות צריך 1",
+  "conditions": [
+    "All internal saved-PDF checks must pass.",
+    "The independent checker remains unchanged and its failure is reported honestly.",
+    "No other independent-checker failure is waived.",
+    "Corrected cover orientation and label must pass final visual review."
+  ]
+}

@@ -88,6 +88,33 @@ def normalize_cover(page):
             "text_directions": {str(k): v for k, v in directions.items()}}
 
 
+def cover_label_rect(page, aspect):
+    """Keep the original badge footprint when clear; otherwise use the clear
+    upper-right cover corner at a readable width, without covering source ink.
+    The decorative weekly-color circle may remain underneath the badge.
+    """
+    x1, x2 = .275 * page.rect.width, .626 * page.rect.width
+    height = (x2 - x1) * aspect
+    cy = .339 * page.rect.height + 2.83
+    original = fitz.Rect(x1, cy - height / 2, x2, cy + height / 2)
+    width = min(x2 - x1, .21 * page.rect.width)
+    alternative = fitz.Rect(page.rect.width - 8 - width, 8,
+                            page.rect.width - 8, 8 + width * aspect)
+    words = [fitz.Rect(w[:4]) for w in page.get_text("words")]
+    for rect in (original, alternative):
+        padded = rect + (-1, -1, 1, 1)
+        if not page.rect.contains(padded) or any(padded.intersects(w) for w in words):
+            continue
+        # Text may be rasterized. Dark source ink still forbids the badge;
+        # the pale blue weekly-color decoration is not study/source text.
+        pix = page.get_pixmap(clip=padded, matrix=fitz.Matrix(2, 2),
+                              colorspace=fitz.csGRAY, alpha=False)
+        if min(pix.samples, default=255) < 80:
+            continue
+        return rect
+    raise ValueError("No clear cover-label footprint; review before delivery")
+
+
 def build(interior, cover, answers, output, checker, edition="days"):
     output = Path(output)
     if output.exists():
@@ -445,11 +472,11 @@ def build(interior, cover, answers, output, checker, edition="days"):
     with Image.open(label) as img:
         aspect = img.height / img.width
     front = doc[0]
-    x1, x2 = .275 * front.rect.width, .626 * front.rect.width
-    height = (x2 - x1) * aspect
-    cy = .339 * front.rect.height + 2.83
-    front.insert_image(fitz.Rect(x1, cy - height / 2, x2, cy + height / 2), filename=str(label))
-    delivery = output / f"{issue}_{parsha.replace(' ', '_')}_לפי_{'ימים' if edition == 'days' else 'נושאים'}.pdf"
+    label_rect = cover_label_rect(front, aspect)
+    front.insert_image(label_rect, filename=str(label))
+    write_json(work / "cover-label-placement.json", {"rect": list(label_rect),
+        "source_text_clear": True, "edition": edition})
+    delivery = output / f"{issue} {parsha} — לפי {'ימים' if edition == 'days' else 'נושאים'}.pdf"
     final = work / "candidate.pdf"
     doc.save(final, garbage=4, deflate=True, deflate_images=True, deflate_fonts=True, use_objstms=1)
     doc.close()

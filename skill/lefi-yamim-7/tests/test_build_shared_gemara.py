@@ -46,7 +46,9 @@ class SharedGemaraBuildTests(unittest.TestCase):
             with fitz.open() as doc:
                 for _ in range(4):
                     doc.new_page(width=468, height=680)
-                doc[0].insert_image(doc[0].rect, stream=buffer.getvalue())
+                # Keep the noisy size-budget payload below the cover badge;
+                # a full-page noise image deliberately has no safe badge gap.
+                doc[0].insert_image(fitz.Rect(0, 400, 468, 680), stream=buffer.getvalue())
                 doc.save(cover)
             checker = folder / 'weekly-checker-placeholder.py'
             checker.write_text('# Full-week checker is outside this tiny fixture.\n')

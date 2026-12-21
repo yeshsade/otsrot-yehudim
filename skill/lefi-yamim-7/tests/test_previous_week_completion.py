@@ -44,7 +44,9 @@ class PreviousWeekCompletionTests(unittest.TestCase):
             with fitz.open() as source:
                 for _ in range(4):
                     source.new_page(width=468, height=680)
-                source[0].insert_image(source[0].rect, stream=buffer.getvalue())
+                # Preserve the size-budget payload and leave a real clear
+                # cover region for the edition badge.
+                source[0].insert_image(fitz.Rect(0, 400, 468, 680), stream=buffer.getvalue())
                 source.save(cover)
             owners = {i + 1: topic for i, topic in enumerate(topics * 2)}
             model = {'owners': owners, 'days': {'sunday': [1, 2, 3, 4]},
