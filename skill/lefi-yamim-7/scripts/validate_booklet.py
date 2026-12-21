@@ -5,7 +5,7 @@ from pathlib import Path
 
 import fitz
 
-from source_model import sha256
+from source_model import sha256, DAYS
 from placement import button_rect, likutey_halakhot_regions, in_study_lane, final_row_below_study
 from shulchan import audit_shulchan_coverage
 
@@ -17,14 +17,40 @@ def validate_source_dimensions(page, original):
         raise ValueError("Source page dimensions changed; added margins are forbidden")
 
 
-def validate_internal_destination(doc, link):
+def validate_internal_destination(doc, link, kind=None):
     if link.get("kind") != fitz.LINK_GOTO:
         return
     if not 0 <= link.get("page", -1) < len(doc):
         raise ValueError("Invalid internal link target")
     point = link.get("to")
-    if point is None or abs(point.x) > .02 or abs(point.y) > .02:
-        raise ValueError("Internal link must land at the target page's top, not outside it")
+    expected_y = doc[link['page']].rect.height if kind == 'previous' else 0
+    if point is None or abs(point.x) > .02 or abs(point.y - expected_y) > .02:
+        raise ValueError("Internal link must land at the target page's top or approved previous-page bottom")
+
+
+def validate_continuation_targets(rows, navigation):
+    """Daily runs retain their opening and closing commentary pages."""
+    days = {slug: index for index, (slug, _) in enumerate(DAYS)}
+    runs = defaultdict(lambda: defaultdict(list))
+    by_page = {row['page']: row for row in rows}
+    for row in rows:
+        if row.get('source_page') is not None:
+            key = (row.get('week_offset', 0), days.get(row.get('day_id'), -1))
+            runs[row['topic_id']][key].append(row['page'])
+    for link in navigation:
+        if link['kind'] not in {'previous', 'next'}:
+            continue
+        row = by_page[link['source']]
+        topic_runs = runs[row['topic_id']]
+        ordered = sorted(topic_runs)
+        key = (row.get('week_offset', 0), days.get(row.get('day_id'), -1))
+        index = ordered.index(key) + (-1 if link['kind'] == 'previous' else 1)
+        if not 0 <= index < len(ordered):
+            raise ValueError('Continuation has no adjacent reading day')
+        target_run = topic_runs[ordered[index]]
+        expected = max(target_run) if link['kind'] == 'previous' else min(target_run)
+        if link['target'] != expected:
+            raise ValueError('Continuation must reach the complete adjacent reading day boundary')
 
 
 def validate_progress_scope(progress, placements, rows):
@@ -60,6 +86,7 @@ def validate(path, source, source_model, placements, rows, navigation, before_ha
     if progress["pages"] != rows:
         raise ValueError("Embedded page map differs from actual build provenance")
     validate_progress_scope(progress, placements, rows)
+    validate_continuation_targets(rows, navigation)
     if "gemara_identities" in source_model:
         from gemara_review import validate_progress
         validate_progress(progress, rows, source_model["days"], source_model["gemara_identities"])
@@ -97,6 +124,7 @@ def validate(path, source, source_model, placements, rows, navigation, before_ha
         if row.get("week_offset") == -1 and widgets:
             raise ValueError("Previous-week completion pages must not have progress checkboxes")
         links = page.get_links()
+        source_links = [item for item in navigation if item["source"] == page.number + 1]
         for index, widget in enumerate(widgets):
             widget_count += 1
             actual[widget.field_name].append(page.number + 1)
@@ -125,10 +153,11 @@ def validate(path, source, source_model, placements, rows, navigation, before_ha
                     raise ValueError('Likutey Halakhot checkbox left its bounded study lane')
         for link in links:
             link_count += 1
-            validate_internal_destination(doc, link)
+            control = next((item for item in source_links
+                            if max(abs(a - b) for a, b in zip(item['rect'], link['from'])) < .02), None)
+            validate_internal_destination(doc, link, control['kind'] if control else None)
             if not page.rect.contains(link["from"]):
                 raise ValueError("Link is outside the page")
-        source_links = [item for item in navigation if item["source"] == page.number + 1]
         for expected in source_links:
             if not any(max(abs(a - b) for a, b in zip(expected["rect"],
                        button_rect(page, expected["kind"], scale))) < .02
@@ -177,7 +206,7 @@ def validate(path, source, source_model, placements, rows, navigation, before_ha
         "source_text_preserved": True, "source_coverage_verified": True,
         "zero_text_overlaps": True, "zero_widget_overlaps": True,
         "zero_widget_link_overlaps": True, "navigation_matches_manifest": True, "navigation_uses_fixed_anchors": True,
-        "all_internal_links_land_at_target_top": True,
+        "internal_links_follow_reading_direction": True,
         "previous_week_pages_have_no_checkboxes": True,
         "progress_checks_cover_current_week_only": True,
         "transparent_navigation_over_source_text_allowed": True,

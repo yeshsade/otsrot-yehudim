@@ -27,6 +27,18 @@ class Skill7GeometryTests(unittest.TestCase):
             link["to"] = fitz.Point(0, 0)
             validate_internal_destination(doc, link)
 
+    def test_backward_link_requires_target_bottom_and_forward_requires_top(self):
+        with fitz.open() as doc:
+            doc.new_page(width=468, height=680)
+            doc.new_page(width=680, height=468)
+            link = {'kind': fitz.LINK_GOTO, 'page': 1, 'to': fitz.Point(0, 0)}
+            with self.assertRaises(ValueError):
+                validate_internal_destination(doc, link, 'previous')
+            link['to'] = fitz.Point(0, 468)
+            validate_internal_destination(doc, link, 'previous')
+            with self.assertRaises(ValueError):
+                validate_internal_destination(doc, link, 'next')
+
     def test_zohar_translation_heading_encodings(self):
         for text in ("תרגום לשון הזוהר", "רהוזה ןושל םוגרת", "øäåæä ïåùì íåâøú"):
             self.assertTrue(zohar_translation_heading(text), text)

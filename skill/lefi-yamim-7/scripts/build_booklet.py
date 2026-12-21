@@ -295,8 +295,9 @@ def build(interior, cover, answers, output, checker, edition="days"):
                 "reason": str(exc)})
             return
         page.insert_image(rect, filename=str(images[kind]), overlay=True)
+        destination = fitz.Point(0, doc[target_page - 1].rect.height if kind == 'previous' else 0)
         page.insert_link({"kind": fitz.LINK_GOTO, "from": rect,
-                          "page": target_page - 1, "to": fitz.Point(0, 0)})
+                          "page": target_page - 1, "to": destination})
         links.append({"source": source_page, "target": target_page, "kind": kind, "rect": list(rect)})
 
     # Controls yield to already reserved checkboxes. Visual and clickable
@@ -308,8 +309,6 @@ def build(interior, cover, answers, output, checker, edition="days"):
             runs = []
             for day, _ in DAYS:
                 numbers = segments.get((topic, day, 0), [])
-                if topic == "gemara":
-                    numbers = [p for p in numbers if gemara_identity(source[rows[p - 1]["source_page"] - 1]) is not None]
                 if numbers:
                     runs.append((day, numbers))
             prior = segments.get((topic, None, -1), [])

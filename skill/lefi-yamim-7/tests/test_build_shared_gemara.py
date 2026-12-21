@@ -32,8 +32,10 @@ class SharedGemaraBuildTests(unittest.TestCase):
             folder = Path(folder)
             interior, cover = folder / 'source.pdf', folder / 'cover.pdf'
             with fitz.open() as source:
-                for text in ['Amud A, first part', 'Amud A, second part', 'Amud B']:
-                    page = source.new_page(width=468, height=680)
+                for index, text in enumerate(['Amud A, first part', 'Amud A, second part', 'Amud B',
+                                              'Sunday closing commentary', 'Monday opening commentary',
+                                              'Monday amud A', 'Monday closing commentary']):
+                    page = source.new_page(width=468, height=530 if index == 3 else 680)
                     page.insert_text((60, 100), text, fontsize=12)
                 source.save(interior)
             # A deterministic cover image keeps the real output-size guard
@@ -50,16 +52,18 @@ class SharedGemaraBuildTests(unittest.TestCase):
             checker.write_text('# Full-week checker is outside this tiny fixture.\n')
             answers = {'booklet': {'issue': 'test', 'parsha': 'תולדות',
                 'date_label': 'כ״ח חשון', 'week_start': '2026-11-08'}}
-            model = {'owners': {1: 'gemara', 2: 'gemara', 3: 'gemara'},
-                     'days': {'sunday': [1, 2, 3]}, 'contexts': {}, 'tehillim': {}}
+            model = {'owners': dict.fromkeys(range(1, 8), 'gemara'),
+                     'days': {'sunday': [1, 2, 3, 4], 'monday': [5, 6, 7]}, 'contexts': {}, 'tehillim': {}}
 
             def identity(page):
-                amud = 'a' if page.number < 2 else 'b'
-                return {'amud': amud, 'key': 'daf2_' + amud}
+                if page.number in (3, 4, 6):
+                    return None
+                amud = 'b' if page.number == 2 else 'a'
+                return {'amud': amud, 'key': ('daf3_' if page.number == 5 else 'daf2_') + amud}
 
             with patch.object(builder, 'discover', return_value={}), \
                  patch.object(builder, 'model', return_value=model), \
-                 patch.object(builder, 'DAYS', [('sunday', 'יום ראשון')]), \
+                 patch.object(builder, 'DAYS', [('sunday', 'יום ראשון'), ('monday', 'יום שני')]), \
                  patch.object(builder, 'gemara_identity', side_effect=identity), \
                  patch.object(builder.legacy, 'detect_circle_hex', return_value='#C3A181'), \
                  patch.object(builder.subprocess, 'run', return_value=SimpleNamespace(
@@ -71,20 +75,36 @@ class SharedGemaraBuildTests(unittest.TestCase):
             self.assertEqual(external.call_count, 1)
             qa = output.parent / 'qa'
             placements = json.loads((qa / 'placement-manifest.json').read_text())
-            self.assertEqual([item['pages'] for item in placements], [[5], [6], [7]])
+            self.assertEqual([item['pages'] for item in placements], [[5], [6], [7], [11]])
             audit = json.loads((output.parent / 'validation.json').read_text())
             self.assertTrue(audit['passed'])
-            self.assertEqual((audit['checkbox_widgets'], audit['logical_fields']), (3, 2))
-            self.assertTrue(audit['all_internal_links_land_at_target_top'])
+            self.assertEqual((audit['checkbox_widgets'], audit['logical_fields']), (4, 3))
+            self.assertTrue(audit['internal_links_follow_reading_direction'])
             with fitz.open(output) as pdf:
                 # A TOC, short day card, and study page have different heights.
                 internal = [link for page in pdf for link in page.get_links()
                             if link['kind'] == fitz.LINK_GOTO]
                 self.assertTrue(internal)
-                self.assertTrue(all(abs(link['to'].x) < .02 and abs(link['to'].y) < .02
-                                    for link in internal))
+                navigation = json.loads((qa / 'navigation-manifest.json').read_text())
+                forward = next(item for item in navigation if item['kind'] == 'next')
+                backward = next(item for item in navigation if item['kind'] == 'previous')
+                self.assertEqual((forward['source'], forward['target']), (8, 10))
+                self.assertEqual((backward['source'], backward['target']), (10, 8))
+                for page in pdf:
+                    for link in page.get_links():
+                        if link['kind'] != fitz.LINK_GOTO:
+                            continue
+                        previous = page.number + 1 == 10 and link['page'] + 1 == 8
+                        expected_y = 530 if previous else 0
+                        self.assertAlmostEqual(link['to'].x, 0, places=2)
+                        self.assertAlmostEqual(link['to'].y, expected_y, places=2)
+                wrong = [dict(item) for item in navigation]
+                next(item for item in wrong if item['kind'] == 'next')['target'] = 11
+                with self.assertRaisesRegex(ValueError, 'reading day boundary'):
+                    validate_booklet.validate_continuation_targets(
+                        json.loads(pdf.embfile_get(builder.MAP_NAME))['pages'], wrong)
                 progress = json.loads(pdf.embfile_get(builder.MAP_NAME))
-                self.assertEqual([item['pages'] for item in progress['checks']], [[5, 6], [7]])
+                self.assertEqual([item['pages'] for item in progress['checks']], [[5, 6], [7], [11]])
                 pages = [pdf[index] for index in (4, 5, 6)]
                 widgets = [next(page.widgets()) for page in pages]
                 self.assertEqual(pdf.xref_get_key(widgets[0].xref, 'Parent'),
