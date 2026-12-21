@@ -5,8 +5,8 @@
   "owner_approval": "Owner explicitly approved both source PDF uploads in this chat.",
   "sha256_verified": true,
   "pending_question": {
-    "topic": "likutey_halakhot",
-    "interior_source_page": 168,
-    "printed_page": 170
+    "topic": "gemara",
+    "interior_source_page": 165,
+    "printed_page": 167
   }
 }

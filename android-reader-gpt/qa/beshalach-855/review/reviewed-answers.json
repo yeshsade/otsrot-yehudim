@@ -10,7 +10,7 @@
   "previous_week": {
     "mishnah_berurah": 166,
     "likutey_moharan": 167,
-    "likutey_halakhot": "ASK_OWNER_SOURCE_PAGE_OR_EXPLICIT_NULL",
+    "likutey_halakhot": 168,
     "gemara": "ASK_OWNER_SOURCE_PAGE_OR_EXPLICIT_NULL"
   },
   "gemara_review": null,
@@ -34,6 +34,12 @@
     "question_display_preference": {
       "instruction": "אל תביא יותר תמונות רק מספר עמוד",
       "source": "Explicit owner instruction in this chat; supersedes skill preview requirement."
+    },
+    "likutey_halakhot": {
+      "answer": "כן",
+      "source_page": 168,
+      "printed_page": 170,
+      "source": "Explicit owner response in this chat."
     }
   }
 }
