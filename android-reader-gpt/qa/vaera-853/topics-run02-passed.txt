@@ -1,0 +1,20 @@
+SOURCE_OWNERSHIP_VALIDATED
+TOC_PNG=work/vaera-853/build-topics-02/qa/topics-toc.png
+TOC_PDF=work/vaera-853/build-topics-02/qa/topics-toc.pdf
+LAYOUT_PAGES=170
+PLANNING_SOURCE_COLLISIONS
+PLACED_THROUGH_PAGE=20
+PLACED_THROUGH_PAGE=40
+PLACED_THROUGH_PAGE=60
+PLACED_THROUGH_PAGE=80
+PLACED_THROUGH_PAGE=100
+PLACED_THROUGH_PAGE=120
+PLACED_THROUGH_PAGE=140
+PLACED_THROUGH_PAGE=160
+NAVIGATION_LINKS=175 CHECKBOX_WIDGETS=860
+• 170 עמודים, 860 תיבות (854 שדות)
+• אזהרה: 5 כפתורי מעבר יושבים על טקסט של העמוד. עמודים: 4, 5, 85, 118, 126
+• תיבות לפי נושא: gemara 14, likutey_halakhot 84, likutey_moharan 42, likutey_tefilot 84, mishnah 40, mishnah_berurah 7, nach 28, sefer_hamidot 42, shemot_tzadikim 42, shulchan_aruch 80, sifrei_rabeinu 168, tehillim 111, zohar 112
+✓ תקין
+
+VALIDATED_PDF=work/vaera-853/build-topics-02/853_וארא_לפי_נושאים.pdf

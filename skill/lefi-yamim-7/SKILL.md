@@ -87,6 +87,17 @@ Inspect representative rendered pages and complete daily Tehillim sequences befo
 
 Likutey Halakhot placement, 2026-11-08: determine the body size by character-weighted size frequency per column, including every body font/style. Smaller inline text remains study; small notes outside the body horizontal footprint do not extend it. Keep those notes as collision obstacles. Use bounded side lanes 2–12 pt from study and at least18 pt from the paper edge. Try the existing outer side, then the clear gutter; intermediate checkpoints may shift at most12 pt vertically, final checkpoints only0–6 pt upward. Preserve the agreed count (portrait three per column), original page size and controls. If no clear nearby lane fits, stop instead of drifting to the paper edge. Independently remeasure and validate the saved widget lanes.
 
+Standing owner approval, 2026-12-21 (Vaera 853): when the final Likutey Halakhot
+checkbox cannot fit safely beside the columns on a two-column portrait page,
+place BOTH final boxes in one row just below the two study columns, as in the
+approved source122/124 previews. This approval applies to future issues too;
+do not ask again for the same placement. Preflight the exact page, preserve
+the intermediate checkpoints, count, side gaps, paper-edge clearance, original
+dimensions and controls, and require every box to remain clear of source ink.
+Record qualifying source pages in the hash-bound `likutey_halakhot_final_below`
+list and cite this standing approval in provenance. A conflict that cannot be
+resolved by these approved placements still stops for review.
+
 ## Owner question format for Gemara duplication — 2026-11-08
 
 The owner explicitly restored this workflow: state one day and its full one-based SOURCE-page range in the uploaded interior, then ask which amud is duplicated. Use: **״יום רביעי — עמודי מקור16–21 בקובץ הפנים. איזה עמוד כפול: א׳, ב׳ או שניהם?״** Wait for the answer, record it against the source hashes, then ask the next unresolved day. Do not lead with the detected pair, ask the owner to confirm two identical photos, or present a table of predicted answers. The owner's short answer ״ב״ confirms B for that stated day/run. Show a photo if requested for duplication questions; this explicit preference supersedes the earlier mandatory-photo rule for those questions only. Completion-page questions still include a page preview. Keep all copies and commentaries; the internal identity review must independently agree with the owner's answer before building.

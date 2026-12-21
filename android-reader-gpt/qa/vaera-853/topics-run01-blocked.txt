@@ -1,0 +1,25 @@
+SOURCE_OWNERSHIP_VALIDATED
+TOC_PNG=work/vaera-853/build-topics-01/qa/topics-toc.png
+TOC_PDF=work/vaera-853/build-topics-01/qa/topics-toc.pdf
+LAYOUT_PAGES=170
+PLANNING_SOURCE_COLLISIONS
+PLACED_THROUGH_PAGE=20
+PLACED_THROUGH_PAGE=40
+PLACED_THROUGH_PAGE=60
+PLACED_THROUGH_PAGE=80
+PLACED_THROUGH_PAGE=100
+PLACED_THROUGH_PAGE=120
+Traceback (most recent call last):
+  File "/workspace/otsrot-yehudim/skill/lefi-yamim-7/scripts/build_booklet.py", line 464, in <module>
+    main()
+  File "/workspace/otsrot-yehudim/skill/lefi-yamim-7/scripts/build_booklet.py", line 460, in main
+    build(args.interior, args.cover, answers, args.output_dir, args.checker, args.edition)
+  File "/workspace/otsrot-yehudim/skill/lefi-yamim-7/scripts/build_booklet.py", line 272, in build
+    else canvas.checkbox(region, index / count))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/otsrot-yehudim/skill/lefi-yamim-7/scripts/placement.py", line 248, in checkbox
+    return self.study_checkbox(region, fraction, size, outside_right)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/otsrot-yehudim/skill/lefi-yamim-7/scripts/placement.py", line 286, in study_checkbox
+    raise ValueError(f"No safe bounded study lane, page {self.page.number + 1}, column {region['column']}")
+ValueError: No safe bounded study lane, page 127, column 2

@@ -1,0 +1,42 @@
+{
+  "source_sha256": "b969d841ec3ef14e50f69e7375b087e1f6c13e1c9823cd75d33b343f5ae243bb",
+  "range": [
+    2,
+    9
+  ],
+  "amud": "Temurah14",
+  "owner_list_received_verbatim": "2 א פ;3 א ג;4 א פ ב פ;5 א ג;6 ב ג;7 ב פ;8 ב ג;9 ב ג",
+  "visual_classification": {
+    "2": "14a commentary",
+    "3": "14a Gemara",
+    "4": "14a commentary continues;14b commentary begins below",
+    "5": "14a Gemara duplicate",
+    "6": "14b Gemara",
+    "7": "14b commentary continuation",
+    "8": "14b Gemara duplicate",
+    "9": "14b commentary conclusion"
+  },
+  "duplicate_amud": "both",
+  "preserve_source_pages": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "proposed_shared_groups": [
+    [
+      3,
+      5
+    ],
+    [
+      6,
+      8
+    ]
+  ],
+  "source_issue_detected": false,
+  "intent_not_independently_confirmed": "Layout is consistent with repeated Gemara pages alongside long commentary. No claim about publisher intent."
+}

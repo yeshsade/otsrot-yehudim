@@ -1,0 +1,252 @@
+{
+  "status": "passed",
+  "scope": "Rendered saved delivery PDFs, every Tehillim occurrence in both editions, representative Gemara, Nach, Mishnah, Shulchan Aruch, Mishnah Berurah, Zohar, Likutey Moharan, previous MB and both approved below-column LH pages; front cover and contents pages.",
+  "editions": {
+    "days": [
+      {
+        "page": 17,
+        "source_page": 3,
+        "day_id": "sunday"
+      },
+      {
+        "page": 24,
+        "source_page": 53,
+        "day_id": "sunday"
+      },
+      {
+        "page": 26,
+        "source_page": 67,
+        "day_id": "sunday"
+      },
+      {
+        "page": 27,
+        "source_page": 74,
+        "day_id": "sunday"
+      },
+      {
+        "page": 28,
+        "source_page": 82,
+        "day_id": "sunday"
+      },
+      {
+        "page": 29,
+        "source_page": 89,
+        "day_id": "sunday"
+      },
+      {
+        "page": 31,
+        "source_page": 103,
+        "day_id": "sunday"
+      },
+      {
+        "page": 32,
+        "source_page": 104,
+        "day_id": "sunday"
+      },
+      {
+        "page": 33,
+        "source_page": 114,
+        "day_id": "sunday"
+      },
+      {
+        "page": 35,
+        "source_page": 122,
+        "day_id": "sunday"
+      },
+      {
+        "page": 52,
+        "source_page": 104,
+        "day_id": "monday"
+      },
+      {
+        "page": 53,
+        "source_page": 105,
+        "day_id": "monday"
+      },
+      {
+        "page": 56,
+        "source_page": 124,
+        "day_id": "monday"
+      },
+      {
+        "page": 75,
+        "source_page": 105,
+        "day_id": "tuesday"
+      },
+      {
+        "page": 76,
+        "source_page": 106,
+        "day_id": "tuesday"
+      },
+      {
+        "page": 98,
+        "source_page": 106,
+        "day_id": "wednesday"
+      },
+      {
+        "page": 99,
+        "source_page": 107,
+        "day_id": "wednesday"
+      },
+      {
+        "page": 121,
+        "source_page": 107,
+        "day_id": "thursday"
+      },
+      {
+        "page": 122,
+        "source_page": 108,
+        "day_id": "thursday"
+      },
+      {
+        "page": 142,
+        "source_page": 108,
+        "day_id": "friday"
+      },
+      {
+        "page": 143,
+        "source_page": 109,
+        "day_id": "friday"
+      },
+      {
+        "page": 144,
+        "source_page": 110,
+        "day_id": "friday"
+      },
+      {
+        "page": 145,
+        "source_page": 111,
+        "day_id": "friday"
+      },
+      {
+        "page": 167,
+        "source_page": 112,
+        "day_id": "saturday"
+      },
+      {
+        "page": 168,
+        "source_page": 113,
+        "day_id": "saturday"
+      },
+      {
+        "page": 178,
+        "source_page": 81,
+        "day_id": null
+      }
+    ],
+    "topics": [
+      {
+        "page": 6,
+        "source_page": 3,
+        "day_id": "sunday"
+      },
+      {
+        "page": 56,
+        "source_page": 53,
+        "day_id": "sunday"
+      },
+      {
+        "page": 70,
+        "source_page": 67,
+        "day_id": "sunday"
+      },
+      {
+        "page": 77,
+        "source_page": 74,
+        "day_id": "sunday"
+      },
+      {
+        "page": 84,
+        "source_page": 81,
+        "day_id": null
+      },
+      {
+        "page": 85,
+        "source_page": 82,
+        "day_id": "sunday"
+      },
+      {
+        "page": 92,
+        "source_page": 89,
+        "day_id": "sunday"
+      },
+      {
+        "page": 106,
+        "source_page": 103,
+        "day_id": "sunday"
+      },
+      {
+        "page": 107,
+        "source_page": 104,
+        "day_id": null
+      },
+      {
+        "page": 108,
+        "source_page": 105,
+        "day_id": null
+      },
+      {
+        "page": 109,
+        "source_page": 106,
+        "day_id": null
+      },
+      {
+        "page": 110,
+        "source_page": 107,
+        "day_id": null
+      },
+      {
+        "page": 111,
+        "source_page": 108,
+        "day_id": null
+      },
+      {
+        "page": 112,
+        "source_page": 109,
+        "day_id": "friday"
+      },
+      {
+        "page": 113,
+        "source_page": 110,
+        "day_id": "friday"
+      },
+      {
+        "page": 114,
+        "source_page": 111,
+        "day_id": "friday"
+      },
+      {
+        "page": 115,
+        "source_page": 112,
+        "day_id": "saturday"
+      },
+      {
+        "page": 116,
+        "source_page": 113,
+        "day_id": "saturday"
+      },
+      {
+        "page": 118,
+        "source_page": 114,
+        "day_id": "sunday"
+      },
+      {
+        "page": 127,
+        "source_page": 122,
+        "day_id": "sunday"
+      },
+      {
+        "page": 129,
+        "source_page": 124,
+        "day_id": "monday"
+      }
+    ]
+  },
+  "notes": [
+    "All seven daily Psalm portions inspected. Gray prior/future reading remains visible without boxes.",
+    "Psalm150 ends in source110 column3; subsequent prayers have no study boxes. Full prayer source111 retained; Saturday restarts Psalm1 in source112.",
+    "Source122 and124 final LH boxes match owner-approved below-column previews.",
+    "Source81 remains portrait. Transparent controls over source ink follow the approved design. Original sideways cover is preserved.",
+    "Viewer-specific checkbox interaction in the Android application has not been tested."
+  ]
+}

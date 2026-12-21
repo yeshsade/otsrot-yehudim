@@ -1,0 +1,17 @@
+SOURCE_OWNERSHIP_VALIDATED
+LAYOUT_PAGES=182
+PLANNING_SOURCE_COLLISIONS
+PLACED_THROUGH_PAGE=20
+PLACED_THROUGH_PAGE=60
+PLACED_THROUGH_PAGE=80
+PLACED_THROUGH_PAGE=100
+PLACED_THROUGH_PAGE=120
+PLACED_THROUGH_PAGE=140
+PLACED_THROUGH_PAGE=160
+NAVIGATION_LINKS=318 CHECKBOX_WIDGETS=860
+• 182 עמודים, 860 תיבות (854 שדות)
+• אזהרה: 112 כפתורי מעבר יושבים על טקסט של העמוד. עמודים: 16, 25, 26, 27, 28, 30, 33, 34, 37, 38, 39, 41, 45, 46, 47, 48, 49, 50, 51, 54, 55, 57, 58, 59, 60, 62, 68, 69, 70, 71, 72, 73, 74, 77, 78, 80, 81, 82, 83, 85, 91, 92, 93, 94, 95, 96, 97, 100, 101, 103, 104, 105, 106, 108, 114, 115, 116, 117, 118, 119, 120, 123, 124, 126, 127, 128, 129, 131, 135, 136, 137, 138, 139, 140, 141, 146, 147, 149, 150, 151, 152, 154, 160, 162, 163, 164, 165, 169, 170, 172, 174, 175, 179
+• תיבות לפי נושא: gemara 14, likutey_halakhot 84, likutey_moharan 42, likutey_tefilot 84, mishnah 40, mishnah_berurah 7, nach 28, sefer_hamidot 42, shemot_tzadikim 42, shulchan_aruch 80, sifrei_rabeinu 168, tehillim 111, zohar 112
+✓ תקין
+
+VALIDATED_PDF=work/vaera-853/build-days-02/853_וארא_לפי_ימים.pdf

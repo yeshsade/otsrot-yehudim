@@ -1,0 +1,64 @@
+{
+  "status": "delivered_verified_cleanup_complete",
+  "branch": "gpt/skill7-implementation",
+  "navigation_commit": "3b4d6ea27455dbffdfa77ab8255d7aa24c0b1154",
+  "source_sha256": "b969d841ec3ef14e50f69e7375b087e1f6c13e1c9823cd75d33b343f5ae243bb",
+  "cover_sha256": "ba41fb92de62febb7232e8ce3135c041dc212c99c148ff8945ef1035336a19c7",
+  "temporary_drive_folder": "1dJ0YXDVocJaLyh3Fp9b4QyLA4SHSutw6",
+  "temporary_drive_interior": "1X5eD9BT_IUWXPxwPPVE0F0BF9STPBdjP",
+  "temporary_drive_cover": "1naNPbagJ11pXPz0aZEws4Fxgk4Nn2ecc",
+  "drive_hashes_verified": true,
+  "tests": {
+    "passed": 72
+  },
+  "pending_owner_question": null,
+  "cleanup": "Only after both final editions are delivered and verified. Preserve permanent sources and QA.",
+  "confirmed_completions": {
+    "mishnah_berurah": 81,
+    "likutey_moharan": 166,
+    "likutey_halakhot": 167,
+    "gemara": 165
+  },
+  "checker": {
+    "branch": "claude/android-reader",
+    "commit": "f46efa122c6a8c884f832c2d524a7b6e41730059",
+    "path": "android-reader-claude/tools/check_booklet.py",
+    "sha256": "8b88335f57631fb69f91ab708035abe7622d4b47c1eba7dbd85ce33759b68001"
+  },
+  "gemara_sunday": "Owner detailed page list establishes A Gemara on3/5 and B Gemara on6/8. Visual reading corrects9 to B commentary, full run2–9 preserved.",
+  "confirmed_duplicate_days": {
+    "sunday": "both",
+    "tuesday": "a",
+    "wednesday": "a",
+    "thursday": "b",
+    "saturday": "b"
+  },
+  "prayer_page_fix": {
+    "source_page": 111,
+    "reading_day": "friday",
+    "progress_regions": 0,
+    "preflight_passed": true
+  },
+  "prebuild_findings_resolved": [
+    "Source111 is a complete post-Psalm prayer page explicitly excluded from progress. Current model only adds Tehillim pages with measured study regions to day runs, so it may reject source111 as unassigned. Before build, verify and fix general retention of reviewed prayer-only pages under their source reading day, without widgets; add regression coverage. Do not drop prayer source111 or fabricate a learning region."
+  ],
+  "layout_conflicts": [
+    {
+      "source_page": 122,
+      "day": "sunday",
+      "days_page": 35,
+      "topics_page": 127
+    },
+    {
+      "source_page": 124,
+      "day": "monday",
+      "days_page": 56
+    }
+  ],
+  "approved_likutey_halakhot_final_below": [
+    122,
+    124
+  ],
+  "future_below_column_placement_approved": true,
+  "local_temporary_directory_removed": "work/vaera-853"
+}

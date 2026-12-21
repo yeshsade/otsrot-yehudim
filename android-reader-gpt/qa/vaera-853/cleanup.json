@@ -1,0 +1,25 @@
+{
+  "temporary_sources": [
+    {
+      "url": "https://drive.google.com/file/d/1X5eD9BT_IUWXPxwPPVE0F0BF9STPBdjP/view?usp=drivesdk",
+      "result": {
+        "success": true
+      }
+    },
+    {
+      "url": "https://drive.google.com/file/d/1naNPbagJ11pXPz0aZEws4Fxgk4Nn2ecc/view?usp=drivesdk",
+      "result": {
+        "success": true
+      }
+    }
+  ],
+  "temporary_folder": {
+    "id": "1dJ0YXDVocJaLyh3Fp9b4QyLA4SHSutw6",
+    "verified_empty_before_deletion": true,
+    "trashed_operation": "Connector does not support folders; no change",
+    "delete_result": {
+      "success": true
+    }
+  },
+  "permanent_sources_preserved": true
+}

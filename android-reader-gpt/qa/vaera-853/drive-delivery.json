@@ -1,0 +1,48 @@
+{
+  "account": "036186699a@gmail.com",
+  "verified_metadata": [
+    {
+      "id": "1acfbAGICns3vCTcwwQOYtPOUujFMT_QM",
+      "title": "853 וארא — לפי ימים.pdf",
+      "mime_type": "application/pdf",
+      "size": "15871215",
+      "url": "https://drive.google.com/file/d/1acfbAGICns3vCTcwwQOYtPOUujFMT_QM/view?usp=drivesdk",
+      "display_url": "https://drive.google.com/file/d/1acfbAGICns3vCTcwwQOYtPOUujFMT_QM/view?usp=drivesdk",
+      "file_or_folder": "file",
+      "created_time": null,
+      "modified_time": null,
+      "parent_ids": [
+        "1Ov0eLEXjT4Q6uSaXF9dUKZ_Lwm1bf7B1"
+      ],
+      "drive_id": null,
+      "current_user_can_share": null,
+      "has_augmented_permissions": null,
+      "shared": null,
+      "permissions": null,
+      "source_visibility_status": "access_not_verified",
+      "sha256_checksum": "6d55ffac956bfb5fce6878673b039b0dd8bad0a654da7120331ff73972578f86"
+    },
+    {
+      "id": "1LH607o8gzI0otjot3fClR0wcn9-bYHQk",
+      "title": "853 וארא — לפי נושאים.pdf",
+      "mime_type": "application/pdf",
+      "size": "17356893",
+      "url": "https://drive.google.com/file/d/1LH607o8gzI0otjot3fClR0wcn9-bYHQk/view?usp=drivesdk",
+      "display_url": "https://drive.google.com/file/d/1LH607o8gzI0otjot3fClR0wcn9-bYHQk/view?usp=drivesdk",
+      "file_or_folder": "file",
+      "created_time": null,
+      "modified_time": null,
+      "parent_ids": [
+        "1OzLVd0UwqpkST2td_SGMh-6ghhgFh5a1"
+      ],
+      "drive_id": null,
+      "current_user_can_share": null,
+      "has_augmented_permissions": null,
+      "shared": null,
+      "permissions": null,
+      "source_visibility_status": "access_not_verified",
+      "sha256_checksum": "cc8978c0f36ec4ae140eaceeeeeeea6a85945f93dd0526a97afd650cdcc345b7"
+    }
+  ],
+  "sha256_verified": true
+}

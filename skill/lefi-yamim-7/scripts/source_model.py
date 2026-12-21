@@ -232,6 +232,26 @@ def tehillim_regions(doc, pages, review):
     return dict(result)
 
 
+def tehillim_reading_pages(doc, pages, regions, review):
+    """Keep reviewed prayer-only pages in their reading run without study boxes."""
+    result = {day: {r['source_page'] for r in items} for day, items in regions.items()}
+    measured = set().union(*result.values()) if result else set()
+    markers = [(n, column_of(r, doc[n - 1].rect.width), r.y0, day)
+               for n in pages for day, r in weekly_markers(doc[n - 1])]
+    markers.sort()
+    for n in pages:
+        if n in measured:
+            continue
+        fully_excluded = any(ex['page'] == n and ex['column'] == 1
+                             and ex.get('end_column', 4) == 4 and ex['end_y_pt'] == 0
+                             for ex in review.get('exclude_after_psalms', []))
+        preceding = [m for m in markers if m[0] < n]
+        if not fully_excluded or not preceding or any(m[0] == n for m in markers):
+            raise ValueError(f'Review unmeasured Tehillim source page {n}')
+        result.setdefault(preceding[-1][3], set()).add(n)
+    return result
+
+
 def model(base, answers, doc):
     previous = validate_answers(base, answers)
     context = {page: topic for topic, page in previous.items() if page is not None}
@@ -260,8 +280,9 @@ def model(base, answers, doc):
         current[day] = [n for n in current[day] if owners[n] != "gemara"] + reviewed_gemara[day]
     teh_pages = sorted(n for n, topic in owners.items() if topic == "tehillim" and n not in context)
     teh = tehillim_regions(doc, teh_pages, answers.get("tehillim", {}))
+    teh_reading = tehillim_reading_pages(doc, teh_pages, teh, answers.get("tehillim", {}))
     for day in current:
-        current[day] += sorted({r["source_page"] for r in teh[day]})
+        current[day] += sorted(teh_reading.get(day, set()))
         current[day].sort(key=lambda n: (IDS.index(owners[n]), n))
     unassigned = [n for n, topic in owners.items() if topic == "supplements" and n not in context]
     if unassigned:

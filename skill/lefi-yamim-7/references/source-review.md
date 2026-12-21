@@ -1,12 +1,19 @@
 # Source review
 
-`likutey_halakhot_final_below` lists current-week interior source pages where the owner approved placing both final Likutey Halakhot boxes below the columns. On an approved two-column portrait page, the final boxes share a row just below the lower study edge, outside the text. Record the approval with the source hashes. All boxes still require clear space and the regular side gap and paper-edge clearance.
+`likutey_halakhot_final_below` lists current-week interior source pages with both final Likutey Halakhot boxes below the columns. Standing owner approval of 2026-12-21 applies to future issues: when the final side lane is blocked, preflight the two-column portrait page and place both final boxes in one row just below the lower study edge, outside the text, without asking again. Record the exact pages and standing-approval provenance with the source hashes. Preserve all intermediate checkpoints, counts and original page dimensions. All boxes still require clear space and the regular side gap and paper-edge clearance; unresolved conflicts still stop.
 
 `inspect_source.py` writes discovery plus an unanswered JSON template. Bind review to both source and cover SHA-256. Read booklet metadata from the actual cover. Confirm four previous-week subjects with the owner, referring to one-based SOURCE page indices. Never copy an old issue's answers into a new issue.
 
 For Toldot 845 only, the owner explicitly confirmed source pages 67 (Mishnah Berurah), 99 (Likutey Moharan), 152 (Likutey Halakhot), and 151 (Gemara). The Hebrew cover dates are כ״ח חשון – ד׳ כסלו תשפ״ז; Sunday is 2026-11-08. These are validation-case answers, not defaults for future booklets.
 
 ## Tehillim
+
+A whole prayer-only page after Psalm 150 must remain in the reading run even
+when it has no measured study regions. Review it explicitly with a full-page
+`exclude_after_psalms` entry (`column: 1`, `end_y_pt: 0`, default `end_column: 4`).
+It stays with the preceding weekly day until the next black weekly tab, with
+no progress boxes. An unmeasured page without this review, a preceding day,
+or with a conflicting new day tab still stops for review.
 
 Detect the seven black weekly day tabs, in source reading order and right-to-left column order. Small monthly “ליום…” references are not weekly boundaries. A boundary can occur inside a column and the last Psalm can end at the top of a new page. Inspect actual chapters and the final verse of Psalm 150; its font alone cannot distinguish subsequent verses/prayers. Do not stop at an earlier page just because almost all of the day fits there.
 

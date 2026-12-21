@@ -1,0 +1,408 @@
+{
+  "days": {
+    "pages": 182,
+    "widgets": 860,
+    "logical_fields": 854,
+    "links": 330,
+    "previous_week": {
+      "81": 178,
+      "165": 179,
+      "166": 180,
+      "167": 181
+    },
+    "prayer_only_page": 145,
+    "duplicated_gemara": [
+      {
+        "source_pages": [
+          3,
+          5
+        ],
+        "final_pages": [
+          17,
+          19
+        ],
+        "field": "vcheck_gemara_853_sunday_5fe0f8297ba625f8"
+      },
+      {
+        "source_pages": [
+          6,
+          8
+        ],
+        "final_pages": [
+          20,
+          22
+        ],
+        "field": "vcheck_gemara_853_sunday_4dbb617b61e04317"
+      },
+      {
+        "source_pages": [
+          15,
+          17
+        ],
+        "final_pages": [
+          63,
+          65
+        ],
+        "field": "vcheck_gemara_853_tuesday_994a3005209f1c9d"
+      },
+      {
+        "source_pages": [
+          21,
+          23
+        ],
+        "final_pages": [
+          86,
+          88
+        ],
+        "field": "vcheck_gemara_853_wednesday_4207c21056c364f6"
+      },
+      {
+        "source_pages": [
+          28,
+          30
+        ],
+        "final_pages": [
+          110,
+          112
+        ],
+        "field": "vcheck_gemara_853_thursday_df87df276e9738ee"
+      },
+      {
+        "source_pages": [
+          38,
+          40
+        ],
+        "final_pages": [
+          156,
+          158
+        ],
+        "field": "vcheck_gemara_853_saturday_f915ca397ef5ec4d"
+      }
+    ],
+    "rendered_pages": [
+      {
+        "page": 17,
+        "source_page": 3,
+        "day_id": "sunday"
+      },
+      {
+        "page": 24,
+        "source_page": 53,
+        "day_id": "sunday"
+      },
+      {
+        "page": 26,
+        "source_page": 67,
+        "day_id": "sunday"
+      },
+      {
+        "page": 27,
+        "source_page": 74,
+        "day_id": "sunday"
+      },
+      {
+        "page": 28,
+        "source_page": 82,
+        "day_id": "sunday"
+      },
+      {
+        "page": 29,
+        "source_page": 89,
+        "day_id": "sunday"
+      },
+      {
+        "page": 31,
+        "source_page": 103,
+        "day_id": "sunday"
+      },
+      {
+        "page": 32,
+        "source_page": 104,
+        "day_id": "sunday"
+      },
+      {
+        "page": 33,
+        "source_page": 114,
+        "day_id": "sunday"
+      },
+      {
+        "page": 35,
+        "source_page": 122,
+        "day_id": "sunday"
+      },
+      {
+        "page": 52,
+        "source_page": 104,
+        "day_id": "monday"
+      },
+      {
+        "page": 53,
+        "source_page": 105,
+        "day_id": "monday"
+      },
+      {
+        "page": 56,
+        "source_page": 124,
+        "day_id": "monday"
+      },
+      {
+        "page": 75,
+        "source_page": 105,
+        "day_id": "tuesday"
+      },
+      {
+        "page": 76,
+        "source_page": 106,
+        "day_id": "tuesday"
+      },
+      {
+        "page": 98,
+        "source_page": 106,
+        "day_id": "wednesday"
+      },
+      {
+        "page": 99,
+        "source_page": 107,
+        "day_id": "wednesday"
+      },
+      {
+        "page": 121,
+        "source_page": 107,
+        "day_id": "thursday"
+      },
+      {
+        "page": 122,
+        "source_page": 108,
+        "day_id": "thursday"
+      },
+      {
+        "page": 142,
+        "source_page": 108,
+        "day_id": "friday"
+      },
+      {
+        "page": 143,
+        "source_page": 109,
+        "day_id": "friday"
+      },
+      {
+        "page": 144,
+        "source_page": 110,
+        "day_id": "friday"
+      },
+      {
+        "page": 145,
+        "source_page": 111,
+        "day_id": "friday"
+      },
+      {
+        "page": 167,
+        "source_page": 112,
+        "day_id": "saturday"
+      },
+      {
+        "page": 168,
+        "source_page": 113,
+        "day_id": "saturday"
+      },
+      {
+        "page": 178,
+        "source_page": 81,
+        "day_id": null
+      }
+    ],
+    "local_file": "/workspace/otsrot-yehudim/output/pdf/vaera-853/853 וארא — לפי ימים.pdf",
+    "sha256": "6d55ffac956bfb5fce6878673b039b0dd8bad0a654da7120331ff73972578f86"
+  },
+  "topics": {
+    "pages": 170,
+    "widgets": 860,
+    "logical_fields": 854,
+    "links": 193,
+    "previous_week": {
+      "81": 84,
+      "165": 4,
+      "166": 117,
+      "167": 125
+    },
+    "prayer_only_page": 114,
+    "duplicated_gemara": [
+      {
+        "source_pages": [
+          3,
+          5
+        ],
+        "final_pages": [
+          6,
+          8
+        ],
+        "field": "vcheck_gemara_853_sunday_5fe0f8297ba625f8"
+      },
+      {
+        "source_pages": [
+          6,
+          8
+        ],
+        "final_pages": [
+          9,
+          11
+        ],
+        "field": "vcheck_gemara_853_sunday_4dbb617b61e04317"
+      },
+      {
+        "source_pages": [
+          15,
+          17
+        ],
+        "final_pages": [
+          18,
+          20
+        ],
+        "field": "vcheck_gemara_853_tuesday_994a3005209f1c9d"
+      },
+      {
+        "source_pages": [
+          21,
+          23
+        ],
+        "final_pages": [
+          24,
+          26
+        ],
+        "field": "vcheck_gemara_853_wednesday_4207c21056c364f6"
+      },
+      {
+        "source_pages": [
+          28,
+          30
+        ],
+        "final_pages": [
+          31,
+          33
+        ],
+        "field": "vcheck_gemara_853_thursday_df87df276e9738ee"
+      },
+      {
+        "source_pages": [
+          38,
+          40
+        ],
+        "final_pages": [
+          41,
+          43
+        ],
+        "field": "vcheck_gemara_853_saturday_f915ca397ef5ec4d"
+      }
+    ],
+    "rendered_pages": [
+      {
+        "page": 6,
+        "source_page": 3,
+        "day_id": "sunday"
+      },
+      {
+        "page": 56,
+        "source_page": 53,
+        "day_id": "sunday"
+      },
+      {
+        "page": 70,
+        "source_page": 67,
+        "day_id": "sunday"
+      },
+      {
+        "page": 77,
+        "source_page": 74,
+        "day_id": "sunday"
+      },
+      {
+        "page": 84,
+        "source_page": 81,
+        "day_id": null
+      },
+      {
+        "page": 85,
+        "source_page": 82,
+        "day_id": "sunday"
+      },
+      {
+        "page": 92,
+        "source_page": 89,
+        "day_id": "sunday"
+      },
+      {
+        "page": 106,
+        "source_page": 103,
+        "day_id": "sunday"
+      },
+      {
+        "page": 107,
+        "source_page": 104,
+        "day_id": null
+      },
+      {
+        "page": 108,
+        "source_page": 105,
+        "day_id": null
+      },
+      {
+        "page": 109,
+        "source_page": 106,
+        "day_id": null
+      },
+      {
+        "page": 110,
+        "source_page": 107,
+        "day_id": null
+      },
+      {
+        "page": 111,
+        "source_page": 108,
+        "day_id": null
+      },
+      {
+        "page": 112,
+        "source_page": 109,
+        "day_id": "friday"
+      },
+      {
+        "page": 113,
+        "source_page": 110,
+        "day_id": "friday"
+      },
+      {
+        "page": 114,
+        "source_page": 111,
+        "day_id": "friday"
+      },
+      {
+        "page": 115,
+        "source_page": 112,
+        "day_id": "saturday"
+      },
+      {
+        "page": 116,
+        "source_page": 113,
+        "day_id": "saturday"
+      },
+      {
+        "page": 118,
+        "source_page": 114,
+        "day_id": "sunday"
+      },
+      {
+        "page": 127,
+        "source_page": 122,
+        "day_id": "sunday"
+      },
+      {
+        "page": 129,
+        "source_page": 124,
+        "day_id": "monday"
+      }
+    ],
+    "local_file": "/workspace/otsrot-yehudim/output/pdf/vaera-853/853 וארא — לפי נושאים.pdf",
+    "sha256": "cc8978c0f36ec4ae140eaceeeeeeea6a85945f93dd0526a97afd650cdcc345b7"
+  },
+  "temporary_previews_removed_after_visual_review": true
+}
