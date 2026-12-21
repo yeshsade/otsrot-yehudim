@@ -1,0 +1,29 @@
+{
+  "source_sha256": "1f589208fc3550a70b71e60acbd904ed73db8d67f0f2fab67f10d5f4bb5452fc",
+  "cover_sha256": "d917798a14d694db2dc1eae6723142cb2a7dcc488356315ce0e5fb0680ebf2a8",
+  "booklet": {
+    "issue": "ASK_OWNER_OR_READ_COVER",
+    "parsha": "ASK_OWNER_OR_READ_COVER",
+    "week_start": "YYYY-MM-DD",
+    "date_label": "EXACT_COVER_DATE_LABEL"
+  },
+  "previous_week": {
+    "mishnah_berurah": 166,
+    "likutey_moharan": "ASK_OWNER_SOURCE_PAGE_OR_EXPLICIT_NULL",
+    "likutey_halakhot": "ASK_OWNER_SOURCE_PAGE_OR_EXPLICIT_NULL",
+    "gemara": "ASK_OWNER_SOURCE_PAGE_OR_EXPLICIT_NULL"
+  },
+  "gemara_review": null,
+  "tehillim": {
+    "boundaries_reviewed": false,
+    "exclude_after_psalms": [],
+    "review_provenance": "Inspect the seven black weekly tabs and the last Psalm150 verse; exclude helpers/prayers and future gray reading."
+  },
+  "owner_answers_provenance": {
+    "mishnah_berurah": {
+      "answer": "כן",
+      "question": "האם עמוד 166 במונה ה-PDF, שמספרו המודפס 168, הוא השלמת משנה ברורה מהשבוע הקודם?",
+      "source": "Owner response in this chat after rendered source preview and full Drive PDF link."
+    }
+  }
+}
