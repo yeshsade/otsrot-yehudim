@@ -4,14 +4,5 @@
   "source_upload_status": "uploaded_and_verified",
   "owner_approval": "Owner explicitly approved both source PDF uploads in this chat.",
   "sha256_verified": true,
-  "pending_question": {
-    "topic": "gemara_duplicate",
-    "day_id": "saturday",
-    "source_pages": [
-      38,
-      39,
-      40,
-      41
-    ]
-  }
+  "pending_question": null
 }

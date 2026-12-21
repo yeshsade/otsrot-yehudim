@@ -2,10 +2,10 @@
   "source_sha256": "1f589208fc3550a70b71e60acbd904ed73db8d67f0f2fab67f10d5f4bb5452fc",
   "cover_sha256": "d917798a14d694db2dc1eae6723142cb2a7dcc488356315ce0e5fb0680ebf2a8",
   "booklet": {
-    "issue": "ASK_OWNER_OR_READ_COVER",
-    "parsha": "ASK_OWNER_OR_READ_COVER",
-    "week_start": "YYYY-MM-DD",
-    "date_label": "EXACT_COVER_DATE_LABEL"
+    "issue": "855",
+    "parsha": "בשלח",
+    "week_start": "2027-01-17",
+    "date_label": "ט׳ שבט – ט״ו שבט תשפ״ז"
   },
   "previous_week": {
     "mishnah_berurah": 166,
@@ -14,7 +14,7 @@
     "gemara": 165
   },
   "gemara_review": {
-    "confirmed_by_owner": false,
+    "confirmed_by_owner": true,
     "day_runs": [
       {
         "day_id": "sunday",
@@ -87,13 +87,23 @@
           37
         ],
         "duplicate_amud": "a"
+      },
+      {
+        "day_id": "saturday",
+        "source_pages": [
+          38,
+          39,
+          40,
+          41
+        ],
+        "duplicate_amud": "a"
       }
     ]
   },
   "tehillim": {
-    "boundaries_reviewed": false,
+    "boundaries_reviewed": true,
     "exclude_after_psalms": [],
-    "review_provenance": "Inspect the seven black weekly tabs and the last Psalm150 verse; exclude helpers/prayers and future gray reading."
+    "review_provenance": "Visually reviewed all upright source pages106–113 and seven black weekly tabs. Daily ranges: Sunday106–107, Monday107–108, Tuesday108–109, Wednesday109–110, Thursday110–111, Friday111–112, Saturday112–113. Current week Psalms41–79; gray preceding portions on106 and next-week Psalm80 on113 excluded by source geometry. Psalm150 and post-cycle prayers are absent this week."
   },
   "owner_answers_provenance": {
     "mishnah_berurah": {
@@ -194,6 +204,17 @@
         37
       ],
       "source": "Explicit owner reply to Friday duplicate-amud question in this chat."
+    },
+    "gemara_saturday": {
+      "answer": "א ואין בכלל עמוד ב",
+      "source_pages": [
+        38,
+        39,
+        40,
+        41
+      ],
+      "source": "Explicit owner reply: Saturday contains duplicated A only; no amud B."
     }
-  }
+  },
+  "likutey_halakhot_final_below": []
 }
