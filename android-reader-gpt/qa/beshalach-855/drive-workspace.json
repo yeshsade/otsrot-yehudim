@@ -6,14 +6,12 @@
   "sha256_verified": true,
   "pending_question": {
     "topic": "gemara_duplicate",
-    "day_id": "friday",
+    "day_id": "saturday",
     "source_pages": [
-      32,
-      33,
-      34,
-      35,
-      36,
-      37
+      38,
+      39,
+      40,
+      41
     ]
   }
 }
