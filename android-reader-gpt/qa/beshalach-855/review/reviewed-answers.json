@@ -9,7 +9,7 @@
   },
   "previous_week": {
     "mishnah_berurah": 166,
-    "likutey_moharan": "ASK_OWNER_SOURCE_PAGE_OR_EXPLICIT_NULL",
+    "likutey_moharan": 167,
     "likutey_halakhot": "ASK_OWNER_SOURCE_PAGE_OR_EXPLICIT_NULL",
     "gemara": "ASK_OWNER_SOURCE_PAGE_OR_EXPLICIT_NULL"
   },
@@ -24,6 +24,16 @@
       "answer": "כן",
       "question": "האם עמוד 166 במונה ה-PDF, שמספרו המודפס 168, הוא השלמת משנה ברורה מהשבוע הקודם?",
       "source": "Owner response in this chat after rendered source preview and full Drive PDF link."
+    },
+    "likutey_moharan": {
+      "answer": "כן",
+      "source_page": 167,
+      "printed_page": 169,
+      "source": "Explicit owner response in this chat."
+    },
+    "question_display_preference": {
+      "instruction": "אל תביא יותר תמונות רק מספר עמוד",
+      "source": "Explicit owner instruction in this chat; supersedes skill preview requirement."
     }
   }
 }
