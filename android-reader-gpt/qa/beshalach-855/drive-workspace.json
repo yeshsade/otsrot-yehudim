@@ -5,8 +5,15 @@
   "owner_approval": "Owner explicitly approved both source PDF uploads in this chat.",
   "sha256_verified": true,
   "pending_question": {
-    "topic": "gemara",
-    "interior_source_page": 165,
-    "printed_page": 167
+    "topic": "gemara_duplicate",
+    "day_id": "sunday",
+    "source_pages": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ]
   }
 }

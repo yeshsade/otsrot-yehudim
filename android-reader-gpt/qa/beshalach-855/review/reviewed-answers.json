@@ -11,7 +11,7 @@
     "mishnah_berurah": 166,
     "likutey_moharan": 167,
     "likutey_halakhot": 168,
-    "gemara": "ASK_OWNER_SOURCE_PAGE_OR_EXPLICIT_NULL"
+    "gemara": 165
   },
   "gemara_review": null,
   "tehillim": {
@@ -39,6 +39,12 @@
       "answer": "כן",
       "source_page": 168,
       "printed_page": 170,
+      "source": "Explicit owner response in this chat."
+    },
+    "gemara": {
+      "answer": "כן",
+      "source_page": 165,
+      "printed_page": 167,
       "source": "Explicit owner response in this chat."
     }
   }
