@@ -60,6 +60,34 @@ def normalize(page):
         page.remove_rotation()
 
 
+def normalize_cover(page):
+    """Orient cover ink before placing an upright edition label.
+
+    Some pristine covers store vertical text with /Rotate=0. Determine the
+    reading direction from character-weighted text lines on each page; front
+    and back can require opposite rotations. Never edit the source document.
+    """
+    directions = Counter()
+    for block in page.get_text("dict")["blocks"]:
+        if block["type"] != 0:
+            continue
+        for line in block["lines"]:
+            direction = tuple(round(v) for v in line["dir"])
+            directions[direction] += sum(len(s["text"].strip()) for s in line["spans"])
+    before = list(page.rect)
+    original_rotation = page.rotation
+    rotations = {(1, 0): 0, (0, 1): 270, (-1, 0): 180, (0, -1): 90}
+    if directions:
+        direction, weight = directions.most_common(1)[0]
+        if direction not in rotations or weight < .8 * sum(directions.values()):
+            raise ValueError("Ambiguous cover reading direction requires visual review")
+        page.set_rotation(rotations[direction])
+    normalize(page)
+    return {"before_rect": before, "after_rect": list(page.rect),
+            "original_rotation": original_rotation,
+            "text_directions": {str(k): v for k, v in directions.items()}}
+
+
 def build(interior, cover, answers, output, checker, edition="days"):
     output = Path(output)
     if output.exists():
@@ -100,11 +128,16 @@ def build(interior, cover, answers, output, checker, edition="days"):
     segments = defaultdict(list)
     note_targets = {}
     source_occurrences = defaultdict(list)
+    cover_orientation = []
 
     def append_pdf(pdf, first, last, row):
         start = len(doc)
         doc.insert_pdf(pdf, from_page=first, to_page=last, final=0)
         for index in range(start, len(doc)):
+            if row["topic_id"] == "cover":
+                cover_orientation.append({"final_page": index + 1,
+                    "cover_input_page": first + index - start + 1,
+                    **normalize_cover(doc[index])})
             normalize(doc[index])
             rows.append({"page": index + 1, "day_id": None, "week_offset": 0, **row})
         return start + 1
@@ -170,6 +203,7 @@ def build(interior, cover, answers, output, checker, edition="days"):
             append_source(n, next(iter(choices)) if len(choices) == 1 else None)
     append_pdf(cover_doc, 3, 3, {"topic_id": "cover"})
     cover_doc.close()
+    write_json(work / "cover-orientation.json", cover_orientation)
     print(f"LAYOUT_PAGES={len(doc)}", flush=True)
 
     # Every study source page survives; source raster introduction is intentionally

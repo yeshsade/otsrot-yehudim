@@ -22,7 +22,8 @@ uploaded files before asking the user to upload them again.
 
 Keep pristine source PDFs, fixed button anchors and original page dimensions.
 Use the approved hash-bound repository font profile and its readiness check.
-Source completion questions include an actual page preview. For Gemara
+Source completion questions show the one-based source page number (and printed
+number when available), without images unless the owner asks. For Gemara
 questions, give one day and its full one-based interior source range, then ask
 which amud is duplicated: A, B or both. Do not lead with a predicted answer.
 Photo previews for duplication questions are supplied if requested. Wait for

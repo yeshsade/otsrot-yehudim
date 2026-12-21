@@ -1,0 +1,19 @@
+SOURCE_OWNERSHIP_VALIDATED
+LAYOUT_PAGES=184
+PLANNING_SOURCE_COLLISIONS
+PLACED_THROUGH_PAGE=20
+PLACED_THROUGH_PAGE=40
+PLACED_THROUGH_PAGE=60
+PLACED_THROUGH_PAGE=80
+PLACED_THROUGH_PAGE=100
+Traceback (most recent call last):
+  File "/workspace/otsrot-yehudim/skill/lefi-yamim-7/scripts/build_booklet.py", line 464, in <module>
+    main()
+  File "/workspace/otsrot-yehudim/skill/lefi-yamim-7/scripts/build_booklet.py", line 460, in main
+    build(args.interior, args.cover, answers, args.output_dir, args.checker, args.edition)
+  File "/workspace/otsrot-yehudim/skill/lefi-yamim-7/scripts/build_booklet.py", line 263, in build
+    add(canvas.nach(region), col, 1, f"חלק {(page_in_day - 1) * 2 + col}", region=rect)
+        ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/otsrot-yehudim/skill/lefi-yamim-7/scripts/placement.py", line 319, in nach
+    raise ValueError(f"No safe space between verses and commentary, page {self.page.number + 1}")
+ValueError: No safe space between verses and commentary, page 118

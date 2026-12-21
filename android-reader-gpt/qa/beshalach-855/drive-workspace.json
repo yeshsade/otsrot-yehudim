@@ -4,5 +4,18 @@
   "source_upload_status": "uploaded_and_verified",
   "owner_approval": "Owner explicitly approved both source PDF uploads in this chat.",
   "sha256_verified": true,
-  "pending_question": null
+  "pending_question": {
+    "topic": "mishnah_berurah_shared_daily_field",
+    "day_id": "saturday",
+    "source_pages": [
+      90,
+      91
+    ],
+    "printed_pages": [
+      92,
+      93
+    ],
+    "question": "Share one logical daily progress field across both Saturday Mishnah Berurah source pages, retaining one synchronized widget on each page?",
+    "owner_answer": null
+  }
 }

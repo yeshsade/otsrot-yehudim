@@ -1,0 +1,5 @@
+• 171 עמודים, 849 תיבות (842 שדות)
+• אזהרה: 4 כפתורי מעבר יושבים על טקסט של העמוד. עמודים: 5, 88, 119, 127
+• תיבות לפי נושא: gemara 13, likutey_halakhot 84, likutey_moharan 42, likutey_tefilot 84, mishnah 46, mishnah_berurah 8, nach 28, sefer_hamidot 42, shemot_tzadikim 42, shulchan_aruch 79, sifrei_rabeinu 168, tehillim 95, zohar 111
+✗ נמצאו 1 בעיות:
+  - mishnah_berurah ב־saturday: 2 תיבות, ולפי ההחלטות צריך 1

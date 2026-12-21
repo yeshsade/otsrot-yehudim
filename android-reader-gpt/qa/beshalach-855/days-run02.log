@@ -1,0 +1,26 @@
+SOURCE_OWNERSHIP_VALIDATED
+LAYOUT_PAGES=184
+PLANNING_SOURCE_COLLISIONS
+PLACED_THROUGH_PAGE=20
+PLACED_THROUGH_PAGE=40
+PLACED_THROUGH_PAGE=60
+PLACED_THROUGH_PAGE=80
+PLACED_THROUGH_PAGE=100
+PLACED_THROUGH_PAGE=120
+PLACED_THROUGH_PAGE=140
+PLACED_THROUGH_PAGE=160
+NAVIGATION_LINKS=320 CHECKBOX_WIDGETS=849
+• 184 עמודים, 849 תיבות (842 שדות)
+• אזהרה: 109 כפתורי מעבר יושבים על טקסט של העמוד. עמודים: 19, 26, 27, 28, 29, 31, 34, 35, 38, 39, 40, 42, 48, 49, 50, 51, 52, 53, 54, 57, 58, 60, 61, 62, 63, 65, 71, 72, 73, 74, 75, 76, 77, 80, 81, 83, 84, 85, 86, 88, 94, 95, 96, 97, 98, 99, 100, 103, 104, 106, 108, 109, 111, 117, 118, 119, 120, 121, 122, 123, 126, 127, 129, 131, 132, 134, 140, 141, 142, 143, 144, 145, 146, 149, 150, 152, 154, 155, 157, 161, 163, 164, 165, 167, 171, 172, 174, 176, 177
+• תיבות לפי נושא: gemara 13, likutey_halakhot 84, likutey_moharan 42, likutey_tefilot 84, mishnah 46, mishnah_berurah 8, nach 28, sefer_hamidot 42, shemot_tzadikim 42, shulchan_aruch 79, sifrei_rabeinu 168, tehillim 95, zohar 111
+✗ נמצאו 1 בעיות:
+  - mishnah_berurah ב־saturday: 2 תיבות, ולפי ההחלטות צריך 1
+
+Traceback (most recent call last):
+  File "/workspace/otsrot-yehudim/skill/lefi-yamim-7/scripts/build_booklet.py", line 464, in <module>
+    main()
+  File "/workspace/otsrot-yehudim/skill/lefi-yamim-7/scripts/build_booklet.py", line 460, in main
+    build(args.interior, args.cover, answers, args.output_dir, args.checker, args.edition)
+  File "/workspace/otsrot-yehudim/skill/lefi-yamim-7/scripts/build_booklet.py", line 439, in build
+    raise ValueError("Independent checker failed; candidate is not ready for delivery")
+ValueError: Independent checker failed; candidate is not ready for delivery

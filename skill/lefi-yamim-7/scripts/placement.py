@@ -311,7 +311,11 @@ class Canvas:
 
     def nach(self, region, size=9):
         r = region["rect"]
-        for dy in (1.3, 2, 3):
+        # Some source pages leave only about 10 pt before commentary. Keep
+        # the established placement first, then try the closer clear gap.
+        # Every candidate remains strictly below the verse bounds and must
+        # pass the same glyph, word, pixel and reserved-control checks.
+        for dy in (1.3, 2, 3, 1, .8, .5):
             for dx in range(0, int(r.width) - int(size), 3):
                 rect = fitz.Rect(r.x0 + dx, r.y1 + dy, r.x0 + dx + size, r.y1 + dy + size)
                 if self.clear(rect, gap=.5):

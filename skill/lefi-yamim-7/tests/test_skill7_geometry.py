@@ -12,7 +12,7 @@ from placement import Canvas, box_count, measured_regions, button_rect, zohar_tr
 from source_model import column_of, validate_answers, gray_backgrounds
 from add_vcheck_boxes import CandidateBox, make_checkbox_appearances, add_checkbox
 from gemara_checkboxes import join_shared_fields, set_checkbox_state
-from build_booklet import map_topics
+from build_booklet import map_topics, normalize_cover
 from validate_booklet import validate_source_dimensions, validate_internal_destination
 
 
@@ -249,6 +249,47 @@ class Skill7GeometryTests(unittest.TestCase):
             regions = measured_regions(page, "nach", font="DifferentSubsetFromEarlierPage")
             self.assertEqual([r["column"] for r in regions], [1, 2])
             self.assertTrue(all(r["rect"].y1 < 100 for r in regions))
+
+    def test_nach_checkbox_fits_narrow_gap_before_commentary(self):
+        with fitz.open() as doc:
+            page = doc.new_page(width=680, height=468)
+            page.insert_text((360, 100), "VERSES " * 4, fontsize=13, fontname="cour")
+            verse = fitz.Rect(page.get_text("words")[0][:4])
+            for word in page.get_text("words")[1:]:
+                verse |= fitz.Rect(word[:4])
+            # Reserve the full commentary band, leaving a 10.6 pt gap. A
+            # 9 pt box fits with clearance but not at the original offset.
+            commentary = fitz.Rect(verse.x0, verse.y1 + 10.6, verse.x1, 420)
+            page.draw_rect(commentary, color=None, fill=(0, 0, 0))
+            canvas = Canvas(page)
+            rect = canvas.nach({"rect": verse})
+            self.assertGreater(rect.y0, verse.y1)
+            self.assertLessEqual(rect.y1 + .5, commentary.y0)
+            self.assertFalse(rect.intersects(commentary))
+            self.assertEqual(rect.width, 9)
+            self.assertEqual(rect.height, 9)
+
+    def test_sideways_covers_are_upright_without_changing_source_or_paper(self):
+        for text_rotation, expected_rotation in ((90, 90), (270, 270), (0, 0)):
+            with self.subTest(text_rotation=text_rotation), fitz.open() as source:
+                original = source.new_page(width=468, height=680)
+                original.insert_text((150, 350), "COVER TITLE", fontsize=20,
+                                     rotate=text_rotation)
+                before_pixels = original.get_pixmap().samples
+                with fitz.open(stream=source.tobytes(), filetype="pdf") as expected:
+                    expected[0].set_rotation(expected_rotation)
+                    expected_pixels = expected[0].get_pixmap().samples
+                with fitz.open() as result:
+                    result.insert_pdf(source)
+                    normalize_cover(result[0])
+                    self.assertEqual(result[0].rotation, 0)
+                    self.assertEqual(result[0].get_pixmap().samples, expected_pixels)
+                    self.assertEqual(sorted(result[0].rect[2:]), [468, 680])
+                    direction = result[0].get_text("dict")["blocks"][0]["lines"][0]["dir"]
+                    self.assertAlmostEqual(direction[0], 1)
+                    self.assertAlmostEqual(direction[1], 0)
+                self.assertEqual(source[0].rotation, 0)
+                self.assertEqual(source[0].get_pixmap().samples, before_pixels)
 
     def test_rotated_page_normalization_preserves_source_appearance(self):
         with fitz.open() as doc:

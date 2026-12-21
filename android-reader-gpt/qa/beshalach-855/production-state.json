@@ -1,0 +1,19 @@
+{
+  "status": "awaiting_owner_answer_before_rebuild",
+  "delivery_ready": false,
+  "approved_source_review": "review/reviewed-answers.json",
+  "failed_runs": {
+    "days-run01": "No safe Nach gap found by old offset search on source65; general search corrected and exact-source preflight passed.",
+    "days-run02": "Internal saved-PDF checks passed, independent checker rejects two Saturday Mishnah Berurah logical units; visual cover orientation also failed.",
+    "topics-run01": "Internal saved-PDF checks passed, same independent-checker Mishnah Berurah failure."
+  },
+  "source_issues": {
+    "saturday_gemara": "Owner confirmed doubled A only, no B; source39/41 verified Temurah34a. Current grouped map has one logical field with both physical occurrences.",
+    "saturday_mishnah_berurah": "Sources90–91 contain two current-week pages; checker expects one unit/day. Awaiting owner decision about shared daily field; checker preserved unchanged."
+  },
+  "fixes_pending_rebuild": [
+    "Nach narrow-gap search with unchanged clearance checks",
+    "Independent per-page cover orientation before edition-label placement"
+  ],
+  "temporary_drive_folder_id": "1oDY-dDXSiZHESoFwMANr3EyF8li8V22c"
+}
