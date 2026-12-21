@@ -63,6 +63,18 @@
           25
         ],
         "duplicate_amud": "a"
+      },
+      {
+        "day_id": "thursday",
+        "source_pages": [
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ],
+        "duplicate_amud": "b"
       }
     ]
   },
@@ -146,6 +158,18 @@
         25
       ],
       "source": "Explicit owner reply to Wednesday duplicate-amud question in this chat."
+    },
+    "gemara_thursday": {
+      "answer": "ב",
+      "source_pages": [
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "source": "Explicit owner reply to Thursday duplicate-amud question in this chat."
     }
   }
 }
