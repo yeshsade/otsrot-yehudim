@@ -1,0 +1,12 @@
+{
+  "interior_pages": 176,
+  "appended_cover_pages": {
+    "177": {
+      "input": "cover",
+      "page": 2,
+      "topic_id": "gemara",
+      "day_id": "sunday",
+      "week_offset": 0
+    }
+  }
+}

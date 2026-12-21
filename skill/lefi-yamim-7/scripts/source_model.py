@@ -262,6 +262,8 @@ def model(base, answers, doc):
         for n in range(start, end + 1):
             if n not in base["blank_pages"]:
                 owners[n] = NAME_IDS[name]
+    if base.get('current_cover_index'):
+        owners[base['current_cover_index']] = 'gemara'
     owners.update(context)
     # Raster introduction before the first study topic is preserved as its own
     # source owner. Days layout follows the historical study-first ordering.
@@ -275,7 +277,9 @@ def model(base, answers, doc):
                 and n not in base["blank_pages"] and owners.get(n) not in {"tehillim", "parsha", "tikkun_haklali", "supplements"}]
     gemara_days = {day: [n for n in numbers if owners[n] == "gemara"] for day, numbers in current.items()}
     identities = {n: gemara_identity(doc[n - 1]) for numbers in gemara_days.values() for n in numbers}
-    reviewed_gemara, gemara_audit = resolve_runs(gemara_days, identities, answers.get("gemara_review"))
+    source_order = base.get('source_reading_order')
+    reviewed_gemara, gemara_audit = resolve_runs(
+        gemara_days, identities, answers.get("gemara_review"), source_order)
     for day in current:
         current[day] = [n for n in current[day] if owners[n] != "gemara"] + reviewed_gemara[day]
     teh_pages = sorted(n for n, topic in owners.items() if topic == "tehillim" and n not in context)
@@ -283,7 +287,8 @@ def model(base, answers, doc):
     teh_reading = tehillim_reading_pages(doc, teh_pages, teh, answers.get("tehillim", {}))
     for day in current:
         current[day] += sorted(teh_reading.get(day, set()))
-        current[day].sort(key=lambda n: (IDS.index(owners[n]), n))
+        order = {n: i for i, n in enumerate(source_order)} if source_order else {}
+        current[day].sort(key=lambda n: (IDS.index(owners[n]), order.get(n, n)))
     unassigned = [n for n, topic in owners.items() if topic == "supplements" and n not in context]
     if unassigned:
         raise ValueError(f"Ask the owner to assign these supplement source pages: {unassigned}")

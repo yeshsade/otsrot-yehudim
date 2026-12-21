@@ -1,6 +1,8 @@
 """Source-based Gemara planning shared by full builds and topic previews."""
 
 from pathlib import Path
+from collections import defaultdict
+import re
 
 import fitz
 
@@ -44,41 +46,43 @@ def join_shared_fields(doc):
     """Make repeated logical fields actual PDF parent/Kids fields.
 
     Identical names alone are insufficient for synchronized Acrobat widgets.
-    PyMuPDF's supported join_duplicates operation creates shared field parents.
-    The caller verifies page count and the complete navigation after saving.
+    Build the field tree directly: insert_pdf(join_duplicates=True) groups only
+    two of three same-named widgets in some PyMuPDF versions.
     """
-    names = [w.field_name for page in doc for w in page.widgets() or ()]
-    if len(names) == len(set(names)):
-        return doc
-    # insert_pdf reads page link caches. Reopen a snapshot so newly inserted
-    # links are visible without reloading pages still held by placement canvases.
-    clone = fitz.open()
-    with fitz.open(stream=doc.tobytes(), filetype="pdf") as snapshot:
-        # PyMuPDF's link copier shifts destination Y when source and target
-        # page heights differ (for example a full TOC and a short day card).
-        # Copy the pages/widgets, then recreate links in the completed document
-        # from the snapshot's resolved coordinates.
-        links = [page.get_links() for page in snapshot]
-        clone.insert_pdf(snapshot, links=False, widgets=True, join_duplicates=True)
-        for number, page_links in enumerate(links):
-            for link in page_links:
-                clone[number].insert_link({k: v for k, v in link.items() if k not in {"xref", "id"}})
-    clone.set_metadata(doc.metadata)
-    doc.close()
-    # PyMuPDF joins the names but leaves a separate /V in each child. Those
-    # values override the shared parent, so the appearances can diverge.
-    # A PDF field has one value; its widget children only own appearance state.
-    for page in clone:
+    groups = defaultdict(list)
+    for page in doc:
         for widget in page.widgets() or ():
-            kind, ref = clone.xref_get_key(widget.xref, "Parent")
-            if kind != "xref":
-                continue
-            parent = int(ref.split()[0])
-            clone.xref_set_key(parent, "V", "/Off")
-            clone.xref_set_key(parent, "Ff", "0")
-            for key in ("V", "FT", "Ff"):
-                clone.xref_set_key(widget.xref, key, "null")
-    return clone
+            groups[widget.field_name].append((page.xref, widget.xref))
+    repeated = {name: entries for name, entries in groups.items() if len(entries) > 1}
+    if not repeated:
+        return doc
+    catalog = doc.pdf_catalog()
+    kind, fields = doc.xref_get_key(catalog, "AcroForm/Fields")
+    if kind != "array":
+        raise ValueError("PDF has widgets but no AcroForm fields array")
+    roots = [int(value) for value in re.findall(r"(\d+)\s+0\s+R", fields)]
+    first_to_parent = {}
+    remaining = set()
+    for name, entries in repeated.items():
+        refs = [widget_ref for _, widget_ref in entries]
+        if not set(refs).issubset(roots):
+            raise ValueError(f"Cannot join non-root checkbox field: {name}")
+        parent = doc.get_new_xref()
+        kids = " ".join(f"{ref} 0 R" for ref in refs)
+        doc.update_object(parent, f"<< /FT /Btn /T {fitz.get_pdf_str(name)} /Ff 0 /V /Off /Kids [{kids}] >>")
+        first_to_parent[refs[0]] = parent
+        remaining.update(refs[1:])
+        for page_ref, widget_ref in entries:
+            doc.xref_set_key(widget_ref, "Parent", f"{parent} 0 R")
+            # Keep annotations distinct during garbage=4 serialization and
+            # provide their actual owning page to PDF readers.
+            doc.xref_set_key(widget_ref, "P", f"{page_ref} 0 R")
+            doc.xref_set_key(widget_ref, "NM", fitz.get_pdf_str(f"widget-{widget_ref}"))
+            for key in ("T", "V", "FT", "Ff"):
+                doc.xref_set_key(widget_ref, key, "null")
+    updated = [first_to_parent.get(ref, ref) for ref in roots if ref not in remaining]
+    doc.xref_set_key(catalog, "AcroForm/Fields", "[" + " ".join(f"{ref} 0 R" for ref in updated) + "]")
+    return doc
 
 
 def set_checkbox_state(doc, field_name, checked):

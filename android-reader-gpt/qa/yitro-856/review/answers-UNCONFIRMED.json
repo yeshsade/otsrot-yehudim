@@ -1,0 +1,185 @@
+{
+  "source_sha256": "54620bd96586efba48e443701a45758f9f9bc14e7dbe6e9f9bcc61b690a3e85c",
+  "cover_sha256": "b31ec7747ecd31462d36b7cd8ddb83d624519f05286e8407821dd8a659105170",
+  "booklet": {
+    "issue": "856",
+    "parsha": "יתרו",
+    "week_start": "2027-01-24",
+    "date_label": "ט״ז שבט – כ״ב שבט תשפ״ז"
+  },
+  "previous_week": {
+    "mishnah_berurah": null,
+    "likutey_moharan": 124,
+    "likutey_halakhot": 132,
+    "gemara": null
+  },
+  "gemara_review": null,
+  "tehillim": {
+    "boundaries_reviewed": true,
+    "exclude_after_psalms": [],
+    "review_provenance": "Visual review of upright interior sources 116–123 (printed 118–125), cross-checked against seven extracted black weekly tabs: Sunday 116, Monday and Tuesday 117, Wednesday 118, Thursday 120, Friday 121, Saturday 122. Source 123 continues Saturday; gray future section begins later on the page and remains outside current study. No Psalm 150 or post-Psalm prayers occur in this week. Source 124 is the Likutey Moharan previous-page candidate, not Tehillim; awaiting owner classification."
+  },
+  "owner_answers_provenance": {
+    "mishnah_berurah": {
+      "answer": "אין",
+      "source": "Owner reply in this Codex chat to a question about the full 856 interior PDF",
+      "interior_sha256": "54620bd96586efba48e443701a45758f9f9bc14e7dbe6e9f9bcc61b690a3e85c",
+      "cover_sha256": "b31ec7747ecd31462d36b7cd8ddb83d624519f05286e8407821dd8a659105170"
+    },
+    "likutey_moharan": {
+      "answer": "124",
+      "source": "Owner reply in this Codex chat to a question about the full 856 interior PDF; source page 124, printed 126",
+      "interior_sha256": "54620bd96586efba48e443701a45758f9f9bc14e7dbe6e9f9bcc61b690a3e85c",
+      "cover_sha256": "b31ec7747ecd31462d36b7cd8ddb83d624519f05286e8407821dd8a659105170"
+    },
+    "likutey_halakhot": {
+      "answer": "כן — מקור 132",
+      "source": "Owner reply in this Codex chat to exact page 132 (printed 134) question",
+      "interior_sha256": "54620bd96586efba48e443701a45758f9f9bc14e7dbe6e9f9bcc61b690a3e85c",
+      "cover_sha256": "b31ec7747ecd31462d36b7cd8ddb83d624519f05286e8407821dd8a659105170"
+    },
+    "gemara_previous": {
+      "answer": "לא. זאת מסכת חדשה",
+      "source": "Owner reply in this Codex chat to previous-week Gemara question",
+      "interior_sha256": "54620bd96586efba48e443701a45758f9f9bc14e7dbe6e9f9bcc61b690a3e85c",
+      "cover_sha256": "b31ec7747ecd31462d36b7cd8ddb83d624519f05286e8407821dd8a659105170"
+    },
+    "current_week_cover_gemara": {
+      "answer": "Cover page 2 is the first commentary page of the new tractate, not a previous-week completion",
+      "source": "Owner correction in this Codex chat",
+      "interior_sha256": "54620bd96586efba48e443701a45758f9f9bc14e7dbe6e9f9bcc61b690a3e85c",
+      "cover_sha256": "b31ec7747ecd31462d36b7cd8ddb83d624519f05286e8407821dd8a659105170"
+    },
+    "gemara_sunday": {
+      "answer": "Both: owner identified A Gemara on interior sources 1 and 3, and B Gemara on sources 4, 6 and 8. Owner could not view source 7; local visual inspection shows a readable B commentary page, printed 9, which will be preserved. Cover page 2 is the first commentary page.",
+      "source": "Owner page-by-page reply in this Codex chat, cross-checked against source identities and rendered page 7",
+      "interior_sha256": "54620bd96586efba48e443701a45758f9f9bc14e7dbe6e9f9bcc61b690a3e85c",
+      "cover_sha256": "b31ec7747ecd31462d36b7cd8ddb83d624519f05286e8407821dd8a659105170",
+      "source_pages": {
+        "cover": [
+          2
+        ],
+        "interior": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ]
+      },
+      "duplicate_amud": "both"
+    },
+    "gemara_monday": {
+      "answer": "א ב",
+      "source": "Owner reply in this Codex chat to Monday interior source pages 10–17",
+      "interior_sha256": "54620bd96586efba48e443701a45758f9f9bc14e7dbe6e9f9bcc61b690a3e85c",
+      "cover_sha256": "b31ec7747ecd31462d36b7cd8ddb83d624519f05286e8407821dd8a659105170",
+      "source_pages": [
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "duplicate_amud": "both"
+    },
+    "gemara_tuesday": {
+      "answer": "א ב",
+      "source": "Owner reply in this Codex chat to Tuesday interior source pages 18–25",
+      "interior_sha256": "54620bd96586efba48e443701a45758f9f9bc14e7dbe6e9f9bcc61b690a3e85c",
+      "cover_sha256": "b31ec7747ecd31462d36b7cd8ddb83d624519f05286e8407821dd8a659105170",
+      "source_pages": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "duplicate_amud": "both"
+    },
+    "gemara_wednesday": {
+      "answer": "א ב",
+      "source": "Owner reply in this Codex chat to Wednesday interior source pages 26–33",
+      "interior_sha256": "54620bd96586efba48e443701a45758f9f9bc14e7dbe6e9f9bcc61b690a3e85c",
+      "cover_sha256": "b31ec7747ecd31462d36b7cd8ddb83d624519f05286e8407821dd8a659105170",
+      "source_pages": [
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33
+      ],
+      "duplicate_amud": "both"
+    },
+    "gemara_thursday": {
+      "answer": "א ב",
+      "source": "Owner reply in this Codex chat to Thursday interior source pages 34–41",
+      "interior_sha256": "54620bd96586efba48e443701a45758f9f9bc14e7dbe6e9f9bcc61b690a3e85c",
+      "cover_sha256": "b31ec7747ecd31462d36b7cd8ddb83d624519f05286e8407821dd8a659105170",
+      "source_pages": [
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41
+      ],
+      "duplicate_amud": "both"
+    },
+    "gemara_friday": {
+      "answer": "א  ב",
+      "source": "Owner reply in this Codex chat to Friday interior source pages 42–49",
+      "interior_sha256": "54620bd96586efba48e443701a45758f9f9bc14e7dbe6e9f9bcc61b690a3e85c",
+      "cover_sha256": "b31ec7747ecd31462d36b7cd8ddb83d624519f05286e8407821dd8a659105170",
+      "source_pages": [
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49
+      ],
+      "duplicate_amud": "both"
+    },
+    "gemara_saturday": {
+      "answer": "א ב",
+      "source": "Owner reply in this Codex chat to Saturday interior source pages 50–57",
+      "interior_sha256": "54620bd96586efba48e443701a45758f9f9bc14e7dbe6e9f9bcc61b690a3e85c",
+      "cover_sha256": "b31ec7747ecd31462d36b7cd8ddb83d624519f05286e8407821dd8a659105170",
+      "source_pages": [
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+      ],
+      "duplicate_amud": "both"
+    }
+  },
+  "current_week_cover": {
+    "gemara_sunday": {
+      "input": "cover",
+      "page": 2
+    }
+  }
+}

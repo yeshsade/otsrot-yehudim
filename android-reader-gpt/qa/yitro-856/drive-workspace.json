@@ -1,0 +1,23 @@
+{
+  "folder_id": "1lL_eYDsbvgvPj0IIqxpu-pE012XgdnlG",
+  "folder_url": "https://drive.google.com/drive/folders/1lL_eYDsbvgvPj0IIqxpu-pE012XgdnlG",
+  "account_email": "036186699a@gmail.com",
+  "source_copies": {
+    "cover": {
+      "id": "1pGRi1F8yPrh7VcCOArwk2pT3IxuBoJ9D",
+      "url": "https://drive.google.com/file/d/1pGRi1F8yPrh7VcCOArwk2pT3IxuBoJ9D/view?usp=drivesdk",
+      "md5": "35dede6459794acec6012d09a18dbc7c"
+    },
+    "interior": {
+      "id": "1sunr7Rs2ftwnah99ds8X07ZiwniQg9kF",
+      "url": "https://drive.google.com/file/d/1sunr7Rs2ftwnah99ds8X07ZiwniQg9kF/view?usp=drivesdk",
+      "md5": "c67195f203e5fb4d1fb7caa8b3eb5835"
+    }
+  },
+  "md5_verified_against_repository": true,
+  "status": "delivered; source_copies_trashed; empty_folder_cleanup_pending",
+  "final_files": {
+    "days": {"id": "1UYUMjos_gEVD4PlvzIresyZt-UifRwDA", "parent_id": "1Ov0eLEXjT4Q6uSaXF9dUKZ_Lwm1bf7B1", "sha256": "a7bb1cae291675e1c3a502e68529fbda301a39808ed9b359a66831d918fe743d"},
+    "topics": {"id": "1VT4l8tYFELoYAEEGcY8rDbZHpaeIbLid", "parent_id": "1OzLVd0UwqpkST2td_SGMh-6ghhgFh5a1", "sha256": "e1d3866a323d866fb7c359489194cb907b4ac5734d64cff1ac91f693601d58d8"}
+  }
+}

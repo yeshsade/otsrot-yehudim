@@ -475,8 +475,12 @@ def detect_topics(pdf_path, rotated_original):
     finally:
         doc.close()
 
-    yom_rishon = [p for p in yom_rishon if p != 3]
-    topics = {"הדף היומי": 2, "פרשת השבוע": min(rotated_original)}
+    parsha_start = min(rotated_original)
+    # The Gemara may begin on the first interior page (as in Yitro 856), or
+    # after an introductory page. Its Sunday tab is not a topic boundary.
+    gemara_start = 1 if 1 in yom_rishon else 2
+    yom_rishon = [p for p in yom_rishon if p > parsha_start]
+    topics = {"הדף היומי": gemara_start, "פרשת השבוע": parsha_start}
     for i, name in enumerate(TOPIC_ORDER):
         if i < len(yom_rishon):
             topics[name] = yom_rishon[i]

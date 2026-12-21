@@ -1,0 +1,18 @@
+SOURCE_OWNERSHIP_VALIDATED
+LAYOUT_PAGES=194
+PLANNING_SOURCE_COLLISIONS
+PLACED_THROUGH_PAGE=20
+Traceback (most recent call last):
+  File "/workspace/otsrot-yehudim/skill/lefi-yamim-7/scripts/build_booklet.py", line 525, in <module>
+    main()
+  File "/workspace/otsrot-yehudim/skill/lefi-yamim-7/scripts/build_booklet.py", line 521, in main
+    build(args.interior, args.cover, answers, args.output_dir, args.checker, args.edition)
+  File "/workspace/otsrot-yehudim/skill/lefi-yamim-7/scripts/build_booklet.py", line 333, in build
+    else canvas.checkbox(region, index / count))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/otsrot-yehudim/skill/lefi-yamim-7/scripts/placement.py", line 248, in checkbox
+    return self.study_checkbox(region, fraction, size, outside_right)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/otsrot-yehudim/skill/lefi-yamim-7/scripts/placement.py", line 286, in study_checkbox
+    raise ValueError(f"No safe bounded study lane, page {self.page.number + 1}, column {region['column']}")
+ValueError: No safe bounded study lane, page 35, column 2

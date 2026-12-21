@@ -340,6 +340,29 @@ class Skill7GeometryTests(unittest.TestCase):
             self.assertEqual([next(page.widgets()).field_value for page in pages], ["Yes", "Yes", "Off"])
             self.assertEqual([saved.xref_get_key(next(page.widgets()).xref, "AS")[1] for page in pages], ["/Yes", "/Yes", "/Off"])
 
+    def test_three_occurrences_share_one_field_with_distinct_annotations(self):
+        doc = fitz.open()
+        appearances = make_checkbox_appearances(doc)
+        for index in range(3):
+            page = doc.new_page(width=468, height=680)
+            rect = fitz.Rect(28, 649, 40, 661)
+            add_checkbox(page, fitz, CandidateBox("gemara", "gemara", index + 1, 1, 1,
+                         tuple(rect), rect, "vcheck_gemara_tripled"), appearances)
+        doc = join_shared_fields(doc)
+        raw = doc.tobytes(garbage=4, deflate=True)
+        doc.close()
+        with fitz.open(stream=raw, filetype="pdf") as saved:
+            widgets = [next(page.widgets()) for page in saved]
+            self.assertEqual(len({widget.xref for widget in widgets}), 3)
+            parents = {saved.xref_get_key(widget.xref, "Parent") for widget in widgets}
+            self.assertEqual(len(parents), 1)
+            parent = int(next(iter(parents))[1].split()[0])
+            self.assertEqual(len(saved.xref_get_key(parent, "Kids")[1].split(" R")) - 1, 3)
+            set_checkbox_state(saved, widgets[0].field_name, True)
+            checked = saved.tobytes()
+        with fitz.open(stream=checked, filetype="pdf") as saved:
+            self.assertEqual([next(page.widgets()).field_value for page in saved], ["Yes"] * 3)
+
 
 if __name__ == "__main__":
     unittest.main()

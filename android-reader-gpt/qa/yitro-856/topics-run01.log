@@ -1,0 +1,24 @@
+SOURCE_OWNERSHIP_VALIDATED
+TOC_PNG=output/yitro-856/topics-run01/qa/topics-toc.png
+TOC_PDF=output/yitro-856/topics-run01/qa/topics-toc.pdf
+LAYOUT_PAGES=180
+PLANNING_SOURCE_COLLISIONS
+PLACED_THROUGH_PAGE=20
+PLACED_THROUGH_PAGE=40
+PLACED_THROUGH_PAGE=80
+PLACED_THROUGH_PAGE=100
+PLACED_THROUGH_PAGE=120
+PLACED_THROUGH_PAGE=140
+PLACED_THROUGH_PAGE=160
+NAVIGATION_LINKS=181 CHECKBOX_WIDGETS=849
+Traceback (most recent call last):
+  File "/workspace/otsrot-yehudim/skill/lefi-yamim-7/scripts/build_booklet.py", line 525, in <module>
+    main()
+  File "/workspace/otsrot-yehudim/skill/lefi-yamim-7/scripts/build_booklet.py", line 521, in main
+    build(args.interior, args.cover, answers, args.output_dir, args.checker, args.edition)
+  File "/workspace/otsrot-yehudim/skill/lefi-yamim-7/scripts/build_booklet.py", line 487, in build
+    audit = validate(final, source, src, checks, rows, links, inputs_before, interior, cover)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/otsrot-yehudim/skill/lefi-yamim-7/scripts/validate_booklet.py", line 192, in validate
+    raise ValueError("Repeated logical checkbox is not a shared parent/Kids field")
+ValueError: Repeated logical checkbox is not a shared parent/Kids field

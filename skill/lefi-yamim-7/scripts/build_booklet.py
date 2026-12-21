@@ -217,7 +217,9 @@ def build(interior, cover, answers, output, checker, edition="days"):
             for n in numbers:
                 source_days[n].add(slug)
         inserted_contexts = set()
-        for n in sorted(src["owners"]):
+        reading_order = {number: index for index, number in
+                         enumerate(staged_base.get("source_reading_order", sorted(src["owners"])))}
+        for n in sorted(src["owners"], key=lambda number: reading_order.get(number, number)):
             if n in src["contexts"]:
                 continue
             topic = src["owners"][n]

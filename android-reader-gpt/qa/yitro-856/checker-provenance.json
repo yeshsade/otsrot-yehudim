@@ -1,0 +1,7 @@
+{
+  "repository_branch": "claude/android-reader",
+  "commit": "f46efa122c6a8c884f832c2d524a7b6e41730059",
+  "repository_path": "android-reader-claude/tools/check_booklet.py",
+  "sha256": "8b88335f57631fb69f91ab708035abe7622d4b47c1eba7dbd85ce33759b68001",
+  "reviewed_document": "android-reader-claude/docs/SKILL7-FOR-GPT.md"
+}

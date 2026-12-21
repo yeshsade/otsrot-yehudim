@@ -79,6 +79,21 @@ class GemaraReviewTests(unittest.TestCase):
                 got, _ = resolve_runs(days,ids,{'confirmed_by_owner':True,'day_runs':runs})
                 self.assertEqual(got,days)
 
+    def test_cover_commentary_is_first_in_reviewed_reading_order(self):
+        days = {'sunday': [9, 1, 2], 'monday': [3, 4]}
+        ids = {9: None, 1: {'key': 'a', 'amud': 'a'},
+               2: {'key': 'a', 'amud': 'a'},
+               3: {'key': 'b', 'amud': 'b'}, 4: None}
+        review = {'confirmed_by_owner': True, 'day_runs': [
+            {'day_id': 'sunday', 'source_pages': [9, 1, 2], 'duplicate_amud': 'a'},
+            {'day_id': 'monday', 'source_pages': [3, 4], 'duplicate_amud': None}]}
+        got, _ = resolve_runs(days, ids, review, [9, 1, 2, 3, 4])
+        self.assertEqual(got['sunday'], [9, 1, 2])
+        wrong = deepcopy(review)
+        wrong['day_runs'][0]['source_pages'] = [1, 9, 2]
+        with self.assertRaises(ValueError):
+            resolve_runs(days, ids, wrong, [9, 1, 2, 3, 4])
+
     def model_case(self, confirmed):
         days, ids, _, review = fixture()
         base = {'source_sha256':'source','cover_sha256':'cover','total_original_pages':29,

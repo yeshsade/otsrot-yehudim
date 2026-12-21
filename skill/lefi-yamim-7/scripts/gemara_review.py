@@ -34,7 +34,7 @@ def inspect_runs(days, identities):
                          for day, pages in days.items()]}
 
 
-def resolve_runs(days, identities, review=None):
+def resolve_runs(days, identities, review=None, source_order=None):
     """Validate input review and recompute ownership; never edit derived ranges."""
     inspection = inspect_runs(days, identities)
     if review is None:
@@ -49,13 +49,15 @@ def resolve_runs(days, identities, review=None):
     if not isinstance(runs, list) or len(runs) != len(days):
         raise ValueError('Gemara review must describe every actual daily run')
     resolved = {}
+    order = {n: i for i, n in enumerate(source_order)} if source_order else {}
+    reading_key = lambda n: order.get(n, n)
     for row in runs:
         day, pages = row.get('day_id'), row.get('source_pages')
         if day not in days or day in resolved:
             raise ValueError('Unknown or repeated day in Gemara review')
         if not isinstance(pages, list) or not pages or any(type(n) is not int for n in pages):
             raise ValueError('Gemara review requires source page numbers')
-        if pages != sorted(set(pages)):
+        if pages != sorted(set(pages), key=reading_key):
             raise ValueError('Gemara review pages must be unique and in source order')
         if not any(identities.get(n) is not None for n in pages):
             raise ValueError('Each Gemara day must include an actual amud')
@@ -67,7 +69,7 @@ def resolve_runs(days, identities, review=None):
     actual = [n for day in days for n in resolved[day]]
     if Counter(actual) != Counter(expected) or len(actual) != len(set(actual)):
         raise ValueError('Gemara review must preserve every source page exactly once, including commentary')
-    if actual != sorted(actual):
+    if actual != sorted(actual, key=reading_key):
         raise ValueError('Gemara daily runs must retain chronological source order')
     for group in inspection['duplicates']:
         source_pages = {r['source_page'] for r in group}

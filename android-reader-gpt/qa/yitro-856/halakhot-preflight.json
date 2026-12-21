@@ -1,0 +1,12 @@
+{
+  "source_sha256": "54620bd96586efba48e443701a45758f9f9bc14e7dbe6e9f9bcc61b690a3e85c",
+  "cover_sha256": "b31ec7747ecd31462d36b7cd8ddb83d624519f05286e8407821dd8a659105170",
+  "current_pages_checked": 14,
+  "qualifying_sources": [
+    134,
+    142
+  ],
+  "standing_approval_applied": true,
+  "preflight_result": "Both final boxes fit below columns on both qualifying pages; all other current-week Likutey Halakhot pages fit ordinary bounded lanes.",
+  "failed_candidate": "days-run01 stopped at final page 35/source 134, column 2"
+}
