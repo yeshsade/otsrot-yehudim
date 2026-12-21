@@ -1,5 +1,5 @@
 {
-  "status": "awaiting_owner_answer_before_rebuild",
+  "status": "blocked_by_independent_checker_per_day_vs_per_page_conflict",
   "delivery_ready": false,
   "approved_source_review": "review/reviewed-answers.json",
   "failed_runs": {
@@ -9,11 +9,12 @@
   },
   "source_issues": {
     "saturday_gemara": "Owner confirmed doubled A only, no B; source39/41 verified Temurah34a. Current grouped map has one logical field with both physical occurrences.",
-    "saturday_mishnah_berurah": "Sources90–91 contain two current-week pages; checker expects one unit/day. Awaiting owner decision about shared daily field; checker preserved unchanged."
+    "saturday_mishnah_berurah": "Owner did not approve sharing. Preserve independent boxes per source page, as required by Skill7. Verified eight current-week pages, one independent box per page, in both candidates. No source classification or sharing question remains pending."
   },
   "fixes_pending_rebuild": [
     "Nach narrow-gap search with unchanged clearance checks",
     "Independent per-page cover orientation before edition-label placement"
   ],
-  "temporary_drive_folder_id": "1oDY-dDXSiZHESoFwMANr3EyF8li8V22c"
+  "temporary_drive_folder_id": "1oDY-dDXSiZHESoFwMANr3EyF8li8V22c",
+  "checker_review_required": true
 }

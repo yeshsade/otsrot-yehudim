@@ -1,0 +1,130 @@
+[
+  {
+    "edition": "days",
+    "passed_per_page_rule": true,
+    "page_count": 8,
+    "independent_fields": 8,
+    "pages": [
+      {
+        "final_page": 29,
+        "source_page": 84,
+        "day_id": "sunday",
+        "field": "vcheck_mishnah_berurah_855_sunday_s084_c1_1",
+        "widgets": 1
+      },
+      {
+        "final_page": 52,
+        "source_page": 85,
+        "day_id": "monday",
+        "field": "vcheck_mishnah_berurah_855_monday_s085_c1_1",
+        "widgets": 1
+      },
+      {
+        "final_page": 75,
+        "source_page": 86,
+        "day_id": "tuesday",
+        "field": "vcheck_mishnah_berurah_855_tuesday_s086_c1_1",
+        "widgets": 1
+      },
+      {
+        "final_page": 98,
+        "source_page": 87,
+        "day_id": "wednesday",
+        "field": "vcheck_mishnah_berurah_855_wednesday_s087_c1_1",
+        "widgets": 1
+      },
+      {
+        "final_page": 121,
+        "source_page": 88,
+        "day_id": "thursday",
+        "field": "vcheck_mishnah_berurah_855_thursday_s088_c1_1",
+        "widgets": 1
+      },
+      {
+        "final_page": 144,
+        "source_page": 89,
+        "day_id": "friday",
+        "field": "vcheck_mishnah_berurah_855_friday_s089_c1_1",
+        "widgets": 1
+      },
+      {
+        "final_page": 165,
+        "source_page": 90,
+        "day_id": "saturday",
+        "field": "vcheck_mishnah_berurah_855_saturday_s090_c1_1",
+        "widgets": 1
+      },
+      {
+        "final_page": 166,
+        "source_page": 91,
+        "day_id": "saturday",
+        "field": "vcheck_mishnah_berurah_855_saturday_s091_c1_1",
+        "widgets": 1
+      }
+    ]
+  },
+  {
+    "edition": "topics",
+    "passed_per_page_rule": true,
+    "page_count": 8,
+    "independent_fields": 8,
+    "pages": [
+      {
+        "final_page": 88,
+        "source_page": 84,
+        "day_id": "sunday",
+        "field": "vcheck_mishnah_berurah_855_sunday_s084_c1_1",
+        "widgets": 1
+      },
+      {
+        "final_page": 89,
+        "source_page": 85,
+        "day_id": "monday",
+        "field": "vcheck_mishnah_berurah_855_monday_s085_c1_1",
+        "widgets": 1
+      },
+      {
+        "final_page": 90,
+        "source_page": 86,
+        "day_id": "tuesday",
+        "field": "vcheck_mishnah_berurah_855_tuesday_s086_c1_1",
+        "widgets": 1
+      },
+      {
+        "final_page": 91,
+        "source_page": 87,
+        "day_id": "wednesday",
+        "field": "vcheck_mishnah_berurah_855_wednesday_s087_c1_1",
+        "widgets": 1
+      },
+      {
+        "final_page": 92,
+        "source_page": 88,
+        "day_id": "thursday",
+        "field": "vcheck_mishnah_berurah_855_thursday_s088_c1_1",
+        "widgets": 1
+      },
+      {
+        "final_page": 93,
+        "source_page": 89,
+        "day_id": "friday",
+        "field": "vcheck_mishnah_berurah_855_friday_s089_c1_1",
+        "widgets": 1
+      },
+      {
+        "final_page": 94,
+        "source_page": 90,
+        "day_id": "saturday",
+        "field": "vcheck_mishnah_berurah_855_saturday_s090_c1_1",
+        "widgets": 1
+      },
+      {
+        "final_page": 95,
+        "source_page": 91,
+        "day_id": "saturday",
+        "field": "vcheck_mishnah_berurah_855_saturday_s091_c1_1",
+        "widgets": 1
+      }
+    ]
+  }
+]
