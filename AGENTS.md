@@ -1,5 +1,10 @@
 # Booklet preparation: active workflow is Skill 7
 
+The permanent new-chat entry page is `START-HERE.md` at the repository root.
+Read it when starting a booklet. When the user asks to continue in a new chat,
+link that page and use its single short opening sentence; do not compose a
+long handoff prompt or ask the user to repeat the standing instructions.
+
 For אוצרות יהודים PDF booklet preparation, use the production branch
 `gpt/skill7-implementation` in this repository. Read its
 `skill/lefi-yamim-7/START-HERE.md`, `skill/lefi-yamim-7/SKILL.md` and
