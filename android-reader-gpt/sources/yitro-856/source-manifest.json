@@ -1,0 +1,23 @@
+{
+  "issue": 856,
+  "parsha": "יתרו",
+  "status": "sources_archived_pending_preparation",
+  "source": "User uploads in Codex chat",
+  "authorization": "Owner requested preserving these sources in GitHub until preparation is completed.",
+  "files": [
+    {
+      "file": "856_יתרו_כריכה.pdf",
+      "role": "cover",
+      "size_bytes": 569935,
+      "page_count": 4,
+      "sha256": "b31ec7747ecd31462d36b7cd8ddb83d624519f05286e8407821dd8a659105170"
+    },
+    {
+      "file": "856_יתרו_פנים.pdf",
+      "role": "interior",
+      "size_bytes": 21963848,
+      "page_count": 176,
+      "sha256": "54620bd96586efba48e443701a45758f9f9bc14e7dbe6e9f9bcc61b690a3e85c"
+    }
+  ]
+}

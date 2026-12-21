@@ -1,0 +1,23 @@
+{
+  "issue": 858,
+  "parsha": "תרומה",
+  "status": "sources_archived_pending_preparation",
+  "source": "User uploads in Codex chat",
+  "authorization": "Owner requested preserving these sources in GitHub until preparation is completed.",
+  "files": [
+    {
+      "file": "858_תרומה_כריכה.pdf",
+      "role": "cover",
+      "size_bytes": 2172986,
+      "page_count": 4,
+      "sha256": "90771b6c56e1804afd16662fa23715fd3b4db8a9fcf1585b7531e279d441ab3f"
+    },
+    {
+      "file": "858_תרומה_פנים.pdf",
+      "role": "interior",
+      "size_bytes": 20402490,
+      "page_count": 160,
+      "sha256": "f0638020d7de4a678a79ab5cd4dd4d26acd058844e59651436375d7883e09bed"
+    }
+  ]
+}

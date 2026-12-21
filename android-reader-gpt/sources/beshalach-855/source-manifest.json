@@ -1,0 +1,23 @@
+{
+  "issue": 855,
+  "parsha": "בשלח",
+  "status": "sources_archived_pending_preparation",
+  "source": "User uploads in Codex chat",
+  "authorization": "Owner requested preserving these sources in GitHub until preparation is completed.",
+  "files": [
+    {
+      "file": "855_בשלח_כריכה.pdf",
+      "role": "cover",
+      "size_bytes": 2056525,
+      "page_count": 4,
+      "sha256": "d917798a14d694db2dc1eae6723142cb2a7dcc488356315ce0e5fb0680ebf2a8"
+    },
+    {
+      "file": "855_בשלח_פנים.pdf",
+      "role": "interior",
+      "size_bytes": 20781123,
+      "page_count": 176,
+      "sha256": "1f589208fc3550a70b71e60acbd904ed73db8d67f0f2fab67f10d5f4bb5452fc"
+    }
+  ]
+}
