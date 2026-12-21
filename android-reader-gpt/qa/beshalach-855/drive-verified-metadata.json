@@ -1,0 +1,62 @@
+[
+  {
+    "id": "1tfQbsotzYiYGTUFxZZsRuMK92YGde-dG",
+    "title": "855_בשלח_כריכה.pdf",
+    "mime_type": "application/pdf",
+    "size": "2056525",
+    "url": "https://drive.google.com/file/d/1tfQbsotzYiYGTUFxZZsRuMK92YGde-dG/view?usp=drivesdk",
+    "display_url": "https://drive.google.com/file/d/1tfQbsotzYiYGTUFxZZsRuMK92YGde-dG/view?usp=drivesdk",
+    "file_or_folder": "file",
+    "created_time": null,
+    "modified_time": null,
+    "parent_ids": [
+      "1oDY-dDXSiZHESoFwMANr3EyF8li8V22c"
+    ],
+    "drive_id": null,
+    "current_user_can_share": null,
+    "has_augmented_permissions": null,
+    "shared": false,
+    "permissions": [
+      {
+        "type": "user",
+        "role": "owner",
+        "emailAddress": "036186699a@gmail.com",
+        "domain": null,
+        "displayName": "אוצרות יהודיים מהדורה דיגיטלית",
+        "allowFileDiscovery": null
+      }
+    ],
+    "source_visibility_status": "permission_metadata_available",
+    "sha256_checksum": "d917798a14d694db2dc1eae6723142cb2a7dcc488356315ce0e5fb0680ebf2a8"
+  },
+  {
+    "id": "124M241rqX6v3w51bBAAAfi5XKGM_yL42",
+    "title": "855_בשלח_פנים.pdf",
+    "mime_type": "application/pdf",
+    "size": "20781123",
+    "url": "https://drive.google.com/file/d/124M241rqX6v3w51bBAAAfi5XKGM_yL42/view?usp=drivesdk",
+    "display_url": "https://drive.google.com/file/d/124M241rqX6v3w51bBAAAfi5XKGM_yL42/view?usp=drivesdk",
+    "file_or_folder": "file",
+    "created_time": null,
+    "modified_time": null,
+    "parent_ids": [
+      "1oDY-dDXSiZHESoFwMANr3EyF8li8V22c"
+    ],
+    "drive_id": null,
+    "current_user_can_share": null,
+    "has_augmented_permissions": null,
+    "shared": false,
+    "permissions": [
+      {
+        "type": "user",
+        "role": "owner",
+        "emailAddress": "036186699a@gmail.com",
+        "domain": null,
+        "displayName": "אוצרות יהודיים מהדורה דיגיטלית",
+        "allowFileDiscovery": null
+      }
+    ],
+    "source_visibility_status": "permission_metadata_available",
+    "sha256_checksum": "1f589208fc3550a70b71e60acbd904ed73db8d67f0f2fab67f10d5f4bb5452fc"
+  }
+]
