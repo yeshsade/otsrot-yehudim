@@ -1,0 +1,51 @@
+{
+  "account": "036186699a@gmail.com",
+  "verified_metadata": [
+    {
+      "id": "1w-Hh26IzYc2FMocGPrrzjFcyBPYcpSrM",
+      "title": "855 בשלח — לפי ימים.pdf",
+      "mime_type": "application/pdf",
+      "size": "16130711",
+      "url": "https://drive.google.com/file/d/1w-Hh26IzYc2FMocGPrrzjFcyBPYcpSrM/view?usp=drivesdk",
+      "display_url": "https://drive.google.com/file/d/1w-Hh26IzYc2FMocGPrrzjFcyBPYcpSrM/view?usp=drivesdk",
+      "file_or_folder": "file",
+      "created_time": null,
+      "modified_time": null,
+      "parent_ids": [
+        "1Ov0eLEXjT4Q6uSaXF9dUKZ_Lwm1bf7B1"
+      ],
+      "drive_id": null,
+      "current_user_can_share": null,
+      "has_augmented_permissions": null,
+      "shared": null,
+      "permissions": null,
+      "source_visibility_status": "access_not_verified",
+      "sha256_checksum": "77a5a6b5dbcb4db8eb9519288f878cc9b94cbfe1e6e2047796008f7d3502c983"
+    },
+    {
+      "id": "1QaVGw1UfrBQ8EGeSWM7lYxsFe6QgC_fz",
+      "title": "855 בשלח — לפי נושאים.pdf",
+      "mime_type": "application/pdf",
+      "size": "17619295",
+      "url": "https://drive.google.com/file/d/1QaVGw1UfrBQ8EGeSWM7lYxsFe6QgC_fz/view?usp=drivesdk",
+      "display_url": "https://drive.google.com/file/d/1QaVGw1UfrBQ8EGeSWM7lYxsFe6QgC_fz/view?usp=drivesdk",
+      "file_or_folder": "file",
+      "created_time": null,
+      "modified_time": null,
+      "parent_ids": [
+        "1OzLVd0UwqpkST2td_SGMh-6ghhgFh5a1"
+      ],
+      "drive_id": null,
+      "current_user_can_share": null,
+      "has_augmented_permissions": null,
+      "shared": null,
+      "permissions": null,
+      "source_visibility_status": "access_not_verified",
+      "sha256_checksum": "412b2d08068a87820294aec09c9a779aabff3b1af4defc39148b57bd0b4253e2"
+    }
+  ],
+  "sha256_verified": true,
+  "parent_folders_verified": true,
+  "independent_checker_passed": false,
+  "owner_authorized_exception": "owner-delivery-authorization.json"
+}

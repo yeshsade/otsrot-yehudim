@@ -1,6 +1,6 @@
 {
-  "status": "blocked_by_independent_checker_per_day_vs_per_page_conflict",
-  "delivery_ready": false,
+  "status": "delivered_with_owner_authorized_independent_checker_exception",
+  "delivery_ready": true,
   "approved_source_review": "review/reviewed-answers.json",
   "failed_runs": {
     "days-run01": "No safe Nach gap found by old offset search on source65; general search corrected and exact-source preflight passed.",
@@ -11,10 +11,18 @@
     "saturday_gemara": "Owner confirmed doubled A only, no B; source39/41 verified Temurah34a. Current grouped map has one logical field with both physical occurrences.",
     "saturday_mishnah_berurah": "Owner did not approve sharing. Preserve independent boxes per source page, as required by Skill7. Verified eight current-week pages, one independent box per page, in both candidates. No source classification or sharing question remains pending."
   },
-  "fixes_pending_rebuild": [
-    "Nach narrow-gap search with unchanged clearance checks",
-    "Independent per-page cover orientation before edition-label placement"
-  ],
+  "fixes_pending_rebuild": [],
   "temporary_drive_folder_id": "1oDY-dDXSiZHESoFwMANr3EyF8li8V22c",
-  "checker_review_required": true
+  "checker_review_required": true,
+  "completed_runs": {
+    "days": "days-run03",
+    "topics": "topics-run02"
+  },
+  "owner_delivery_approval": "owner-delivery-authorization.json",
+  "internal_checks_passed": true,
+  "independent_checker_passed": false,
+  "independent_exception_owner_approved": true,
+  "drive_delivery": "drive-delivery.json",
+  "drive_cleanup": "drive-cleanup.json",
+  "code_revision_before_final_documentation": "b410a37285ae6cc3863989286808ba02a405ac7e"
 }

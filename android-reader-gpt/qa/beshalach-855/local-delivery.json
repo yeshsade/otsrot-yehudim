@@ -1,0 +1,26 @@
+[
+  {
+    "edition": "days",
+    "name": "855 בשלח — לפי ימים.pdf",
+    "path": "/workspace/otsrot-yehudim/output/beshalach-855/855 בשלח — לפי ימים.pdf",
+    "sha256": "77a5a6b5dbcb4db8eb9519288f878cc9b94cbfe1e6e2047796008f7d3502c983",
+    "pages": 184,
+    "checkbox_widgets": 849,
+    "logical_fields": 842,
+    "links": 332,
+    "independent_checker_passed": false,
+    "owner_exception_applied": true
+  },
+  {
+    "edition": "topics",
+    "name": "855 בשלח — לפי נושאים.pdf",
+    "path": "/workspace/otsrot-yehudim/output/beshalach-855/855 בשלח — לפי נושאים.pdf",
+    "sha256": "412b2d08068a87820294aec09c9a779aabff3b1af4defc39148b57bd0b4253e2",
+    "pages": 171,
+    "checkbox_widgets": 849,
+    "logical_fields": 842,
+    "links": 194,
+    "independent_checker_passed": false,
+    "owner_exception_applied": true
+  }
+]

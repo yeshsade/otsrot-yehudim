@@ -1,12 +1,13 @@
 {
   "folder_id": "1oDY-dDXSiZHESoFwMANr3EyF8li8V22c",
   "folder_url": "https://drive.google.com/drive/folders/1oDY-dDXSiZHESoFwMANr3EyF8li8V22c",
-  "source_upload_status": "uploaded_and_verified",
+  "source_upload_status": "temporary_source_copies_trashed_after_verified_final_delivery",
   "owner_approval": "Owner explicitly approved both source PDF uploads in this chat.",
   "sha256_verified": true,
   "pending_question": null,
   "retracted_question": {
     "topic": "mishnah_berurah_shared_daily_field",
     "reason": "Owner did not know; no sharing approved. Do not require an owner decision to resolve contradictory technical rules."
-  }
+  },
+  "temporary_folder_empty_but_connector_cannot_trash_folders": true
 }
