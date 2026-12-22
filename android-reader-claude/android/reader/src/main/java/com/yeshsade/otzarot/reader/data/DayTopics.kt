@@ -67,3 +67,31 @@ class SkipWatch(private val pages: Int = 3, private val withinMs: Long = 1500) {
     /** A jump the reader did not page through (opening, or going to a topic): starts counting again from [page]. */
     fun reset(page: Int?) { moves.clear(); last = page }
 }
+
+/**
+ * A scroll that is more than the usual movement of reading (owner, 2026-12-22): over half a screen in half a second,
+ * so a throw of the page counts while it still runs, and moving a few lines with the finger does not.
+ * Pure logic; unit-tested.
+ */
+class ScrollWatch(private val screens: Float = .5f, private val withinMs: Long = 500) {
+    private val moves = ArrayDeque<Pair<Long, Float>>()
+    private var last: Float? = null
+    private var zoom = 0f
+
+    /** The pages are at [at] (in screens from the start of the document); true while scrolling faster than reading. */
+    fun moved(at: Float, zoom: Float, now: Long): Boolean {
+        val step = last?.let { at - it }
+        last = at
+        // enlarging moves everything by itself, and a step this big is a jump (a "next page" button) and not a scroll
+        if (step == null || zoom != this.zoom || kotlin.math.abs(step) > JUMP) { this.zoom = zoom; moves.clear(); return false }
+        // a change of direction starts over: small movements up and down do not add up
+        if (moves.isNotEmpty() && step * moves.last().second < 0) moves.clear()
+        if (step != 0f) moves.addLast(now to step)
+        while (moves.isNotEmpty() && now - moves.first().first > withinMs) moves.removeFirst()
+        return kotlin.math.abs(moves.sumOf { it.second.toDouble() }) > screens
+    }
+
+    fun reset() { moves.clear(); last = null }
+
+    private companion object { const val JUMP = .5f }
+}

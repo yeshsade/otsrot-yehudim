@@ -2062,6 +2062,24 @@ class LeanProbe : Instrumentation() {
             record("Paging fast brings it up")
             waitFor("gone a few seconds after stopping", 15_000) { !shown() }
             record("It goes a few seconds after the reader stops")
+            // with the finger: a few lines slowly is reading; a throw is not
+            var top = 0f; onMain { top = v.currentYOffset }
+            fun drag(share: Float, steps: Int, pause: Long) {
+                val x = v.width * .5f; val from = v.height * .75f
+                touch(reader, MotionEvent.ACTION_DOWN, x, from)
+                for (i in 1..steps) { SystemClock.sleep(pause); touch(reader, MotionEvent.ACTION_MOVE, x, from - v.height * share * i / steps) }
+                touch(reader, MotionEvent.ACTION_UP, x, from - v.height * share)
+            }
+            drag(.3f, 30, 60); SystemClock.sleep(300)
+            var moved = 0f; onMain { moved = top - v.currentYOffset }
+            check(moved > v.height * .1f) { "the drag did not move the page ($moved)" }
+            check(!shown()) { "shown while reading slowly" }
+            record("Moving a few lines slowly does not bring it")
+            settle(1500)
+            drag(.6f, 6, 12)
+            waitFor("shown by a throw", 3_000) { shown() }
+            record("A throw of the page brings it up")
+            waitFor("gone after the throw", 20_000) { !shown() }
             // the first page of a day, reached by reading on
             val start = field<Set<Int>>(reader, "dayStarts").sorted()[3]
             onMainChecked { v.jumpTo(start - 1, false) }; waitFor("gone again", 20_000) { !shown() }; settle(2000)

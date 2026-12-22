@@ -68,7 +68,9 @@ class ReaderActivity : AppCompatActivity() {
     private lateinit var chrome: Chrome
     /** The target button: today's topics of the booklet (owner, 2026-12-22). */
     private lateinit var todayButton: TodayButton
-    private val skip = com.yeshsade.otzarot.reader.data.SkipWatch()
+    private var skip = com.yeshsade.otzarot.reader.data.SkipWatch()
+    private val scroll = com.yeshsade.otzarot.reader.data.ScrollWatch()
+    private var scrollShown = 0L
     private var dayStarts: Set<Int> = emptySet()
     /** The page the button was looked at for, so a report of the same page twice is one move. */
     private var todayPage = -1
@@ -534,7 +536,9 @@ class ReaderActivity : AppCompatActivity() {
         offered = false
         offer?.let { frame.removeView(it) }; offer = null
         bookmarks.clear()
-        todayButton.hide(); dayStarts = emptySet(); todayPage = -1; skip.reset(null)
+        todayButton.hide(); dayStarts = emptySet(); todayPage = -1; scroll.reset()
+        // where every swipe is a page, one page is reading and two at once are not
+        skip = com.yeshsade.otzarot.reader.data.SkipWatch(pages = if (app.settings.singlePage) 2 else 3)
         // undo and redo belong to the document they were made in
         undo.clear()
         updateUndoButtons()
@@ -667,6 +671,7 @@ class ReaderActivity : AppCompatActivity() {
             .onTap { event -> tap(event) }
             .onPageScroll { _, offset ->
                 scrubber.follow(offset); scrubber.pagesMoved()
+                pagesScrolled()
                 // a new day in the middle of the screen: its name shows, and the bars say it
                 val now = dayName.moved()
                 if (now != barDay) showPage(pdfView.currentPage)
@@ -904,6 +909,18 @@ class ReaderActivity : AppCompatActivity() {
         else if (tries < 40) main.postDelayed({ showTodayWhenReady(target, tries + 1) }, 250)
     }
 
+    /** Every scroll stronger than reading brings the button, while it still runs (owner, 2026-12-22). */
+    private fun pagesScrolled() {
+        if (app.settings.singlePage || parsedMap == null) return
+        val across = app.settings.scrollHorizontal
+        val screen = if (across) pdfView.width else pdfView.height
+        if (screen == 0) return
+        val now = android.os.SystemClock.uptimeMillis()
+        val at = (if (across) pdfView.currentXOffset else pdfView.currentYOffset) / screen
+        // asked for at most twice a second, so a long scroll stays light
+        if (scroll.moved(at, pdfView.zoom, now) && now - scrollShown > 500) { scrollShown = now; todayButton.show(TodayButton.SKIP_MS) }
+    }
+
     /** Another page came: paging fast (or a jump), or the first page of a day, brings the button up. */
     private fun pageMoved(page: Int) {
         if (page == todayPage) return
@@ -921,7 +938,7 @@ class ReaderActivity : AppCompatActivity() {
         offerBack(pdfView.positionOffset, pdfView.currentPage, dayName.currentDay(pdfView.currentPage))
         // this move is not the reader skipping: the button has done its work
         todayPage = entry.page
-        skip.reset(entry.page)
+        skip.reset(entry.page); scroll.reset()
         pdfView.jumpTo(entry.page, false)
         if (FramePolicy.canHide(app.settings.frameMode)) chrome.hide() else chrome.used()
     }

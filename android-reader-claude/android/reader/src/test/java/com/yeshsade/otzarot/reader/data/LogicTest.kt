@@ -430,6 +430,22 @@ class LogicTest {
         w.reset(60); assertFalse(w.moved(61, 7700)); assertTrue(w.moved(90, 20000))              // a jump
     }
 
+    @Test fun scrollStrongerThanReading() {
+        fun run(perSecond: Float, ms: Int): Boolean {
+            val w = ScrollWatch(); var out = false
+            for (t in 0..ms step 16) out = w.moved(-t * perSecond / 1000, 1f, t.toLong()) || out
+            return out
+        }
+        assertFalse(run(.5f, 5000))  // a slow drag, however long
+        assertFalse(run(2f, 200))    // a few lines, quickly
+        assertTrue(run(2.5f, 400))   // a throw
+        val zooming = ScrollWatch()
+        assertFalse((0..20).any { zooming.moved(-it * .2f, 1f + it * .1f, it * 16L) })
+        val jump = ScrollWatch(); jump.moved(0f, 1f, 0); assertFalse(jump.moved(-40f, 1f, 16))
+        val wiggle = ScrollWatch()
+        assertFalse((0..40).any { wiggle.moved(if (it % 2 == 0) 0f else .2f, 1f, it * 16L) })
+    }
+
     @Test fun foldersWhatsAppFirstThenByNewestFile() {
         fun d(id: String, path: String, at: Long) = Doc(id = id, uri = "file://$path", name = id, receivedAt = at, identity = "", originIdentity = "", kind = Doc.Kind.SOURCE)
         val root = "/storage/emulated/0"; val wa = "$root/Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Documents"
