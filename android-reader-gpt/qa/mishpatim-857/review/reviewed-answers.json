@@ -20,6 +20,11 @@
         "day_id": "sunday",
         "source_pages": [2, 3, 4, 5, 6, 7],
         "duplicate_amud": "a"
+      },
+      {
+        "day_id": "monday",
+        "source_pages": [8, 9, 10, 11, 12, 13],
+        "duplicate_amud": "a"
       }
     ]
   },
@@ -34,6 +39,7 @@
     "previous_week.likutey_moharan": "Owner confirmed interior source PDF page 113 on 2026-12-22; printed page 115 and labeled as previous Likutey Moharan.",
     "previous_week.likutey_halakhot": "Owner confirmed interior source PDF page 167 on 2026-12-22; printed page 169. Visually checked as Likutey Halakhot.",
     "previous_week.gemara": "Owner confirmed interior source PDF page 165 on 2026-12-22; printed page 167 and labeled as previous-week Gemara.",
-    "gemara_review.sunday": "Owner answered A for Sunday interior source pages 2–7 (printed 4–9) on 2026-12-22; source amud identities independently agree."
+    "gemara_review.sunday": "Owner answered A for Sunday interior source pages 2–7 (printed 4–9) on 2026-12-22; source amud identities independently agree.",
+    "gemara_review.monday": "Owner answered A for Monday interior source pages 8–13 (printed 10–15) on 2026-12-22; source amud identities independently agree."
   }
 }
