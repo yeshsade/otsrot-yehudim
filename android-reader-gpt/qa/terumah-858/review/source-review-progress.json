@@ -8,11 +8,6 @@
     "date_label": "ל׳ שבט – ו׳ אדר א׳ תשפ״ז"
   },
   "candidate_completions_not_yet_owner_confirmed": {
-    "mishnah_berurah": {
-      "input": "interior",
-      "page": 76,
-      "printed_page": 78
-    },
     "likutey_moharan": {
       "input": "interior",
       "page": 108,
@@ -77,5 +72,14 @@
     "next_week_sunday_tab_on_source_page": 107,
     "notes": "Visual review of upright source pages. Psalm 150 completes on source 98; source 99 consists of the following prayers; Monday restarts with Psalm 1 on source 100. Future Sunday begins on source 107 and must not receive this week’s boxes."
   },
-  "status": "owner_confirmation_in_progress"
+  "status": "owner_confirmation_in_progress",
+  "owner_confirmed_completions": {
+    "mishnah_berurah": {
+      "input": "interior",
+      "page": 76,
+      "printed_page": 78,
+      "owner_reply": "כן",
+      "question": "האם עמוד מקור 76 (עמוד מודפס 78) הוא עמוד ההשלמה של משנה ברורה מהשבוע הקודם?"
+    }
+  }
 }
