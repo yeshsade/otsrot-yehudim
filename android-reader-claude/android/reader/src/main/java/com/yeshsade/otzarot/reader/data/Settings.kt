@@ -94,11 +94,23 @@ class Settings(context: Context) {
     var sortReversed: Boolean
         get() = prefs.getBoolean(SORT_REVERSED, false)
         set(v) = prefs.edit().putBoolean(SORT_REVERSED, v).apply()
-    /** "Size" in the sort window — hidden unless switched on in the settings (owner, 2026-10-16). */
-    var sortBySize: Boolean
-        get() = prefs.getBoolean(SORT_SIZE, false)
-        set(v) = prefs.edit().putBoolean(SORT_SIZE, v).apply()
-    val sortOrder get() = SortOrder.restore(sort, sortReversed, sortBySize)
+    val sortOrder get() = SortOrder.restore(sort, sortReversed)
+    /** The list as files or as folders (owner, 2026-12-22); the choice is kept. */
+    var libraryFolders: Boolean
+        get() = prefs.getBoolean(LIBRARY_FOLDERS, false)
+        set(v) = prefs.edit().putBoolean(LIBRARY_FOLDERS, v).apply()
+    /** Which folders are scanned, as one value: when it changes, the list is scanned again. */
+    val scanScope get() = "$scanOnlyChosen|${prefs.getString(FOLDER_CHOICES, "{}")}"
+
+    /** The last day each booklet was opened on; true the first time on [today]. Only the last booklets are kept. */
+    fun firstOpeningToday(docId: String, today: String): Boolean {
+        val seen = runCatching { org.json.JSONObject(prefs.getString(OPENED_ON, "{}")!!) }.getOrDefault(org.json.JSONObject())
+        if (seen.optString(docId) == today) return false
+        val kept = org.json.JSONObject()
+        seen.keys().asSequence().filter { seen.optString(it) == today }.forEach { kept.put(it, today) }
+        prefs.edit().putString(OPENED_ON, kept.put(docId, today).toString()).apply()
+        return true
+    }
     /** The bookmark hint card: never again, once the reader ticked "don't show again". */
     var bookmarkHintNever: Boolean
         get() = prefs.getBoolean(BM_HINT_NEVER, false)
@@ -207,7 +219,8 @@ class Settings(context: Context) {
         const val WARM_PAPER = "warm_paper"
         const val BM_HORIZONTAL = "bookmark_horizontal"
         const val SORT_REVERSED = "sort_reversed"
-        const val SORT_SIZE = "sort_by_size"
+        const val LIBRARY_FOLDERS = "library_folders"
+        const val OPENED_ON = "opened_on"
         const val BM_HINT_NEVER = "bookmark_hint_never"
     }
 }

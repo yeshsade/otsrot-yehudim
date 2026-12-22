@@ -118,7 +118,11 @@ class SettingsActivity : AppCompatActivity() {
         scrollPosition = savedInstanceState?.getInt("settingsScroll", 0) ?: 0
         savedInstanceState?.getStringArrayList("settingsOpen")?.let { open.addAll(it) }
         render()
+        if (foldersOnly) definitions().flatMap { it.second }.firstOrNull { it.key == "folders" }?.let { showChoices(it) }
     }
+
+    /** Opened from the list's menu ("תיקיות לסריקת קבצים"): straight to that window, and back to the list after it. */
+    private val foldersOnly get() = intent.getBooleanExtra(EXTRA_FOLDERS, false)
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putInt("settingsScroll", scroll.scrollY)
@@ -178,7 +182,6 @@ class SettingsActivity : AppCompatActivity() {
         ),
         R.id.otzr_group_app to listOf(
             Setting("language", R.id.otzr_language_label, R.id.otzr_language_desc, listOf(Choice("he", R.id.otzr_language_he), Choice("en", R.id.otzr_language_en))),
-            Setting("sortsize", R.id.otzr_sortsize_label, R.id.otzr_sortsize_desc, listOf(Choice("off", R.id.otzr_sortsize_off), Choice("on", R.id.otzr_sortsize_on))),
             // the last row of "ממשק" (sketch, 2026-11-22)
             Setting("folders", R.id.otzr_folders_label, R.id.otzr_folders_desc, emptyList(), kind = Kind.FOLDERS),
         ),
@@ -195,7 +198,6 @@ class SettingsActivity : AppCompatActivity() {
         "theme" -> if (settings.night) "night" else "day"
         "language" -> settings.language ?: if (resources.configuration.localesLanguage() in setOf("he", "iw")) "he" else "en"
         "frame" -> settings.frameMode
-        "sortsize" -> if (settings.sortBySize) "on" else "off"
         "dayplace" -> settings.dayNamePlace
         "daywhen" -> settings.dayNameWhen
         "warm" -> if (settings.warmPaper) "on" else "off"
@@ -222,8 +224,7 @@ class SettingsActivity : AppCompatActivity() {
                 AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(value))
             }
             "frame" -> settings.frameMode = value
-            "sortsize" -> settings.sortBySize = value == "on"
-            "dayplace" -> settings.dayNamePlace = value
+                "dayplace" -> settings.dayNamePlace = value
             "daywhen" -> settings.dayNameWhen = value
             "warm" -> settings.warmPaper = value == "on"
         }
@@ -402,7 +403,8 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun showChoices(setting: Setting) {
-        sheet?.dismiss()
+        // let go of it first: a window that another one takes the place of was not closed by the reader
+        sheet.also { sheet = null }?.dismiss()
         val dialog = BottomSheetDialog(this)
         val box = column().apply { setPadding(dp(12), dp(20), dp(12), dp(18)); background = rounded(colors.card, 24f, topOnly = true) }
         val title = row().apply { gravity = Gravity.CENTER_VERTICAL }
@@ -443,10 +445,13 @@ class SettingsActivity : AppCompatActivity() {
         dialog.setContentView(box)
         dialog.setOnShowListener { dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.setBackgroundColor(Color.TRANSPARENT) }
         dialog.setOnDismissListener {
-            if (sheet === dialog) sheet = null
+            val closed = sheet === dialog
+            if (closed) sheet = null
             // bars and check boxes save as they change; show the new value in the list
             if (setting.kind != Kind.RADIO) { scrollPosition = scroll.scrollY; render() }
             // a folder switched on or off takes effect in the list at once (on its next scan)
+            // opened from the list's menu for the folders alone: closing the window goes back to the list
+            if (closed && foldersOnly && !isChangingConfigurations) finish()
         }
         sheet = dialog
         dialog.show()
@@ -457,7 +462,6 @@ class SettingsActivity : AppCompatActivity() {
         if (com.yeshsade.otzarot.reader.data.WhatsAppFolder.accept(this, settings, tree)) {
             // a folder added by hand is meant to be scanned, whichever way is chosen
             settings.setFolder(com.yeshsade.otzarot.reader.data.FolderScan.key(tree), true)
-            sheet?.dismiss()
             definitions().flatMap { it.second }.firstOrNull { it.key == "folders" }?.let { showChoices(it) }
         }
     }
@@ -676,6 +680,8 @@ class SettingsActivity : AppCompatActivity() {
     private fun c(value: String) = Color.parseColor(value)
     private fun language() = settings.language ?: if (resources.configuration.localesLanguage() in setOf("he", "iw")) "he" else "en"
     private fun copy(id: Int) = wording.getValue(resources.getResourceEntryName(id).removePrefix("otzr_")).getString(language())
+    companion object { const val EXTRA_FOLDERS = "folders" }
+
     @Suppress("DEPRECATION")
     private fun Configuration.localesLanguage() = if (Build.VERSION.SDK_INT >= 24) locales[0].language else locale.language
 }

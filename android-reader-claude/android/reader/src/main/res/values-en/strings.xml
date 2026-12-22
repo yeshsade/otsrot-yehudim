@@ -145,4 +145,18 @@
     <string name="reader_soon">Coming soon</string>
     <string name="scan_checking">Finding files on the device...</string>
     <string name="scan_done">Done</string>
+    <string name="library_recent">Recently read</string>
+    <string name="scan_new_one">A new file joined the list</string>
+    <string name="scan_new_many">%1$d new files joined the list</string>
+    <string name="menu_folders">Folders to scan for files</string>
+    <string name="library_scan">Scan</string>
+    <string name="view_files">Files</string>
+    <string name="view_folders">Folders</string>
+    <string name="folder_whatsapp">WhatsApp downloads</string>
+    <string name="folder_download">Downloads</string>
+    <string name="folder_documents">Documents</string>
+    <string name="folder_other">From other apps</string>
+    <string name="folder_files_one">One file</string>
+    <string name="folder_files">%1$d files</string>
+    <string name="today_topics">Today\'s topics</string>
 </resources>

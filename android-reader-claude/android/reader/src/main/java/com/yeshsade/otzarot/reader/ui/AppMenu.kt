@@ -20,6 +20,11 @@ object AppMenu {
         }
     }
 
+    /** Straight to the window of the scanned folders, to switch one off quickly (owner, 2026-12-22). */
+    fun folders(activity: Activity) = Drawer.Item(R.drawable.ic_folder, activity.getString(R.string.menu_folders), "menu_folders") {
+        activity.startActivity(Intent(activity, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_FOLDERS, true))
+    }
+
     fun settings(activity: Activity) = Drawer.Item(R.drawable.ic_settings, activity.getString(R.string.library_settings), "menu_settings") {
         activity.startActivity(Intent(activity, SettingsActivity::class.java))
     }

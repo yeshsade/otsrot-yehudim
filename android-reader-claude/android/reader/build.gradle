@@ -11,8 +11,8 @@ android {
         applicationId "com.yeshsade.otzarot.reader"
         minSdkVersion 23
         targetSdkVersion 36
-        versionCode 83
-        versionName "0.2.23-dev"
+        versionCode 84
+        versionName "0.2.24-dev"
         testInstrumentationRunner "com.yeshsade.otzarot.reader.LeanProbe"
     }
 
@@ -57,6 +57,14 @@ android {
     }
 
     buildTypes {
+        // for the owner's phone: installs beside the app from Google Play, under its own name, with a test key
+        trial {
+            initWith debug
+            debuggable false
+            applicationIdSuffix ".trial"
+            matchingFallbacks = ['release', 'debug']
+            ndk { abiFilters 'arm64-v8a', 'x86_64' }
+        }
         release {
             // not shrunk yet: the engine reaches the PDF library through native calls that shrinking can break,
             // and the release must behave exactly like the versions tested

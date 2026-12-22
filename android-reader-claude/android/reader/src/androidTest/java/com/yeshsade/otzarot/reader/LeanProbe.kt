@@ -68,6 +68,8 @@ class LeanProbe : Instrumentation() {
         if (mode == "infoline") { infoLineCamera(); return }
         if (mode == "store") { storeVersion(); return }
         if (mode == "foldersdemo") { foldersDemo(); return }
+        if (mode == "home") { home(); return }
+        if (mode == "today") { today(); return }
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
@@ -633,7 +635,7 @@ class LeanProbe : Instrumentation() {
             onMainChecked {
                 val d = list.lastDialog!!
                 val root = d.window!!.decorView
-                check(root.findViewWithTag<View>("sort_size") == null) { "size offered while switched off" }
+                check(root.findViewWithTag<View>("sort_size") != null) { "size is not offered" }
                 snapshotView(root, "choose-sort.png")
                 root.findViewWithTag<View>("dir_true").performClick()
             }
@@ -641,12 +643,7 @@ class LeanProbe : Instrumentation() {
             check(app.settings.sortReversed && app.settings.sortOrder.by == com.yeshsade.otzarot.reader.data.SortOrder.By.RECEIVED)
             onMainChecked { list.lastDialog!!.window!!.decorView.findViewWithTag<View>("sort_close").performClick() }
             app.settings.sortReversed = false
-            app.settings.sortBySize = true
-            onMainChecked { LibraryActivity::class.java.getDeclaredMethod("chooseSort").apply { isAccessible = true }.invoke(list) }
-            waitForIdleSync(); SystemClock.sleep(400)
-            onMainChecked { val d = list.lastDialog!!; check(d.window!!.decorView.findViewWithTag<View>("sort_size") != null) { "size not offered when switched on" }; d.dismiss() }
-            app.settings.sortBySize = false
-            record("Sort window: the other way reorders the list; size appears only when switched on in the settings")
+            record("Sort window: the other way reorders the list; size is always offered")
             onMainChecked {
                 val failed = list.resources.getIdentifier("library_delete_failed", "string", list.packageName)
                 com.yeshsade.otzarot.reader.ui.Messages.notice(list, list.getString(failed), long = true)
@@ -1819,6 +1816,9 @@ class LeanProbe : Instrumentation() {
             // 6. the scanning line at the bottom of the list
             val list = startActivitySync(Intent(targetContext, LibraryActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(LibraryActivity.EXTRA_STAY, true)) as LibraryActivity
+            settle(8000)
+            // the search shows when the reader asks for it (owner, 2026-12-22)
+            onMainChecked { list.window.decorView.findViewWithTag<View>("scan").performClick() }
             var seen = ""
             val end = SystemClock.uptimeMillis() + 30_000
             while (SystemClock.uptimeMillis() < end && !seen.contains("סיימנו")) {
@@ -1868,6 +1868,222 @@ class LeanProbe : Instrumentation() {
             finish(Activity.RESULT_OK, result)
         } catch (error: Throwable) {
             result.putString("stream", "FAILED: ${error.stackTraceToString()}")
+            finish(Activity.RESULT_CANCELED, result)
+        }
+    }
+
+    /**
+     * Owner, 2026-12-22: the three files read last, the two round buttons, quiet scanning, and the folders view.
+     * The host puts PDFs in WhatsApp's folder, Download and Documents (their paths in "paths", comma-separated).
+     */
+    private fun home() {
+        val result = Bundle()
+        try {
+            waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            val s = app.settings
+            s.whatsAppPromptDismissed = true; s.allFilesPromptDismissed = true; s.language = "he"
+            s.sort = "received"; s.sortReversed = false; s.libraryFolders = false; s.folderChoices = emptyMap(); s.scanOnlyChosen = false
+            s.night = arguments("night") == "1"
+            onMainChecked {
+                androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("he"))
+                ReaderApp.applyTheme(s)
+            }
+            check(com.yeshsade.otzarot.reader.data.AllFiles.granted(targetContext)) { "all-files access not granted" }
+            fun settle(ms: Long = 2500) { SystemClock.sleep(ms); waitForIdleSync() }
+            fun index(paths: List<String>) {
+                val left = java.util.concurrent.CountDownLatch(paths.size)
+                android.media.MediaScannerConnection.scanFile(targetContext, paths.toTypedArray(), null) { _, _ -> left.countDown() }
+                left.await(60, java.util.concurrent.TimeUnit.SECONDS)
+            }
+            index(arguments("paths")!!.split(','))
+            app.library.all().forEach { app.library.remove(it.id) }
+            app.scanDue = true
+            val lib = startActivitySync(Intent(targetContext, LibraryActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).putExtra(LibraryActivity.EXTRA_STAY, true)) as LibraryActivity
+            fun <T : View> tag(t: String): T? = lib.window.decorView.findViewWithTag(t)
+            fun pill(): String? { var out: String? = null; onMain { out = tag<android.widget.TextView>("scan_pill")?.takeIf { it.isShown }?.text?.toString() }; return out }
+            fun rows() = tag<androidx.recyclerview.widget.RecyclerView>("doc_list")!!
+            waitFor("first scan", 60_000) { app.library.all().size >= 5 && pill() == null }
+            settle()
+            onMainChecked { check((tag<View>("recents")?.visibility ?: View.GONE) == View.GONE) { "recents shown though nothing was read" } }
+            record("The first scan fills the list (${app.library.all().size} files); nothing read yet, so no \"נקרא לאחרונה\"")
+
+            val docs = app.library.all()
+            docs.take(4).forEachIndexed { i, d -> app.library.update(d.id) { it.copy(lastOpened = 1000L + i, page = 10 * i, pages = 100) } }
+            refreshList(lib); settle(4000)
+            onMainChecked {
+                val r = tag<android.view.ViewGroup>("recents")!!
+                check(r.visibility == View.VISIBLE)
+                val row = r.getChildAt(1) as android.view.ViewGroup
+                check((0 until 3).map { row.getChildAt(it).tag } == listOf(3, 2, 1).map { "recent_" + docs[it].id }) { "wrong files or order" }
+                snapshot(lib, "home-files.png")
+            }
+            record("The three files read last are above the list, the last one first")
+
+            // back from a booklet: no scan. Leaving the app and coming back: a quiet scan
+            check(!app.scanDue)
+            onMainChecked { callActivityOnPause(lib); callActivityOnResume(lib) }
+            settle(600)
+            check(pill() == null) { "a scan showed on coming back: ${pill()}" }
+            record("Coming back to the list does not scan")
+            app.scanDue = true
+            onMainChecked { callActivityOnPause(lib); callActivityOnResume(lib) }
+            var said = ""
+            val quietEnd = SystemClock.uptimeMillis() + 6000
+            while (SystemClock.uptimeMillis() < quietEnd) { pill()?.let { said += it }; SystemClock.sleep(40) }
+            check(said.isEmpty() && !app.scanDue) { "opening the app said: $said" }
+            record("Opening the app scans without a word when nothing is new")
+            val fresh = File(android.os.Environment.getExternalStorageDirectory(), "Download/probe-new-${System.currentTimeMillis()}.pdf")
+            File(arguments("paths")!!.split(',').first()).copyTo(fresh)
+            java.io.RandomAccessFile(fresh, "rw").use { it.seek(it.length()); it.write("\n%new\n".toByteArray()) }
+            index(listOf(fresh.absolutePath))
+            app.scanDue = true
+            onMainChecked { callActivityOnPause(lib); callActivityOnResume(lib) }
+            waitFor("new file told", 30_000) { pill() == "קובץ חדש נכנס לרשימה" }
+            settle(500)
+            onMainChecked {
+                check((rows().layoutManager as androidx.recyclerview.widget.LinearLayoutManager).findFirstCompletelyVisibleItemPosition() == 0) { "the new file is above the screen" }
+                snapshot(lib, "home-new.png")
+            }
+            record("A new file: the bubble \"קובץ חדש נכנס לרשימה\"")
+            settle(5000)
+            onMainChecked { tag<View>("scan")!!.performClick() }
+            waitFor("scan shown", 5_000) { pill() == "מאתר קבצים במכשיר..." }
+            waitFor("scan done", 30_000) { pill() == "סיימנו" }
+            record("The scan button shows the search and its end")
+            fresh.delete()
+
+            // the round buttons go on the way down and come back on the way up
+            val now = System.currentTimeMillis()
+            for (i in 1..20) app.library.upsert(com.yeshsade.otzarot.reader.data.Doc(id = "home-$i", uri = "content://probe/home-$i",
+                name = "home-%02d".format(i), receivedAt = now - i * 60_000L - 90_000_000L, identity = "home-$i", originIdentity = "home-$i",
+                kind = com.yeshsade.otzarot.reader.data.Doc.Kind.SOURCE, size = 4))
+            refreshList(lib); settle()
+            onMainChecked { rows().scrollBy(0, 900) }; settle(800)
+            onMainChecked { check(tag<View>("round_buttons")!!.visibility == View.INVISIBLE) { "round buttons stay on the way down" } }
+            onMainChecked { rows().scrollBy(0, -200) }; settle(800)
+            onMainChecked { check(tag<View>("round_buttons")!!.visibility == View.VISIBLE) { "round buttons did not come back" } }
+            record("The round buttons go while paging down and come back on the way up")
+            for (i in 1..20) app.library.remove("home-$i")
+            refreshList(lib)
+
+            // folders
+            onMainChecked { tag<View>("view_folders")!!.performClick() }; settle()
+            check(s.libraryFolders)
+            fun folders(): List<String> { val out = mutableListOf<String>(); onMain { val r = rows(); for (i in 0 until r.childCount) (r.getChildAt(i).tag as? String)?.takeIf { it.startsWith("folder") }?.let { out += it.substringAfterLast('/') } }; return out }
+            check(folders().take(2) == listOf("folder_row_whatsapp", "folders_line")) { "rows: ${folders()}" }
+            check(folders().containsAll(listOf("Download", "Documents"))) { "rows: ${folders()}" }
+            onMainChecked { snapshot(lib, "home-folders.png") }
+            record("Folders: WhatsApp first with a line under it, then ${folders().drop(2)}")
+            onMainChecked { tag<View>("folder_row_whatsapp")!!.performClick() }; settle(3500)
+            var cards = 0
+            onMainChecked { val r = rows(); for (i in 0 until r.childCount) if ((r.getChildAt(i) as? android.view.ViewGroup)?.getChildAt(0)?.tag?.toString()?.startsWith("doc_") == true) cards++; snapshot(lib, "home-folder-open.png") }
+            check(cards >= 2) { "opened folder shows $cards files" }
+            record("A folder opens in its place with its files")
+            val root = android.os.Environment.getExternalStorageDirectory().absolutePath
+            onMainChecked { rows().scrollToPosition(rows().adapter!!.itemCount - 1) }; settle(800)
+            onMainChecked { tag<View>("folder_row_$root/Download")!!.performClick() }; settle(2000)
+            check(field<String?>(lib, "openFolder") == "$root/Download")
+            onMainChecked { snapshot(lib, "home-folder-second.png") }
+            onMainChecked { tag<View>("folder_row_$root/Download")!!.performClick() }; settle(1500)
+            check(field<String?>(lib, "openFolder") == null)
+            record("Opening another folder closes the first; a second tap closes it")
+            onMainChecked { tag<View>("view_files")!!.performClick() }; settle(800)
+
+            // the menu goes straight to the window of the scanned folders, and closing it comes back
+            onMainChecked { LibraryActivity::class.java.getDeclaredMethod("openMenu").apply { isAccessible = true }.invoke(lib) }; settle(800)
+            onMainChecked { snapshotView(lib.lastMenu!!.root, "home-menu.png") }
+            val monitor = addMonitor(SettingsActivity::class.java.name, null, false)
+            onMainChecked { lib.lastMenu!!.root.findViewWithTag<View>("menu_folders").performClick() }
+            val settings = waitForMonitorWithTimeout(monitor, 30_000) as? SettingsActivity ?: error("settings did not open")
+            removeMonitor(monitor); settle(6000)
+            onMainChecked {
+                val sheet = field<android.app.Dialog?>(settings, "sheet") ?: error("the folders window is not open")
+                check(sheet.window!!.decorView.findViewWithTag<View>("choice_all") != null)
+                sheet.dismiss()
+            }
+            waitFor("back to the list", 20_000) { settings.isFinishing || settings.isDestroyed }
+            record("The menu's row opens the folders window, and closing it goes back to the list")
+            onMainChecked { lib.finish() }
+            result.putString("stream", "Passed $passed checks.\n")
+            finish(Activity.RESULT_OK, result)
+        } catch (error: Throwable) {
+            result.putString("stream", "FAILED after $passed checks: ${error.stackTraceToString()}")
+            finish(Activity.RESULT_CANCELED, result)
+        }
+    }
+
+    /** Owner, 2026-12-22: the target button and today's topics. "file": a booklet of this week; "expect": page of ליקוטי הלכות today. */
+    private fun today() {
+        val result = Bundle()
+        try {
+            waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            val s = app.settings
+            s.whatsAppPromptDismissed = true; s.allFilesPromptDismissed = true; s.language = "he"; s.resume = "last"
+            s.night = arguments("night") == "1"
+            s.prefs.edit().remove(com.yeshsade.otzarot.reader.data.Settings.OPENED_ON).commit()
+            onMainChecked {
+                androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("he"))
+                ReaderApp.applyTheme(s)
+            }
+            fun settle(ms: Long = 2500) { SystemClock.sleep(ms); waitForIdleSync() }
+            val reader = openDoc(); waitLoaded(reader)
+            val v = pdfView(reader)
+            fun <T : View> tag(t: String): T? = reader.window.decorView.findViewWithTag(t)
+            fun shown(): Boolean { var out = false; onMain { out = tag<View>("today_button")?.visibility == View.VISIBLE }; return out }
+            waitFor("shown on the first opening of the day", 40_000) { shown() }
+            settle(1500)
+            onMainChecked { snapshot(reader, "today-button.png") }
+            record("The button shows on the first opening of the day")
+            onMainChecked { tag<View>("today_button")!!.performClick() }; settle(1200)
+            onMainChecked {
+                val list = tag<android.view.ViewGroup>("today_list") ?: error("no list")
+                val topics = field<Any?>(reader, "parsedMap")
+                check(topics != null)
+                check(list.findViewWithTag<View>("today_likutey_halakhot") != null && list.findViewWithTag<View>("today_shemot_tzadikim") != null)
+                check(list.findViewWithTag<View>("today_day_note") == null)
+                snapshot(reader, "today-list.png")
+            }
+            onMainChecked { check(tag<View>("today_button")!!.let { it.visibility == View.VISIBLE && it.alpha == 1f }) { "the button went while its list is open" } }
+            record("A tap rolls out the day's topics")
+            onMainChecked { tag<View>("today_list")!!.findViewWithTag<View>("today_likutey_halakhot").performClick() }; settle(5000)
+            var at = -1
+            onMain { at = v.currentPage + 1 }
+            check(at == arguments("expect")!!.toInt()) { "went to page $at, expected ${arguments("expect")}" }
+            onMainChecked { snapshot(reader, "today-arrived.png") }
+            record("ליקוטי הלכות goes to its page of today: $at")
+            waitFor("hidden after the jump", 10_000) { !shown() }
+            // reading on, page by page: the button stays away
+            onMainChecked { v.jumpTo(at, false) }; settle(2500)
+            check(!shown()) { "shown for one page forward" }
+            record("One page forward does not bring it")
+            for (i in 1..3) { onMainChecked { v.jumpTo(at + i, false) }; SystemClock.sleep(150) }
+            waitFor("shown while skipping", 5_000) { shown() }
+            record("Paging fast brings it up")
+            waitFor("gone a few seconds after stopping", 15_000) { !shown() }
+            record("It goes a few seconds after the reader stops")
+            // the first page of a day, reached by reading on
+            val start = field<Set<Int>>(reader, "dayStarts").sorted()[3]
+            onMainChecked { v.jumpTo(start - 1, false) }; waitFor("gone again", 20_000) { !shown() }; settle(2000)
+            onMainChecked { v.jumpTo(start, false) }
+            waitFor("shown at a day's start", 5_000) { shown() }
+            record("The first page of a day (page ${start + 1}) brings it up")
+            // open, then a touch beside the list: only closes it
+            onMainChecked { tag<View>("today_button")!!.performClick() }; settle(800)
+            var page = -1; onMain { page = v.currentPage }
+            touch(reader, MotionEvent.ACTION_DOWN, v.width * .8f, v.height * .5f); touch(reader, MotionEvent.ACTION_UP, v.width * .8f, v.height * .5f)
+            settle(1000)
+            onMainChecked { check(tag<View>("today_list") == null) { "a touch beside the list did not close it" }; check(v.currentPage == page) }
+            record("A touch beside the list closes it")
+            onMainChecked { tag<View>("today_button")!!.performClick() }; settle(600)
+            onMainChecked { reader.onBackPressedDispatcher.onBackPressed() }; settle(800)
+            onMainChecked { check(tag<View>("today_list") == null && !reader.isFinishing) { "back did not just close the list" } }
+            record("\"Back\" closes the list first")
+            onMainChecked { reader.finish() }
+            result.putString("stream", "Passed $passed checks.\n")
+            finish(Activity.RESULT_OK, result)
+        } catch (error: Throwable) {
+            result.putString("stream", "FAILED after $passed checks: ${error.stackTraceToString()}")
             finish(Activity.RESULT_CANCELED, result)
         }
     }

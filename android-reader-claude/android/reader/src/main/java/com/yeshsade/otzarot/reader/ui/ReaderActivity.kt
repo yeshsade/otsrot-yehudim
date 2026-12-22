@@ -66,6 +66,12 @@ class ReaderActivity : AppCompatActivity() {
     private lateinit var scrubber: Scrubber
     private lateinit var infoLine: InfoLine
     private lateinit var chrome: Chrome
+    /** The target button: today's topics of the booklet (owner, 2026-12-22). */
+    private lateinit var todayButton: TodayButton
+    private val skip = com.yeshsade.otzarot.reader.data.SkipWatch()
+    private var dayStarts: Set<Int> = emptySet()
+    /** The page the button was looked at for, so a report of the same page twice is one move. */
+    private var todayPage = -1
     /** The phone's own bars (measured even while hidden), for the page handle's track. */
     private var statusInset = 0
     private var navInset = 0
@@ -108,7 +114,7 @@ class ReaderActivity : AppCompatActivity() {
         builtWith = layoutSettings()
         buildScreen()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() = leave()
+            override fun handleOnBackPressed() { if (!todayButton.close()) leave() }
         })
         handle(intent, savedInstanceState?.getString(STATE_DOC))
     }
@@ -270,7 +276,7 @@ class ReaderActivity : AppCompatActivity() {
                     val page = if (pageCount > 0) pdfView.currentPage else 0
                     return getString(R.string.reader_page, page + 1, pageCount)
                 }
-                override fun scrubStarted() = chrome.hold()
+                override fun scrubStarted() { chrome.hold(); todayButton.show(TodayButton.SKIP_MS) }
                 override fun scrubEnded() = chrome.used()
             })
         body.addView(scrubber, FrameLayout.LayoutParams(-1, -1))
@@ -278,6 +284,18 @@ class ReaderActivity : AppCompatActivity() {
         body.addView(toolbar, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
             bottomMargin = ui.dp(14)
         })
+        // on the side the page handle is not on
+        todayButton = TodayButton(this, ui, onLeft = settings.scrollHorizontal || settings.scrubberSide != "left", listener = object : TodayButton.Listener {
+            override fun topics() = todayTopics()
+            override fun current() = parsedMap?.pageInfo(pdfView.currentPage)?.topicId
+            override fun go(entry: com.yeshsade.otzarot.reader.data.DayTopics.Entry) = goToTopic(entry)
+            override fun opened() = chrome.hold()
+            override fun closed() = chrome.used()
+            // above the reading bar, and above the bubbles that show over it
+            override fun bottomInset() = navInset + toolbar.height + ui.dp(14) + ui.dp(76)
+            override fun topInset() = if (hides && chrome.shown) header.height else if (hides) maxOf(statusInset, infoLine.bottom) else 0
+        })
+        body.addView(todayButton, FrameLayout.LayoutParams(-1, -1))
         infoLine = InfoLine(this, settings)
         body.addView(infoLine, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
         root.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -516,6 +534,7 @@ class ReaderActivity : AppCompatActivity() {
         offered = false
         offer?.let { frame.removeView(it) }; offer = null
         bookmarks.clear()
+        todayButton.hide(); dayStarts = emptySet(); todayPage = -1; skip.reset(null)
         // undo and redo belong to the document they were made in
         undo.clear()
         updateUndoButtons()
@@ -663,6 +682,7 @@ class ReaderActivity : AppCompatActivity() {
                 pageCount = pages
                 // a jump reports the move before the new page: the day is looked at again now
                 dayName.moved()
+                pageMoved(page)
                 showPage(page)
                 app.io.execute { app.library.update(target.id) { it.copy(page = page) } }
             }
@@ -699,6 +719,9 @@ class ReaderActivity : AppCompatActivity() {
                     if (isDestroyed || doc?.id != target.id || generation != mapGeneration) return@post
                     dayName.map = read
                     parsedMap = read
+                    dayStarts = com.yeshsade.otzarot.reader.data.DayTopics.dayStarts(read)
+                    val (y, mo, d) = com.yeshsade.otzarot.reader.data.OpenDay.today()
+                    if (app.settings.firstOpeningToday(target.id, "$y-$mo-$d")) showTodayWhenReady(target)
                     dayName.moved()
                     if (pageCount > 0) showPage(pdfView.currentPage)
                     // once the place the reader stopped at is shown: offer today's day if that is elsewhere
@@ -860,6 +883,47 @@ class ReaderActivity : AppCompatActivity() {
         val day = readingDay?.takeIf { r -> p.days.any { it.id == r } }
             ?: com.yeshsade.otzarot.reader.data.OpenDay.choose(p.days.map { it.id }, m.booklet.weekStart, y, mo, d, ticked.values.any { it })
         return (day?.let { p.day(it) } ?: p.week()).fraction
+    }
+
+    // ---------- the target button: today's topics (owner, 2026-12-22) ----------
+
+    /** The day's name and its topics; null for a file that is not one of the booklets (it has no map). */
+    private fun todayTopics(): Pair<String, List<com.yeshsade.otzarot.reader.data.DayTopics.Entry>>? {
+        val m = parsedMap ?: return null
+        if (pageCount == 0) return null
+        val (y, mo, d) = com.yeshsade.otzarot.reader.data.OpenDay.today()
+        val day = com.yeshsade.otzarot.reader.data.DayTopics.day(m, dayName.currentDay(pdfView.currentPage) ?: readingDay, y, mo, d) ?: return null
+        val topics = com.yeshsade.otzarot.reader.data.DayTopics.of(m, day).filter { it.page < pageCount }
+        return if (topics.isEmpty()) null else (m.day(day)?.label ?: "") to topics
+    }
+
+    /** The first opening of this booklet today: once its pages are on the screen. */
+    private fun showTodayWhenReady(target: Doc, tries: Int = 0) {
+        if (isDestroyed || doc?.id != target.id) return
+        if (pageCount > 0 && toolbar.height > 0) todayButton.show(TodayButton.FIRST_MS)
+        else if (tries < 40) main.postDelayed({ showTodayWhenReady(target, tries + 1) }, 250)
+    }
+
+    /** Another page came: paging fast (or a jump), or the first page of a day, brings the button up. */
+    private fun pageMoved(page: Int) {
+        if (page == todayPage) return
+        val first = todayPage < 0
+        todayPage = page
+        val skipping = skip.moved(page, android.os.SystemClock.uptimeMillis())
+        if (first) return
+        if (skipping) todayButton.show(TodayButton.SKIP_MS)
+        else if (page in dayStarts) todayButton.show(TodayButton.DAY_START_MS)
+    }
+
+    /** To the topic's page of today, from the top of the screen, with the usual way back. */
+    private fun goToTopic(entry: com.yeshsade.otzarot.reader.data.DayTopics.Entry) {
+        if (entry.page == pdfView.currentPage) return
+        offerBack(pdfView.positionOffset, pdfView.currentPage, dayName.currentDay(pdfView.currentPage))
+        // this move is not the reader skipping: the button has done its work
+        todayPage = entry.page
+        skip.reset(entry.page)
+        pdfView.jumpTo(entry.page, false)
+        if (FramePolicy.canHide(app.settings.frameMode)) chrome.hide() else chrome.used()
     }
 
     private lateinit var frame: FrameLayout

@@ -27,16 +27,21 @@ import com.yeshsade.otzarot.reader.ReaderApp
 import com.yeshsade.otzarot.reader.app
 import com.yeshsade.otzarot.reader.data.AllFiles
 import com.yeshsade.otzarot.reader.data.Doc
+import com.yeshsade.otzarot.reader.data.FolderGroups
+import com.yeshsade.otzarot.reader.data.RecentlyRead
 import com.yeshsade.otzarot.reader.data.Intake
 import com.yeshsade.otzarot.reader.data.WhatsAppFolder
 import java.io.File
 
-/** List of documents with small covers, newest received first. */
+/**
+ * List of documents with small covers, newest received first; above it the three files read last, and by a switch
+ * the same files as folders (owner, 2026-12-22).
+ */
 class LibraryActivity : AppCompatActivity() {
     private lateinit var ui: Ui
     private lateinit var list: androidx.recyclerview.widget.RecyclerView
     private lateinit var empty: TextView
-    private val adapter = DocAdapter()
+    private val adapter = RowAdapter()
     private lateinit var refresher: SwipeRefreshLayout
     private lateinit var sortLabel: TextView
     @Volatile private var scanning = false
@@ -52,6 +57,7 @@ class LibraryActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ui = Ui(this)
+        openFolder = savedInstanceState?.getString(STATE_FOLDER)
         buildScreen()
         // Owner's decision: by default the app opens the document read last; the list stays underneath.
         if (savedInstanceState == null && !intent.getBooleanExtra(EXTRA_STAY, false) && app.settings.startScreen == "last") {
@@ -65,11 +71,22 @@ class LibraryActivity : AppCompatActivity() {
         setIntent(intent)
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString(STATE_FOLDER, openFolder)
+        super.onSaveInstanceState(outState)
+    }
+
     override fun onResume() {
         super.onResume()
+        resumed = true
         refresh()
-        scanAndRefresh()
+        // on opening the app or coming back to it, not on the way back from a booklet (owner, 2026-12-22)
+        if (app.scanDue || app.scannedScope != app.settings.scanScope) scanAndRefresh()
+        showNewFiles()
     }
+
+    override fun onPause() { resumed = false; super.onPause() }
+    private var resumed = false
 
     override fun onUserInteraction() {
         super.onUserInteraction()
@@ -89,19 +106,37 @@ class LibraryActivity : AppCompatActivity() {
         })
         topBar = header
 
+        recents = ui.column().apply { tag = "recents"; visibility = View.GONE }
+        // a low window (a phone lying down, a split screen) has no room to spare: there it scrolls with the list
+        recentsFixed = resources.configuration.screenHeightDp >= 560
+        if (recentsFixed) root.addView(recents, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(14), ui.dp(12), ui.dp(14), 0) })
+
         sortLabel = ui.label("", 13f, ui.colors.accent, true).apply {
-            setPadding(ui.dp(20), ui.dp(12), ui.dp(20), ui.dp(6))
-            minimumHeight = ui.dp(44)
+            setPadding(ui.dp(20), ui.dp(8), ui.dp(8), ui.dp(6))
+            minimumHeight = ui.dp(48)
             isClickable = true
             setOnClickListener { chooseSort() }
         }
-        root.addView(sortLabel)
+        root.addView(ui.row().apply {
+            addView(sortLabel, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(viewSwitch(), LinearLayout.LayoutParams(-2, -2).apply { marginEnd = ui.dp(14) })
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(6) })
         // Only the cards on screen are built (a long list of every PDF on the device stays quick to show).
         list = androidx.recyclerview.widget.RecyclerView(this).apply {
             layoutManager = androidx.recyclerview.widget.LinearLayoutManager(this@LibraryActivity)
             adapter = this@LibraryActivity.adapter
-            setPadding(ui.dp(14), ui.dp(6), ui.dp(14), ui.dp(12))
+            // room at the end, so the last file is not left under the round buttons
+            setPadding(ui.dp(14), ui.dp(6), ui.dp(14), ui.dp(148))
             clipToPadding = false
+            addOnScrollListener(object : androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
+                private var run = 0
+                override fun onScrolled(rv: androidx.recyclerview.widget.RecyclerView, dx: Int, dy: Int) {
+                    run = if (run != 0 && (run > 0) != (dy > 0)) dy else run + dy
+                    if (!rv.canScrollVertically(-1)) showRound(true)
+                    else if (run > ui.dp(12)) showRound(false)
+                    else if (run < -ui.dp(12)) showRound(true)
+                }
+            })
             itemAnimator = null
             tag = "doc_list"
         }
@@ -119,7 +154,9 @@ class LibraryActivity : AppCompatActivity() {
         val stack = android.widget.FrameLayout(this).apply {
             addView(list, android.widget.FrameLayout.LayoutParams(-1, -1))
             addView(empty, android.widget.FrameLayout.LayoutParams(-1, -2))
-            addView(scanPill, android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = ui.dp(16) })
+            round = roundButtons()
+            addView(round, android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.LEFT).apply { setMargins(ui.dp(20), 0, 0, ui.dp(20)) })
+            addView(scanPill, android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = ui.dp(20) })
         }
         refresher = SwipeRefreshLayout(this).apply {
             setColorSchemeColors(ui.colors.accent)
@@ -130,19 +167,6 @@ class LibraryActivity : AppCompatActivity() {
         }
         root.addView(refresher, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        val open = ui.row().apply {
-            gravity = Gravity.CENTER
-            background = ui.rounded(ui.colors.button, 20f)
-            minimumHeight = ui.dp(58)
-            isClickable = true
-            setOnClickListener { pickPdf.launch(arrayOf("application/pdf")) }
-        }
-        open.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_add_file)
-            imageTintList = ColorStateList.valueOf(ui.colors.buttonInk)
-        }, LinearLayout.LayoutParams(ui.dp(24), ui.dp(24)).apply { marginEnd = ui.dp(10) })
-        open.addView(ui.label(getString(R.string.library_open_pdf), 17f, ui.colors.buttonInk, true))
-        root.addView(open, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(16), ui.dp(4), ui.dp(16), ui.dp(14)) })
         ui.install(this, root, header)
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -154,13 +178,128 @@ class LibraryActivity : AppCompatActivity() {
         })
     }
 
+    // ---------- the two round buttons (owner, 2026-12-22, in place of the big "פתיחת PDF" button) ----------
+
+    private lateinit var round: LinearLayout
+    private var roundShown = true
+
+    /** Open a certain file, and under it look for new files. They go while paging down and come back on the way up. */
+    private fun roundButtons() = ui.column().apply {
+        tag = "round_buttons"
+        // the shadows are drawn past the buttons' own edges
+        clipChildren = false; clipToPadding = false
+        fun button(icon: Int, label: Int, back: Int, ink: Int, border: Int?, name: String, action: () -> Unit) = ImageButton(this@LibraryActivity).apply {
+            setImageResource(icon)
+            imageTintList = ColorStateList.valueOf(ink)
+            contentDescription = getString(label)
+            background = android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x33888888), ui.rounded(back, 26f, border = border), null)
+            setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14))
+            elevation = ui.dp(5).toFloat()
+            tag = name
+            setOnClickListener { action() }
+        }
+        addView(button(R.drawable.ic_open_file, R.string.library_open_pdf, ui.colors.card, ui.colors.accent, ui.colors.border, "open_file") {
+            pickPdf.launch(arrayOf("application/pdf"))
+        }, LinearLayout.LayoutParams(ui.dp(52), ui.dp(52)).apply { bottomMargin = ui.dp(12) })
+        addView(button(R.drawable.ic_scan, R.string.library_scan, ui.colors.button, ui.colors.buttonInk, null, "scan") {
+            scanAndRefresh(userAsked = true)
+        }, LinearLayout.LayoutParams(ui.dp(52), ui.dp(52)))
+    }
+
+    private fun showRound(show: Boolean) {
+        if (show == roundShown) return
+        roundShown = show
+        round.animate().cancel()
+        if (show) round.visibility = View.VISIBLE
+        round.animate().alpha(if (show) 1f else 0f).translationY(if (show) 0f else ui.dp(40).toFloat()).setDuration(200)
+            .withEndAction { if (!roundShown) round.visibility = View.INVISIBLE }.start()
+    }
+
+    // ---------- files / folders ----------
+
+    private lateinit var viewButtons: List<Pair<Boolean, TextView>>
+
+    /** "קבצים / תיקיות", beside the sort line; the choice is kept. */
+    private fun viewSwitch(): View {
+        val box = ui.row().apply {
+            background = ui.rounded(ui.colors.selection, 13f, border = ui.colors.border)
+            setPadding(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3))
+        }
+        viewButtons = listOf(false to R.string.view_files, true to R.string.view_folders).map { (folders, text) ->
+            folders to ui.label(getString(text), 13f, ui.colors.accent, true).apply {
+                gravity = Gravity.CENTER
+                minimumHeight = ui.dp(36)
+                setPadding(ui.dp(13), 0, ui.dp(13), 0)
+                isClickable = true; isFocusable = true
+                tag = if (folders) "view_folders" else "view_files"
+                setOnClickListener {
+                    if (app.settings.libraryFolders == folders) return@setOnClickListener
+                    app.settings.libraryFolders = folders
+                    openFolder = null
+                    refresh(toTop = true)
+                }
+            }.also { box.addView(it) }
+        }
+        return box
+    }
+
+    private fun paintSwitch() = viewButtons.forEach { (folders, view) ->
+        val on = app.settings.libraryFolders == folders
+        view.background = if (on) ui.rounded(ui.colors.button, 10f) else null
+        view.setTextColor(if (on) ui.colors.buttonInk else ui.colors.accent)
+        view.isSelected = on
+    }
+
+    // ---------- "נקרא לאחרונה" ----------
+
+    private lateinit var recents: LinearLayout
+    private var recentsFixed = true
+    private var recentShown: List<Doc>? = null
+
+    /** The three files read last, the last one first; nothing at all for someone who has not read yet. */
+    private fun fillRecents(docs: List<Doc>) {
+        recents.visibility = if (docs.isEmpty()) View.GONE else View.VISIBLE
+        if (docs == recentShown) return
+        recentShown = docs
+        recents.removeAllViews()
+        if (docs.isEmpty()) return
+        recents.addView(ui.label(getString(R.string.library_recent), 13f, ui.colors.accent, true).apply { setPadding(ui.dp(6), 0, ui.dp(6), ui.dp(8)) })
+        val tiles = ui.row().apply { gravity = Gravity.TOP; isBaselineAligned = false }
+        for (i in 0 until RecentlyRead.COUNT) {
+            val doc = docs.getOrNull(i)
+            val lp = LinearLayout.LayoutParams(0, -1, 1f).apply { if (i > 0) marginStart = ui.dp(8) }
+            if (doc == null) { tiles.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = ui.dp(8) }); continue }
+            tiles.addView(ui.column().apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                background = ui.rounded(ui.colors.card, 16f, border = ui.colors.border)
+                setPadding(ui.dp(8), ui.dp(10), ui.dp(8), ui.dp(8))
+                isClickable = true; isFocusable = true
+                tag = "recent_" + doc.id
+                contentDescription = doc.name + ", " + getString(R.string.bm_page, doc.page + 1)
+                setOnClickListener { ReaderActivity.open(this@LibraryActivity, app.library.get(doc.id) ?: doc) }
+                val cover = ImageView(this@LibraryActivity).apply { scaleType = ImageView.ScaleType.CENTER_CROP; background = ui.rounded(ui.colors.selection, 5f) }
+                addView(cover, LinearLayout.LayoutParams(ui.dp(42), ui.dp(58)))
+                loadCover(doc, cover)
+                // two lines: the two editions of a booklet differ only at the end of the name
+                addView(ui.label(doc.name, 13f, ui.colors.ink, true).apply {
+                    gravity = Gravity.CENTER; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+                    textDirection = View.TEXT_DIRECTION_LOCALE
+                    setPadding(0, ui.dp(6), 0, 0)
+                }, LinearLayout.LayoutParams(-1, 0, 1f))
+                addView(ui.label(getString(R.string.bm_page, doc.page + 1), 13f, ui.colors.accent).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(3), 0, 0) },
+                    LinearLayout.LayoutParams(-1, -2))
+            }, lp)
+        }
+        recents.addView(tiles, LinearLayout.LayoutParams(-1, ui.dp(146)))
+    }
+
     /** The open menu (for tests). */
     var lastMenu: Drawer.Shown? = null
         private set
 
     private fun openMenu() {
         lastMenu = Drawer.show(this, ui, null, null,
-            top = listOf(AppMenu.rotationLock(this)),
+            top = listOf(AppMenu.rotationLock(this), AppMenu.folders(this)),
             more = emptyList(), pinned = listOf(AppMenu.settings(this)))
     }
 
@@ -232,8 +371,9 @@ class LibraryActivity : AppCompatActivity() {
     private fun refresh() = refresh(toTop = false)
 
     /** [toTop]: after a new sort the list starts again from its first document (owner, 2026-11-17). */
-    private fun refresh(toTop: Boolean) {
-        val order = app.settings.sortOrder
+    private fun refresh(toTop: Boolean, then: (() -> Unit)? = null) {
+        val settings = app.settings
+        val order = settings.sortOrder
         val all = order.apply(app.library.all(), java.text.Collator.getInstance())
         val docs = if (query.isEmpty()) all else all.filter { com.yeshsade.otzarot.reader.data.NameSearch.matches(it.name, query) }
         sortLabel.text = getString(R.string.library_sort_prefix) + " " + SortTexts.short(this, order) + "  ▾"
@@ -242,21 +382,170 @@ class LibraryActivity : AppCompatActivity() {
         val today = java.time.LocalDate.now()
         val newDay = shownDay != null && shownDay != today
         shownDay = today
+        paintSwitch()
+        // while searching only what was found shows
+        val read = if (query.isEmpty()) RecentlyRead.of(all) else emptyList()
+        fillRecents(read)
+        val rows = mutableListOf<Row>()
+        if (!recentsFixed && read.isNotEmpty()) rows += Row.Recents
+        if (settings.libraryFolders && query.isEmpty()) rows += folderRows(docs) else docs.mapTo(rows) { Row.File(it) }
         // Only cards whose document changed are redrawn (coming back from reading usually changes one).
-        adapter.submitList(docs) {
+        // at the top the list stays at its top: a file that just came is seen, not left above the screen
+        val atTop = !list.canScrollVertically(-1)
+        adapter.submitList(rows) {
             if (newDay) adapter.notifyDataSetChanged()
             // Otherwise the list keeps following the card that was on top, wherever the new order put it.
-            if (toTop) list.scrollToPosition(0)
+            if (toTop) { list.scrollToPosition(0); showRound(true) }
+            else if (atTop) list.scrollToPosition(0)
+            then?.invoke()
         }
     }
 
-    private inner class DocAdapter : androidx.recyclerview.widget.ListAdapter<Doc, DocHolder>(
-        object : androidx.recyclerview.widget.DiffUtil.ItemCallback<Doc>() {
-            override fun areItemsTheSame(a: Doc, b: Doc) = a.id == b.id
-            override fun areContentsTheSame(a: Doc, b: Doc) = a == b
+    /** The key of the folder that is open, if any; opening another closes it. */
+    private var openFolder: String? = null
+
+    private fun folderRows(docs: List<Doc>): List<Row> {
+        val groups = FolderGroups.of(docs, places())
+        val twice = groups.groupBy { it.place.name }.filter { it.value.size > 1 }.keys
+        val rows = mutableListOf<Row>()
+        groups.forEachIndexed { i, group ->
+            val place = group.place
+            val open = place.key == openFolder
+            val next = groups.getOrNull(i + 1)
+            val line = place.whatsApp && next != null
+            rows += Row.Folder(place, group.docs.size, open, showParent = place.name in twice, divider = !open && !line && next != null && next.place.key != openFolder)
+            if (open) group.docs.forEachIndexed { n, doc -> rows += Row.File(doc, inFolder = true, last = n == group.docs.lastIndex) }
+            // WhatsApp's folder stands apart from the others
+            if (line) rows += Row.Line
+        }
+        return rows
+    }
+
+    /** Where each document is, for the folders view. */
+    private fun places(): (Doc) -> FolderGroups.Place {
+        val root = android.os.Environment.getExternalStorageDirectory().absolutePath
+        val whatsApp = com.yeshsade.otzarot.reader.data.DeviceScan.whatsAppFolders().map { it.absolutePath }
+        val trees = WhatsAppFolder.grantedTrees(this, app.settings)
+        val names = mapOf("$root/Download" to getString(R.string.folder_download), "$root/Documents" to getString(R.string.folder_documents))
+        return place@{ doc ->
+            if (doc.kind == Doc.Kind.COPY) return@place FolderGroups.Place("copy", com.yeshsade.otzarot.reader.data.Files.COPY_FOLDER)
+            val uri = Uri.parse(doc.uri)
+            if (uri.scheme == "file") {
+                val place = FolderGroups.byPath(uri.path ?: "", root, whatsApp)
+                return@place names[place.key]?.let { place.copy(name = it) } ?: place
+            }
+            val tree = trees.firstOrNull { WhatsAppFolder.inTree(doc.uri, it) }
+                ?: return@place FolderGroups.Place("other", getString(R.string.folder_other))
+            if (WhatsAppFolder.isWhatsApp(tree)) FolderGroups.Place(FolderGroups.WHATSAPP, "WhatsApp", whatsApp = true)
+            else FolderGroups.Place(tree.toString(), WhatsAppFolder.name(tree))
+        }
+    }
+
+    /** Opens or closes a folder in its place; the folder tapped stays where the finger is. */
+    private fun toggleFolder(key: String, view: View) {
+        val top = view.top - list.paddingTop
+        openFolder = if (openFolder == key) null else key
+        refresh(toTop = false) {
+            val at = adapter.currentList.indexOfFirst { it is Row.Folder && it.place.key == key }
+            if (at >= 0) (list.layoutManager as androidx.recyclerview.widget.LinearLayoutManager).scrollToPositionWithOffset(at, top)
+        }
+    }
+
+    private sealed class Row {
+        /** The files read last, when they scroll with the list. */
+        object Recents : Row()
+        object Line : Row()
+        data class File(val doc: Doc, val inFolder: Boolean = false, val last: Boolean = false) : Row()
+        data class Folder(val place: FolderGroups.Place, val files: Int, val open: Boolean, val showParent: Boolean, val divider: Boolean) : Row()
+
+        val id: String get() = when (this) {
+            Recents -> "recents"; Line -> "line"; is File -> "doc_" + doc.id; is Folder -> "folder_" + place.key
+        }
+    }
+
+    private inner class RowAdapter : androidx.recyclerview.widget.ListAdapter<Row, androidx.recyclerview.widget.RecyclerView.ViewHolder>(
+        object : androidx.recyclerview.widget.DiffUtil.ItemCallback<Row>() {
+            override fun areItemsTheSame(a: Row, b: Row) = a.id == b.id
+            override fun areContentsTheSame(a: Row, b: Row) = a == b
         }) {
-        override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int) = DocHolder(card())
-        override fun onBindViewHolder(holder: DocHolder, position: Int) = holder.bind(getItem(position))
+        override fun getItemViewType(position: Int) = when (getItem(position)) {
+            is Row.File -> 0; is Row.Folder -> 1; Row.Line -> 2; Row.Recents -> 3
+        }
+
+        override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int): androidx.recyclerview.widget.RecyclerView.ViewHolder = when (viewType) {
+            0 -> DocHolder(card())
+            1 -> FolderHolder(folderRow())
+            2 -> object : androidx.recyclerview.widget.RecyclerView.ViewHolder(View(this@LibraryActivity).apply {
+                setBackgroundColor(ui.colors.accent); alpha = .45f; tag = "folders_line"
+                layoutParams = androidx.recyclerview.widget.RecyclerView.LayoutParams(-1, ui.dp(2)).apply { setMargins(0, ui.dp(8), 0, ui.dp(8)) }
+            }) {}
+            else -> object : androidx.recyclerview.widget.RecyclerView.ViewHolder(android.widget.FrameLayout(this@LibraryActivity).apply {
+                layoutParams = androidx.recyclerview.widget.RecyclerView.LayoutParams(-1, -2)
+                setPadding(0, 0, 0, ui.dp(12))
+            }) {}
+        }
+
+        override fun onBindViewHolder(holder: androidx.recyclerview.widget.RecyclerView.ViewHolder, position: Int) {
+            when (val row = getItem(position)) {
+                is Row.File -> (holder as DocHolder).bind(row)
+                is Row.Folder -> (holder as FolderHolder).bind(row)
+                Row.Line -> {}
+                Row.Recents -> {
+                    (recents.parent as? android.view.ViewGroup)?.removeView(recents)
+                    (holder.itemView as android.widget.FrameLayout).addView(recents, android.widget.FrameLayout.LayoutParams(-1, -2))
+                }
+            }
+        }
+    }
+
+    /** A folder: a yellow folder on a plain line, never on a white card — so it is told from a file at a glance. */
+    private fun folderRow(): LinearLayout = ui.column().apply {
+        layoutParams = androidx.recyclerview.widget.RecyclerView.LayoutParams(-1, -2)
+        addView(ui.row().apply {
+            minimumHeight = ui.dp(64)
+            setPadding(ui.dp(8), ui.dp(6), ui.dp(12), ui.dp(6))
+            addView(ImageView(this@LibraryActivity), LinearLayout.LayoutParams(ui.dp(50), ui.dp(42)).apply { marginEnd = ui.dp(14) })
+            addView(ui.column().apply {
+                addView(ui.label("", 17f, ui.colors.ink, true).apply { typeface = ui.heading; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; textDirection = View.TEXT_DIRECTION_LOCALE })
+                addView(ui.label("", 13f, ui.colors.muted).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END; textDirection = View.TEXT_DIRECTION_LOCALE })
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(ImageView(this@LibraryActivity).apply {
+                setImageResource(R.drawable.ic_arrow_down)
+                imageTintList = ColorStateList.valueOf(ui.colors.accent)
+            }, LinearLayout.LayoutParams(ui.dp(24), ui.dp(24)))
+        })
+        addView(View(this@LibraryActivity).apply { setBackgroundColor(ui.colors.border) }, LinearLayout.LayoutParams(-1, ui.dp(1)).apply { setMargins(ui.dp(8), 0, ui.dp(8), 0) })
+    }
+
+    /** The tray a folder that is open shares with its files. */
+    private val tray get() = if (ui.night) ui.colors.selection else Ui.c("#DCD4F2")
+
+    private inner class FolderHolder(private val box: LinearLayout) : androidx.recyclerview.widget.RecyclerView.ViewHolder(box) {
+        fun bind(row: Row.Folder) {
+            val line = box.getChildAt(0) as LinearLayout
+            (line.getChildAt(0) as ImageView).setImageResource(if (row.open) R.drawable.ic_folder_opened else R.drawable.ic_folder_closed)
+            val texts = line.getChildAt(1) as LinearLayout
+            val count = if (row.files == 1) getString(R.string.folder_files_one) else getString(R.string.folder_files, row.files)
+            val name = if (row.place.whatsApp) getString(R.string.folder_whatsapp) else row.place.name
+            (texts.getChildAt(0) as TextView).text = if (row.place.whatsApp) whatsAppColoured(name) else name
+            (texts.getChildAt(1) as TextView).text = row.place.parent?.takeIf { row.showParent }?.let { count + " · " + isolated(it) } ?: count
+            line.getChildAt(2).rotation = if (row.open) 180f else 0f
+            box.getChildAt(1).visibility = if (row.divider) View.VISIBLE else View.GONE
+            box.background = if (row.open) ui.rounded(tray, 20f, topOnly = true) else null
+            box.tag = "folder_row_" + row.place.key
+            box.contentDescription = "$name, $count"
+            box.isClickable = true; box.isFocusable = true
+            box.setOnClickListener { toggleFolder(row.place.key, box) }
+        }
+    }
+
+    /** "WhatsApp" in its own green, as in the window of the scanned folders (owner, 2026-12-16). */
+    private fun whatsAppColoured(words: String): CharSequence {
+        val at = words.indexOf("WhatsApp")
+        if (at < 0) return words
+        return android.text.SpannableString(words).apply {
+            setSpan(android.text.style.ForegroundColorSpan(Ui.c(if (ui.night) "#25D366" else "#0B6F64")), at, at + 8, 0)
+        }
     }
 
     private inner class DocHolder(view: View) : androidx.recyclerview.widget.RecyclerView.ViewHolder(view) {
@@ -265,7 +554,16 @@ class LibraryActivity : AppCompatActivity() {
         private val texts = card.getChildAt(1) as LinearLayout
         private val more = card.getChildAt(2) as ImageButton
 
-        fun bind(doc: Doc) {
+        fun bind(row: Row.File) {
+            val doc = row.doc
+            val box = itemView as LinearLayout
+            if (row.inFolder) {
+                box.setPadding(ui.dp(8), 0, ui.dp(8), ui.dp(if (row.last) 8 else 6))
+                box.background = ui.rounded(tray, if (row.last) 20f else 0f, bottomOnly = true)
+            } else {
+                box.setPadding(0, 0, 0, ui.dp(10))
+                box.background = null
+            }
             card.tag = "doc_" + doc.id
             card.setOnClickListener { ReaderActivity.open(this@LibraryActivity, doc) }
             more.setOnClickListener { showMenu(doc) }
@@ -326,7 +624,7 @@ class LibraryActivity : AppCompatActivity() {
             val order = settings.sortOrder
             val kinds = Messages.group(ui)
             kinds.addView(Messages.header(ui, getString(R.string.sort_title), null, null))
-            com.yeshsade.otzarot.reader.data.SortOrder.offered(settings.sortBySize).forEach { by ->
+            com.yeshsade.otzarot.reader.data.SortOrder.By.entries.forEach { by ->
                 kinds.addView(Messages.divider(ui))
                 kinds.addView(choiceRow(SortTexts.name(this, by), by == order.by, "sort_${by.key}") {
                     settings.sort = by.key; settings.sortReversed = false; refresh(toTop = true); fill()
@@ -469,26 +767,53 @@ class LibraryActivity : AppCompatActivity() {
         }
     }
 
-    /** Looks for new PDFs on the device (or in the WhatsApp folder). Pull down on the list to run it by hand. */
+    /**
+     * Looks for new PDFs on the device (or in the WhatsApp folder). By itself it is quiet, and only a file that was
+     * found is told; the round button, or pulling the list down, shows the search too (owner, 2026-12-22). The very
+     * first scan shows as well: until it ends the list is empty.
+     */
     private fun scanAndRefresh(userAsked: Boolean = false) {
-        if (scanning) { if (userAsked) refresher.isRefreshing = true; return }
+        if (userAsked) { loud = true; refresher.isRefreshing = false }
+        val first = app.library.all().isEmpty()
+        if (first) loud = true
+        if (loud) showPill(getString(R.string.scan_checking), null)
+        if (scanning) return
         scanning = true
-        if (userAsked) refresher.isRefreshing = true
-        // owner, 2026-11-22 (his words): while scanning "בודק אם יש קבצים חדשים" at the bottom, at the end "סיימנו"
-        main.removeCallbacks(hidePill)
-        scanPill.text = getString(R.string.scan_checking)
-        scanPill.visibility = View.VISIBLE
+        app.scanDue = false
+        app.scannedScope = app.settings.scanScope
         app.io.execute {
-            val changed = runCatching { Intake(this, app.library, app.settings).scanDevice() }.getOrDefault(false)
+            val intake = Intake(this, app.library, app.settings)
+            val changed = runCatching { intake.scanDevice() }.getOrDefault(false)
             main.post {
                 scanning = false
+                val told = loud
+                loud = false
                 if (isDestroyed) return@post
-                refresher.isRefreshing = false
-                if (changed || userAsked) refresh()
-                scanPill.text = getString(R.string.scan_done)
-                main.postDelayed(hidePill, PILL_DONE_MS)
+                if (changed || told) refresh()
+                if (!first) newFiles += intake.added
+                if (newFiles > 0) showNewFiles()
+                else if (told) showPill(getString(R.string.scan_done), PILL_DONE_MS)
             }
         }
+    }
+
+    /** The scan running now shows what it does (the reader asked for it). */
+    private var loud = false
+    /** Files found and not told yet: found while another screen (the booklet read last) was in front. */
+    private var newFiles = 0
+
+    private fun showNewFiles() {
+        if (newFiles == 0 || !resumed) return
+        showPill(if (newFiles == 1) getString(R.string.scan_new_one) else getString(R.string.scan_new_many, newFiles), PILL_NEW_MS)
+        newFiles = 0
+    }
+
+    /** [millis] null: stays until the next one. */
+    private fun showPill(text: String, millis: Long?) {
+        main.removeCallbacks(hidePill)
+        scanPill.text = text
+        scanPill.visibility = View.VISIBLE
+        if (millis != null) main.postDelayed(hidePill, millis)
     }
 
     private lateinit var scanPill: TextView
@@ -540,5 +865,7 @@ class LibraryActivity : AppCompatActivity() {
         const val EXTRA_STAY = "stay"
         private const val REQUEST_FILES = 7
         private const val PILL_DONE_MS = 1_500L
+        private const val PILL_NEW_MS = 3_500L
+        private const val STATE_FOLDER = "open_folder"
     }
 }

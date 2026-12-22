@@ -1,0 +1,5 @@
+<!-- A yellow folder, as on a computer (owner, 2026-12-22): a folder is told from a file at a glance. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="50dp" android:height="42dp" android:viewportWidth="50" android:viewportHeight="42">
+    <path android:fillColor="#D9961A" android:pathData="M4,8a4,4 0,0 1,4 -4h10l5,5h19a4,4 0,0 1,4 4v8H4Z"/>
+    <path android:fillColor="#F7C24A" android:pathData="M8,13H42a4,4 0,0 1,4 4V34a4,4 0,0 1,-4 4H8a4,4 0,0 1,-4 -4V17a4,4 0,0 1,4 -4Z"/>
+</vector>

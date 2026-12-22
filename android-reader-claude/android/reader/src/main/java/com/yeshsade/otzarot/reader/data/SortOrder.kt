@@ -3,8 +3,8 @@ package com.yeshsade.otzarot.reader.data
 
 /**
  * How the list is ordered (owner, 2026-10-16): what to sort by, and which way — every choice has its opposite.
- * The first way of each is the one shown first in the window. Size is offered only when switched on in the
- * settings ("it doesn't really interest anyone"). Pure logic; unit-tested.
+ * The first way of each is the one shown first in the window. Size is always offered (owner, 2026-12-22: "תמיד").
+ * Pure logic; unit-tested.
  */
 data class SortOrder(val by: By, val reversed: Boolean = false) {
     enum class By(val key: String) {
@@ -29,13 +29,7 @@ data class SortOrder(val by: By, val reversed: Boolean = false) {
     companion object {
         val DEFAULT = SortOrder(By.RECEIVED)
 
-        /** The kinds offered in the window; size only when the reader switched it on. */
-        fun offered(showSize: Boolean) = By.entries.filter { showSize || it != By.SIZE }
-
-        /** The saved order, or the default when it is not offered any more (size switched off). */
-        fun restore(key: String?, reversed: Boolean, showSize: Boolean): SortOrder {
-            val by = By.of(key)
-            return if (by in offered(showSize)) SortOrder(by, reversed) else DEFAULT
-        }
+        /** The saved order. */
+        fun restore(key: String?, reversed: Boolean) = SortOrder(By.of(key), reversed)
     }
 }

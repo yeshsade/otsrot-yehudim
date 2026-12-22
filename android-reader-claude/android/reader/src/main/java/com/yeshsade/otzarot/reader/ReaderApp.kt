@@ -55,7 +55,12 @@ class ReaderApp : Application() {
             private var started = 0
             override fun onActivityStarted(a: Activity) { started++ }
             // the app left the screen: the next time it is opened is a new "opening" (bookmark hint)
-            override fun onActivityStopped(a: Activity) { if (--started <= 0) { started = 0; bookmarkHintShown = false } }
+            override fun onActivityStopped(a: Activity) {
+                if (--started > 0) return
+                started = 0; bookmarkHintShown = false
+                // a rotation or day/night rebuilds the screen: the reader did not leave
+                if (!a.isChangingConfigurations) scanDue = true
+            }
             override fun onActivityCreated(a: Activity, s: Bundle?) = Unit
             override fun onActivityResumed(a: Activity) = Unit
             override fun onActivityPaused(a: Activity) = Unit
@@ -69,6 +74,14 @@ class ReaderApp : Application() {
      * opened again, until "don't show again"). A rotation or moving between the app's screens is not a new opening.
      */
     var bookmarkHintShown = false
+
+    /**
+     * New files are looked for when the app is opened or come back to — not each time the list shows, e.g. on the
+     * way back from a booklet (owner, 2026-12-22: "אותי זה קצת עצבן שכל כניסה הוא סורק").
+     */
+    var scanDue = true
+    /** Which folders the last scan covered; changing them scans again. */
+    var scannedScope: String? = null
 
     companion object {
         fun applyTheme(settings: Settings) = AppCompatDelegate.setDefaultNightMode(

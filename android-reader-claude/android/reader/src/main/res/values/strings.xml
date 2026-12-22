@@ -153,4 +153,19 @@
     <string name="reader_soon">בבניה</string>
     <string name="scan_checking">מאתר קבצים במכשיר...</string>
     <string name="scan_done">סיימנו</string>
+    <!-- 2026-12-22. Approved: library_recent, scan_new_one, menu_folders (the window's approved name). The rest: DRAFT -->
+    <string name="library_recent">נקרא לאחרונה</string>
+    <string name="scan_new_one">קובץ חדש נכנס לרשימה</string>
+    <string name="scan_new_many">%1$d קבצים חדשים נכנסו לרשימה</string>
+    <string name="menu_folders">תיקיות לסריקת קבצים</string>
+    <string name="library_scan">סריקה</string>
+    <string name="view_files">קבצים</string>
+    <string name="view_folders">תיקיות</string>
+    <string name="folder_whatsapp">הורדות WhatsApp</string>
+    <string name="folder_download">הורדות</string>
+    <string name="folder_documents">מסמכים</string>
+    <string name="folder_other">מאפליקציות אחרות</string>
+    <string name="folder_files_one">קובץ אחד</string>
+    <string name="folder_files">%1$d קבצים</string>
+    <string name="today_topics">נושאי היום</string>
 </resources>

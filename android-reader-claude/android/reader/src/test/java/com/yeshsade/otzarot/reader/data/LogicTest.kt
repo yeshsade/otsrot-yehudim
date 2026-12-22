@@ -304,11 +304,8 @@ class LogicTest {
         assertEquals(listOf("a", "c", "b"), ids(SortOrder(SortOrder.By.PAGES)))              // most pages first
         assertEquals(listOf("b", "c", "a"), ids(SortOrder(SortOrder.By.PAGES, true)))
         assertEquals(listOf("c", "a", "b"), ids(SortOrder(SortOrder.By.LAST_READ)))
-        assertFalse(SortOrder.By.SIZE in SortOrder.offered(showSize = false))
-        assertTrue(SortOrder.By.SIZE in SortOrder.offered(showSize = true))
-        // size was chosen, then switched off in the settings: back to newest first
-        assertEquals(SortOrder.DEFAULT, SortOrder.restore("size", true, showSize = false))
-        assertEquals(SortOrder(SortOrder.By.NAME, true), SortOrder.restore("name", true, showSize = false))
+        assertEquals(SortOrder(SortOrder.By.SIZE, true), SortOrder.restore("size", true))
+        assertEquals(SortOrder(SortOrder.By.NAME, true), SortOrder.restore("name", true))
     }
 
     private fun mapJson(extra: String = "", schema: String = ProgressMap.SCHEMA) = """
@@ -396,5 +393,59 @@ class LogicTest {
         assertEquals("tuesday", OpenDay.choose(days, null, 2026, 11, 10, false))
         // a booklet without a Shabbat part: the whole week
         assertNull(OpenDay.choose(days - "saturday", "2026-11-08", 2026, 11, 14, true))
+    }
+
+    private fun mapOf855(edition: String) =
+        (ProgressMap.parse(javaClass.classLoader!!.getResource("map-855-$edition.json")!!.readText()) as ProgressMap.Result.Ok).map
+
+    @Test fun todaysTopicsInBothEditions() {
+        val topics = mapOf855("topics"); val days = mapOf855("days")
+        fun page(m: ProgressMap, topic: String, day: String) = DayTopics.of(m, day).first { it.topicId == topic }.page + 1
+        assertEquals(135, page(topics, "likutey_halakhot", "thursday"))
+        assertEquals(127, page(days, "likutey_halakhot", "thursday"))
+        assertEquals(114, page(topics, "tehillim", "thursday"))      // a page split between two days
+        assertEquals(159, page(topics, "shemot_tzadikim", "thursday")) // the second topic on one page
+        for (m in listOf(topics, days)) for (d in m.days) {
+            val list = DayTopics.of(m, d.id)
+            assertEquals("${d.id}: ${list.map { it.topicId }}", 13, list.size)
+            assertTrue(list.none { it.topicId == "day_note" || it.topicId == "contents" })
+        }
+        assertTrue(17 in DayTopics.dayStarts(days))   // Sunday's part starts on page 18
+        assertEquals(7, DayTopics.dayStarts(topics).size)
+    }
+
+    @Test fun todayOnlyInTheBookletsOwnWeek() {
+        val m = mapOf855("days") // its Sunday: 2027-01-17
+        assertEquals("thursday", DayTopics.day(m, "monday", 2027, 1, 21))
+        assertEquals("monday", DayTopics.day(m, "monday", 2027, 2, 3))  // another week: the day the reader is at
+        assertEquals("sunday", DayTopics.day(m, null, 2027, 1, 10))
+        assertEquals("saturday", DayTopics.day(m, null, 2027, 1, 25))
+    }
+
+    @Test fun skippingIsSeveralPagesInAShortTime() {
+        val w = SkipWatch()
+        assertFalse(w.moved(5, 0))
+        assertFalse(w.moved(6, 1000)); assertFalse(w.moved(7, 4000)); assertFalse(w.moved(8, 7000)) // reading on
+        assertFalse(w.moved(9, 7300)); assertTrue(w.moved(10, 7600))                             // three in 600 ms
+        w.reset(60); assertFalse(w.moved(61, 7700)); assertTrue(w.moved(90, 20000))              // a jump
+    }
+
+    @Test fun foldersWhatsAppFirstThenByNewestFile() {
+        fun d(id: String, path: String, at: Long) = Doc(id = id, uri = "file://$path", name = id, receivedAt = at, identity = "", originIdentity = "", kind = Doc.Kind.SOURCE)
+        val root = "/storage/emulated/0"; val wa = "$root/Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Documents"
+        val docs = listOf(d("a", "$root/Download/a.pdf", 50), d("b", "$root/Documents/b.pdf", 90), d("c", "$wa/c.pdf", 10),
+            d("e", "$wa/Private/e.pdf", 20), d("f", "$root/Download/f.pdf", 95), d("g", "$root/Books/Download/g.pdf", 1))
+        val groups = FolderGroups.of(docs) { FolderGroups.byPath(it.uri.removePrefix("file://"), root, listOf(wa)) }
+        assertEquals(listOf("WhatsApp", "Download", "Documents", "Download"), groups.map { it.place.name })
+        assertEquals(listOf("c", "e"), groups[0].docs.map { it.id })
+        assertEquals(listOf("a", "f"), groups[1].docs.map { it.id }) // the order of the list stays inside
+        assertEquals("Books", groups[3].place.parent); assertNull(groups[1].place.parent)
+    }
+
+    @Test fun recentlyReadIsTheLastThreeOpened() {
+        fun d(id: String, opened: Long) = Doc(id = id, uri = "file:///$id", name = id, receivedAt = 0, lastOpened = opened, identity = "", originIdentity = "", kind = Doc.Kind.SOURCE)
+        assertEquals(listOf("d", "b", "a"), RecentlyRead.of(listOf(d("a", 1), d("b", 5), d("c", 0), d("d", 9))).map { it.id })
+        assertEquals(listOf("d", "b", "e"), RecentlyRead.of(listOf(d("a", 1), d("b", 5), d("e", 3), d("d", 9))).map { it.id })
+        assertTrue(RecentlyRead.of(listOf(d("c", 0))).isEmpty())
     }
 }

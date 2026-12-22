@@ -54,6 +54,10 @@ class Intake(private val context: Context, private val library: Library, private
         }
     }
 
+    /** How many documents this object added to the list. */
+    var added = 0
+        private set
+
     /**
      * With access to all files: adds every PDF on the device that is not yet in the list, and drops
      * entries whose file is gone (e.g. WhatsApp cleared it). Content is only read later, when needed.
@@ -127,12 +131,12 @@ class Intake(private val context: Context, private val library: Library, private
     /** Adds new PDFs from the WhatsApp folder granted earlier (only used without access to all files). */
     fun scanFolder(): Int {
         val trees = WhatsAppFolder.grantedTrees(context, settings)
-        var added = 0
+        var changed = 0
         // files reached through a folder that was switched off leave the list
         for (doc in library.all()) {
             if (doc.kind != Doc.Kind.SOURCE) continue
             val tree = trees.firstOrNull { WhatsAppFolder.inTree(doc.uri, it) } ?: continue
-            if (!settings.folderOn(FolderScan.key(tree))) { library.remove(doc.id); added++ }
+            if (!settings.folderOn(FolderScan.key(tree))) { library.remove(doc.id); changed++ }
         }
         for (tree in trees) {
             if (!settings.folderOn(FolderScan.key(tree))) continue
@@ -141,10 +145,10 @@ class Intake(private val context: Context, private val library: Library, private
                 val identity = Identity.of(context, entry.uri) ?: continue
                 if (library.byIdentity(identity) != null) continue
                 add(entry.uri, entry.name, identity, Doc.Kind.SOURCE, null, receivedAt = entry.modified.takeIf { it > 0 }, size = entry.size)
-                added++
+                changed++
             }
         }
-        return added
+        return changed
     }
 
     private fun findInFolder(name: String, identity: String): Uri? {
@@ -164,6 +168,7 @@ class Intake(private val context: Context, private val library: Library, private
             kind = kind, sourceUri = source?.toString(), size = size,
         )
         library.upsert(doc)
+        added++
         return doc
     }
 
