@@ -14,7 +14,7 @@
     "gemara": 165
   },
   "gemara_review": {
-    "confirmed_by_owner": false,
+    "confirmed_by_owner": true,
     "day_runs": [
       {
         "day_id": "sunday",
@@ -45,6 +45,11 @@
         "day_id": "friday",
         "source_pages": [30, 31, 32, 33, 34, 35],
         "duplicate_amud": "a"
+      },
+      {
+        "day_id": "saturday",
+        "source_pages": [36, 37, 38, 39, 40, 41],
+        "duplicate_amud": "a"
       }
     ]
   },
@@ -64,6 +69,7 @@
     "gemara_review.tuesday": "Owner answered A for Tuesday interior source pages 14–19 (printed 16–21) on 2026-12-22; source amud identities independently agree.",
     "gemara_review.wednesday": "Owner answered no duplicate for Wednesday interior source pages 20–23 (printed 22–25) on 2026-12-22; source amud identities independently agree.",
     "gemara_review.thursday": "Owner answered B for Thursday interior source pages 24–29 (printed 26–31) on 2026-12-22; source amud identities independently agree.",
-    "gemara_review.friday": "Owner answered A for Friday interior source pages 30–35 (printed 32–37) on 2026-12-22; source amud identities independently agree."
+    "gemara_review.friday": "Owner answered A for Friday interior source pages 30–35 (printed 32–37) on 2026-12-22; source amud identities independently agree.",
+    "gemara_review.saturday": "Owner answered A for Saturday interior source pages 36–41 (printed 38–43) on 2026-12-22; source amud identities independently agree."
   }
 }
