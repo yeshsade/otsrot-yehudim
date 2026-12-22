@@ -40,6 +40,11 @@
         "day_id": "thursday",
         "source_pages": [24, 25, 26, 27, 28, 29],
         "duplicate_amud": "b"
+      },
+      {
+        "day_id": "friday",
+        "source_pages": [30, 31, 32, 33, 34, 35],
+        "duplicate_amud": "a"
       }
     ]
   },
@@ -58,6 +63,7 @@
     "gemara_review.monday": "Owner answered A for Monday interior source pages 8–13 (printed 10–15) on 2026-12-22; source amud identities independently agree.",
     "gemara_review.tuesday": "Owner answered A for Tuesday interior source pages 14–19 (printed 16–21) on 2026-12-22; source amud identities independently agree.",
     "gemara_review.wednesday": "Owner answered no duplicate for Wednesday interior source pages 20–23 (printed 22–25) on 2026-12-22; source amud identities independently agree.",
-    "gemara_review.thursday": "Owner answered B for Thursday interior source pages 24–29 (printed 26–31) on 2026-12-22; source amud identities independently agree."
+    "gemara_review.thursday": "Owner answered B for Thursday interior source pages 24–29 (printed 26–31) on 2026-12-22; source amud identities independently agree.",
+    "gemara_review.friday": "Owner answered A for Friday interior source pages 30–35 (printed 32–37) on 2026-12-22; source amud identities independently agree."
   }
 }
