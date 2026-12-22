@@ -18,7 +18,11 @@
       "page": 108,
       "printed_page": 110
     },
-    "likutey_halakhot": "not located",
+    "likutey_halakhot": {
+      "input": "interior",
+      "page": 116,
+      "printed_page": 118
+    },
     "gemara": {
       "input": "cover",
       "page": 3,
