@@ -92,14 +92,17 @@ class SharedGemaraBuildTests(unittest.TestCase):
                 backward = next(item for item in navigation if item['kind'] == 'previous')
                 self.assertEqual((forward['source'], forward['target']), (8, 10))
                 self.assertEqual((backward['source'], backward['target']), (10, 8))
+                previous_pairs = {(entry['source'], entry['target']) for entry in navigation
+                                  if entry['kind'] == 'previous'}
                 for page in pdf:
                     for link in page.get_links():
                         if link['kind'] != fitz.LINK_GOTO:
                             continue
-                        previous = page.number + 1 == 10 and link['page'] + 1 == 8
-                        expected_y = 530 if previous else 0
+                        previous = (page.number + 1, link['page'] + 1) in previous_pairs
+                        expected_y = pdf[link['page']].rect.height if previous else 0
                         self.assertAlmostEqual(link['to'].x, 0, places=2)
                         self.assertAlmostEqual(link['to'].y, expected_y, places=2)
+                self.assertEqual(pdf[backward['target'] - 1].rect.height, 530)
                 wrong = [dict(item) for item in navigation]
                 next(item for item in wrong if item['kind'] == 'next')['target'] = 11
                 with self.assertRaisesRegex(ValueError, 'reading day boundary'):

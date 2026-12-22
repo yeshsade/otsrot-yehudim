@@ -5,6 +5,7 @@ checker are supplied for the small source; writing, maps, links and validation
 use the real pipeline in both editions.
 """
 import contextlib
+from copy import deepcopy
 import io
 import json
 from pathlib import Path
@@ -32,7 +33,7 @@ class PreviousWeekCompletionTests(unittest.TestCase):
             folder = Path(folder)
             interior, cover = folder / 'source.pdf', folder / 'cover.pdf'
             with fitz.open() as source:
-                for n in range(8):
+                for n in range(9):
                     page = source.new_page(width=468, height=680)
                     for x in (60, 260):
                         for y in (70, 90, 110):
@@ -49,6 +50,7 @@ class PreviousWeekCompletionTests(unittest.TestCase):
                 source[0].insert_image(fitz.Rect(0, 400, 468, 680), stream=buffer.getvalue())
                 source.save(cover)
             owners = {i + 1: topic for i, topic in enumerate(topics * 2)}
+            owners[9] = 'tikkun_haklali'
             model = {'owners': owners, 'days': {'sunday': [1, 2, 3, 4]},
                      'contexts': {5: topics[0], 6: topics[1], 7: topics[2], 8: topics[3]},
                      'tehillim': {}}
@@ -66,9 +68,9 @@ class PreviousWeekCompletionTests(unittest.TestCase):
             for edition in ('days', 'topics'):
                 with self.subTest(edition=edition), \
                      patch.object(builder, 'discover', return_value={}), \
-                     patch.object(builder, 'model', return_value=model), \
+                     patch.object(builder, 'model', side_effect=lambda *_: deepcopy(model)), \
                      patch.object(builder, 'DAYS', [('sunday', 'יום ראשון')]), \
-                     patch.object(builder, 'IDS', topics), \
+                     patch.object(builder, 'IDS', topics + ['tikkun_haklali']), \
                      patch.object(builder, 'gemara_identity', return_value={'amud': 'a', 'key': 'amud_a'}), \
                      patch.object(builder.legacy, 'detect_circle_hex', return_value='#C3A181'), \
                      patch.object(builder.subprocess, 'run', side_effect=run), \
@@ -95,6 +97,8 @@ class PreviousWeekCompletionTests(unittest.TestCase):
                 audit = json.loads((output.parent / 'validation.json').read_text())
                 self.assertTrue(audit['previous_week_pages_have_no_checkboxes'])
                 self.assertTrue(audit['progress_checks_cover_current_week_only'])
+                self.assertTrue(audit['tikkun_replacement']['passed'])
+                self.assertEqual(audit['tikkun_replacement']['omitted_interior_pages'], [9])
 
     def test_topics_validator_rejects_appendix_and_skipped_initial_commentary(self):
         rows = [{'page': 1, 'topic_id': 'contents', 'week_offset': 0},

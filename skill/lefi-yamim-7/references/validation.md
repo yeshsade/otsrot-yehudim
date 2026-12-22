@@ -6,6 +6,8 @@ Required checks: unchanged source hashes; expected source coverage; source-text 
 
 Continuation links must target the complete adjacent daily subject run, including its opening and closing commentary pages. Forward links land at the top of the next run’s first page. Backward links land at the bottom of the previous run’s last page. TOC, day-card and return links land at the target top. Check these coordinates on the reopened PDF after shared-field joining, including unequal-height target pages. The audit records `internal_links_follow_reading_direction`.
 
+For Tikkun Haklali, verify every saved page against the approved replacement PDF in upload order at the booklet’s portrait size. Verify that the interior Tikkun pages were omitted, the TOC opens the first replacement page, and the replacement has zero widgets. Check that each pair of consecutive Tikkun pages has reciprocal links to the next page top and previous page bottom. The audit records `tikkun_replacement`.
+
 Previous-week completion pages retain content and reciprocal links but must have zero widgets and zero progress checks. The saved-PDF validator must reject both a `week_offset: -1` check and a check incorrectly labeled current-week whose page belongs to the previous week. This owner correction applies to every topic and both editions.
 
 Gemara source review must pass before layout, including duplication across daily boundaries. The saved-PDF map must contain exactly one progress unit for each actual amud on its confirmed day, including every physical copy. Reject two independent fields for a confirmed duplicate, missing copies, wrong-day assignment, or omitted commentary in the source partition. Save `qa/gemara-review.json` alongside the source model.

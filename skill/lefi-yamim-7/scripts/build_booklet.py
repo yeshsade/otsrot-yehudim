@@ -28,6 +28,7 @@ from generate_edition_label import make_label
 import build_lefi_yamim as legacy
 
 MAP_NAME = "otzarot-progress-map.v1.json"
+TIKKUN_PDF = ROOT / "assets/tikkun/tikkun-haklali.pdf"
 GROUPED = {"zohar", "likutey_halakhot", "sifrei_rabeinu"}
 NO_CONTINUATION = {"parsha", "tehillim", "tikkun_haklali", "introduction"}
 
@@ -115,11 +116,28 @@ def cover_label_rect(page, aspect):
     raise ValueError("No clear cover-label footprint; review before delivery")
 
 
+def stage_tikkun(source, owners, origins, replacement):
+    """Put the approved PDF in the study source index at booklet paper size."""
+    omitted = [n for n, topic in owners.items() if topic == "tikkun_haklali"]
+    for n in omitted:
+        del owners[n]
+    width, height = sorted((source[0].rect.width, source[0].rect.height))
+    with fitz.open(replacement) as original:
+        for index in range(len(original)):
+            page = source.new_page(width=width, height=height)
+            page.show_pdf_page(page.rect, original, index, keep_proportion=True)
+            number = page.number + 1
+            owners[number] = "tikkun_haklali"
+            origins[number] = {"input": "tikkun", "page": index + 1}
+    return {"omitted_interior_pages": omitted, "page_size_pt": [width, height],
+            "sha256": sha256(replacement)}
+
+
 def build(interior, cover, answers, output, checker, edition="days"):
     output = Path(output)
     if output.exists():
         raise ValueError("Output already exists; choose a fresh output path")
-    if output.resolve() in {Path(interior).resolve(), Path(cover).resolve()}:
+    if output.resolve() in {Path(interior).resolve(), Path(cover).resolve(), TIKKUN_PDF.resolve()}:
         raise ValueError("Never overwrite sources")
     fonts = audit_profile([answers.get("booklet", {}).get("parsha", ""),
                            answers.get("booklet", {}).get("date_label", "")])
@@ -137,10 +155,14 @@ def build(interior, cover, answers, output, checker, edition="days"):
     from source_staging import stage_cover_completions
     staged_base, resolved_answers, source_origins = stage_cover_completions(
         base, answers, source, cover_doc)
-    write_json(work / "source-origins.json", {
-        "interior_pages": base.get('total_original_pages', len(source) - len(source_origins)),
-        "appended_cover_pages": source_origins})
+    interior_pages = base.get("total_original_pages", len(source) - len(source_origins))
+    cover_origins = dict(source_origins)
     src = model(staged_base, resolved_answers, source)
+    tikkun = stage_tikkun(source, src["owners"], source_origins, TIKKUN_PDF)
+    write_json(work / "source-origins.json", {
+        "interior_pages": interior_pages, "appended_cover_pages": cover_origins,
+        "tikkun_replacement": {**tikkun, "appended_pages": {
+            n: origin for n, origin in source_origins.items() if origin["input"] == "tikkun"}}})
     booklet = answers["booklet"]
     issue, parsha = str(booklet["issue"]), booklet["parsha"]
     date_label = booklet["date_label"]
@@ -235,8 +257,8 @@ def build(interior, cover, answers, output, checker, edition="days"):
     write_json(work / "cover-orientation.json", cover_orientation)
     print(f"LAYOUT_PAGES={len(doc)}", flush=True)
 
-    # Every study source page survives; source raster introduction is intentionally
-    # omitted in the historical days layout but retained in the topics layout.
+    # Cover and Tikkun replacements are in the staged source index.
+    # The raster introduction is included in the topics edition.
     expected = set(src["owners"])
     if edition == "days":
         expected -= {n for n, topic in src["owners"].items() if topic == "introduction"}
@@ -421,6 +443,11 @@ def build(interior, cover, answers, output, checker, edition="days"):
                           (default_toc_config()["archive_url"], (264.1,600.9,414.5,627.1))]:
             doc[toc_number - 1].insert_link({"kind": fitz.LINK_URI, "from": fitz.Rect(rect), "uri": uri})
 
+    tikkun_numbers = segments["tikkun_haklali", None, 0]
+    for first, second in zip(tikkun_numbers, tikkun_numbers[1:]):
+        link(first, second, "next")
+        link(second, first, "previous")
+
     write_json(work / "navigation-placement-audit.json", {
         "passed": not button_conflicts, "policy": "fixed-anchors-checkbox-shrink-only",
         "planned_controls": len(links), "conflicts": button_conflicts})
@@ -485,8 +512,12 @@ def build(interior, cover, answers, output, checker, edition="days"):
     write_json(work / "progress-map.json", progress)
     write_json(work / "placement-manifest.json", checks)
     write_json(work / "navigation-manifest.json", links)
-    from validate_booklet import validate
+    from validate_booklet import validate, validate_tikkun_replacement
     audit = validate(final, source, src, checks, rows, links, inputs_before, interior, cover)
+    with fitz.open(final) as saved, fitz.open(TIKKUN_PDF) as original_tikkun:
+        audit["tikkun_replacement"] = validate_tikkun_replacement(saved, rows, original_tikkun, tikkun)
+    if sha256(TIKKUN_PDF) != tikkun["sha256"]:
+        raise ValueError("Tikkun replacement file changed during build")
     if edition == "topics":
         from validate_booklet import validate_topics_completions
         with fitz.open(final) as saved:

@@ -41,6 +41,14 @@ def validate_continuation_targets(rows, navigation):
         if link['kind'] not in {'previous', 'next'}:
             continue
         row = by_page[link['source']]
+        if row.get('source_input') == 'tikkun':
+            step = -1 if link['kind'] == 'previous' else 1
+            target = by_page.get(link['target'], {})
+            if (target.get('source_input') != 'tikkun'
+                    or target['source_input_page'] != row['source_input_page'] + step
+                    or target['page'] != row['page'] + step):
+                raise ValueError('Tikkun navigation must reach the adjacent replacement page')
+            continue
         topic_runs = runs[row['topic_id']]
         ordered = sorted(topic_runs)
         key = (row.get('week_offset', 0), days.get(row.get('day_id'), -1))
@@ -51,6 +59,43 @@ def validate_continuation_targets(rows, navigation):
         expected = max(target_run) if link['kind'] == 'previous' else min(target_run)
         if link['target'] != expected:
             raise ValueError('Continuation must reach the complete adjacent reading day boundary')
+
+
+def validate_tikkun_replacement(doc, rows, original, replacement):
+    """Compare the saved section with the uploaded PDF, in source order."""
+    section = [row for row in rows if row["topic_id"] == "tikkun_haklali"]
+    if not section or len(section) != len(original):
+        raise ValueError("Tikkun replacement page count differs from the approved PDF")
+    start = section[0]["page"]
+    omitted = set(replacement["omitted_interior_pages"])
+    if any(row.get("source_input") == "interior" and row["source_input_page"] in omitted for row in rows):
+        raise ValueError("Original interior Tikkun pages in replacement build")
+    contents = next(row["page"] for row in rows if row["topic_id"] == "contents")
+    if not any(link.get("kind") == fitz.LINK_GOTO and link["page"] == start - 1
+               for link in doc[contents - 1].get_links()):
+        raise ValueError("Contents must open the first Tikkun replacement page")
+    for index, (row, original_page) in enumerate(zip(section, original)):
+        if (row["page"] != start + index or row.get("source_input") != "tikkun"
+                or row.get("source_input_page") != index + 1):
+            raise ValueError("Tikkun replacement source order changed")
+        page = doc[row["page"] - 1]
+        if max(abs(a - b) for a, b in zip((page.rect.width, page.rect.height),
+                                         replacement["page_size_pt"])) > .02:
+            raise ValueError("Tikkun page does not match the booklet paper size")
+        if "".join(page.get_text().split()) != "".join(original_page.get_text().split()):
+            raise ValueError(f"Tikkun source text changed on page {index + 1}")
+        if any(page.widgets() or ()):
+            raise ValueError("Tikkun pages must not have progress checkboxes")
+        for kind, offset in (("previous", -1), ("next", 1)):
+            if not 0 <= index + offset < len(section):
+                continue
+            target = page.number + offset
+            matches = [link for link in page.get_links()
+                       if link.get("kind") == fitz.LINK_GOTO and link.get("page") == target]
+            if len(matches) != 1:
+                raise ValueError(f"Missing {kind} link between Tikkun pages")
+            validate_internal_destination(doc, matches[0], kind)
+    return {**replacement, "first_page": start, "pages": len(section), "passed": True}
 
 
 def validate_progress_scope(progress, placements, rows):
