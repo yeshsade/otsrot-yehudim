@@ -1,0 +1,26 @@
+{
+  "account_email": "036186699a@gmail.com",
+  "status": "verified",
+  "archive_folder_id": "1SkAKg5tYbnOnoWoaFMQ692_4ojd8GyGB",
+  "year_folder_id": "1r-08C5sVzq-FJy3qIG00QQ0GNHbji_9U",
+  "editions": {
+    "days": {
+      "path": "android-reader-gpt/downloads/mishpatim-857/857 משפטים — לפי ימים.pdf",
+      "size": 17071875,
+      "sha256": "e22c2152363cadff31a53dfb172aa1e45916c9306c18b296e44dff753d89a89b",
+      "folder_id": "1Ov0eLEXjT4Q6uSaXF9dUKZ_Lwm1bf7B1",
+      "file_id": "1T-vYdaNCDNb-C0I7G6IYC60ZrVcGUmXG",
+      "url": "https://drive.google.com/file/d/1T-vYdaNCDNb-C0I7G6IYC60ZrVcGUmXG/view?usp=drivesdk",
+      "drive_sha256": "e22c2152363cadff31a53dfb172aa1e45916c9306c18b296e44dff753d89a89b"
+    },
+    "topics": {
+      "path": "android-reader-gpt/downloads/mishpatim-857/857 משפטים — לפי נושאים.pdf",
+      "size": 18559979,
+      "sha256": "8efa203fba08b831821dc21dc88899f2a9e88ad73882d7707eb268339d7d4b24",
+      "folder_id": "1OzLVd0UwqpkST2td_SGMh-6ghhgFh5a1",
+      "file_id": "1sXU2gAgkmJVqSstgzBZxV4_UIrUDBSFY",
+      "url": "https://drive.google.com/file/d/1sXU2gAgkmJVqSstgzBZxV4_UIrUDBSFY/view?usp=drivesdk",
+      "drive_sha256": "8efa203fba08b831821dc21dc88899f2a9e88ad73882d7707eb268339d7d4b24"
+    }
+  }
+}

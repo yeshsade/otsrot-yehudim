@@ -16,5 +16,6 @@
       "sha256": "162302e2d2cc7783694e56421395ef2cbed20a596c78ab2b2451e71856abc4db"
     }
   },
-  "status": "awaiting_source_review"
+  "status": "source_copies_trashed; empty_folder_retained",
+  "cleanup_note": "Both temporary source copies moved to Drive Trash after delivery; folder list returned empty. The Drive connector rejected the folder URL for trash/delete, and the browser could not reach Drive."
 }

@@ -1,0 +1,256 @@
+{
+  "status": "passed",
+  "editions": {
+    "days": {
+      "pages": 183,
+      "checkbox_widgets": 837,
+      "logical_fields": 831,
+      "links": 331,
+      "source_sha256": "162302e2d2cc7783694e56421395ef2cbed20a596c78ab2b2451e71856abc4db",
+      "cover_sha256": "1fafdad841fa70c2d830e29584b0add7ef4bfdf0f986ac2ff6f94c475dcf34e7",
+      "output_sha256": "e22c2152363cadff31a53dfb172aa1e45916c9306c18b296e44dff753d89a89b",
+      "previous_week": {
+        "113": 179,
+        "165": 180,
+        "166": 181,
+        "167": 182
+      },
+      "gemara_shared_fields": [
+        {
+          "field": "vcheck_gemara_857_sunday_d970b03513889c8e",
+          "source_page": 3,
+          "pages": [
+            20,
+            22
+          ]
+        },
+        {
+          "field": "vcheck_gemara_857_monday_0b088d9050d22b14",
+          "source_page": 9,
+          "pages": [
+            43,
+            45
+          ]
+        },
+        {
+          "field": "vcheck_gemara_857_tuesday_ef2806f0c1669bff",
+          "source_page": 15,
+          "pages": [
+            66,
+            68
+          ]
+        },
+        {
+          "field": "vcheck_gemara_857_thursday_473d68487d14a10b",
+          "source_page": 26,
+          "pages": [
+            111,
+            113
+          ]
+        },
+        {
+          "field": "vcheck_gemara_857_friday_5fe0f8297ba625f8",
+          "source_page": 31,
+          "pages": [
+            133,
+            135
+          ]
+        },
+        {
+          "field": "vcheck_gemara_857_saturday_06829df9dcf38eea",
+          "source_page": 37,
+          "pages": [
+            156,
+            158
+          ]
+        }
+      ],
+      "tehillim_pages": [
+        {
+          "page": 32,
+          "source_page": 105,
+          "day_id": "sunday"
+        },
+        {
+          "page": 33,
+          "source_page": 106,
+          "day_id": "sunday"
+        },
+        {
+          "page": 55,
+          "source_page": 106,
+          "day_id": "monday"
+        },
+        {
+          "page": 56,
+          "source_page": 107,
+          "day_id": "monday"
+        },
+        {
+          "page": 78,
+          "source_page": 107,
+          "day_id": "tuesday"
+        },
+        {
+          "page": 79,
+          "source_page": 108,
+          "day_id": "tuesday"
+        },
+        {
+          "page": 99,
+          "source_page": 108,
+          "day_id": "wednesday"
+        },
+        {
+          "page": 100,
+          "source_page": 109,
+          "day_id": "wednesday"
+        },
+        {
+          "page": 122,
+          "source_page": 109,
+          "day_id": "thursday"
+        },
+        {
+          "page": 123,
+          "source_page": 110,
+          "day_id": "thursday"
+        },
+        {
+          "page": 145,
+          "source_page": 110,
+          "day_id": "friday"
+        },
+        {
+          "page": 146,
+          "source_page": 111,
+          "day_id": "friday"
+        },
+        {
+          "page": 168,
+          "source_page": 111,
+          "day_id": "saturday"
+        },
+        {
+          "page": 169,
+          "source_page": 112,
+          "day_id": "saturday"
+        }
+      ],
+      "validation_passed": true,
+      "independent_checker_passed": true
+    },
+    "topics": {
+      "pages": 170,
+      "checkbox_widgets": 837,
+      "logical_fields": 831,
+      "links": 193,
+      "source_sha256": "162302e2d2cc7783694e56421395ef2cbed20a596c78ab2b2451e71856abc4db",
+      "cover_sha256": "1fafdad841fa70c2d830e29584b0add7ef4bfdf0f986ac2ff6f94c475dcf34e7",
+      "output_sha256": "8efa203fba08b831821dc21dc88899f2a9e88ad73882d7707eb268339d7d4b24",
+      "previous_week": {
+        "165": 4,
+        "166": 87,
+        "113": 117,
+        "167": 125
+      },
+      "gemara_shared_fields": [
+        {
+          "field": "vcheck_gemara_857_sunday_d970b03513889c8e",
+          "source_page": 3,
+          "pages": [
+            6,
+            8
+          ]
+        },
+        {
+          "field": "vcheck_gemara_857_monday_0b088d9050d22b14",
+          "source_page": 9,
+          "pages": [
+            12,
+            14
+          ]
+        },
+        {
+          "field": "vcheck_gemara_857_tuesday_ef2806f0c1669bff",
+          "source_page": 15,
+          "pages": [
+            18,
+            20
+          ]
+        },
+        {
+          "field": "vcheck_gemara_857_thursday_473d68487d14a10b",
+          "source_page": 26,
+          "pages": [
+            29,
+            31
+          ]
+        },
+        {
+          "field": "vcheck_gemara_857_friday_5fe0f8297ba625f8",
+          "source_page": 31,
+          "pages": [
+            34,
+            36
+          ]
+        },
+        {
+          "field": "vcheck_gemara_857_saturday_06829df9dcf38eea",
+          "source_page": 37,
+          "pages": [
+            40,
+            42
+          ]
+        }
+      ],
+      "tehillim_pages": [
+        {
+          "page": 109,
+          "source_page": 105,
+          "day_id": "sunday"
+        },
+        {
+          "page": 110,
+          "source_page": 106,
+          "day_id": null
+        },
+        {
+          "page": 111,
+          "source_page": 107,
+          "day_id": null
+        },
+        {
+          "page": 112,
+          "source_page": 108,
+          "day_id": null
+        },
+        {
+          "page": 113,
+          "source_page": 109,
+          "day_id": null
+        },
+        {
+          "page": 114,
+          "source_page": 110,
+          "day_id": null
+        },
+        {
+          "page": 115,
+          "source_page": 111,
+          "day_id": null
+        },
+        {
+          "page": 116,
+          "source_page": 112,
+          "day_id": "saturday"
+        }
+      ],
+      "validation_passed": true,
+      "independent_checker_passed": true
+    }
+  },
+  "same_logical_checks_across_editions": true,
+  "unique_checks": 831,
+  "skill7_unit_tests": "81 passed"
+}

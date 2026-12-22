@@ -1,0 +1,11 @@
+{
+  "source_copy_ids_trashed": [
+    "1yoj6EptyZsW9gBW0hpWHMLHzK61sfaQk",
+    "1kRlOCWHl5EYcAxtWVO3Kp1-H2iE3QI81"
+  ],
+  "folder_id": "1OPY89KO2BJV-CFrsmSUbIFEK57M9xYlB",
+  "folder_contents_after_cleanup": [],
+  "folder_removed": false,
+  "reason": "Drive trash/delete connector rejected folder URLs as invalid; cloud browser failed with ERR_TUNNEL_CONNECTION_FAILED",
+  "final_delivery_unaffected": true
+}
