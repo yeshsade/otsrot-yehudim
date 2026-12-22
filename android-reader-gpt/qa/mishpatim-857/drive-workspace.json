@@ -1,0 +1,20 @@
+{
+  "account_email": "036186699a@gmail.com",
+  "folder_id": "1OPY89KO2BJV-CFrsmSUbIFEK57M9xYlB",
+  "folder_url": "https://drive.google.com/drive/folders/1OPY89KO2BJV-CFrsmSUbIFEK57M9xYlB",
+  "source_copies": {
+    "cover": {
+      "id": "1yoj6EptyZsW9gBW0hpWHMLHzK61sfaQk",
+      "url": "https://drive.google.com/file/d/1yoj6EptyZsW9gBW0hpWHMLHzK61sfaQk/view?usp=drivesdk",
+      "md5": "4a5d217a18856028d55663bf73a431f5",
+      "sha256": "1fafdad841fa70c2d830e29584b0add7ef4bfdf0f986ac2ff6f94c475dcf34e7"
+    },
+    "interior": {
+      "id": "1kRlOCWHl5EYcAxtWVO3Kp1-H2iE3QI81",
+      "url": "https://drive.google.com/file/d/1kRlOCWHl5EYcAxtWVO3Kp1-H2iE3QI81/view?usp=drivesdk",
+      "md5": "15f0022a34a3ad401cbbf8f88136baf8",
+      "sha256": "162302e2d2cc7783694e56421395ef2cbed20a596c78ab2b2451e71856abc4db"
+    }
+  },
+  "status": "awaiting_source_review"
+}
