@@ -1,0 +1,77 @@
+{
+  "source_sha256": "f0638020d7de4a678a79ab5cd4dd4d26acd058844e59651436375d7883e09bed",
+  "cover_sha256": "90771b6c56e1804afd16662fa23715fd3b4db8a9fcf1585b7531e279d441ab3f",
+  "booklet": {
+    "issue": "858",
+    "parsha": "תרומה",
+    "week_start": "2027-02-07",
+    "date_label": "ל׳ שבט – ו׳ אדר א׳ תשפ״ז"
+  },
+  "candidate_completions_not_yet_owner_confirmed": {
+    "mishnah_berurah": {
+      "input": "interior",
+      "page": 76,
+      "printed_page": 78
+    },
+    "likutey_moharan": {
+      "input": "interior",
+      "page": 108,
+      "printed_page": 110
+    },
+    "likutey_halakhot": "not located",
+    "gemara": {
+      "input": "cover",
+      "page": 3,
+      "printed_page": 163
+    }
+  },
+  "tehillim_review": {
+    "source_pages": [
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107
+    ],
+    "day_boundaries": [
+      {
+        "day_id": "sunday",
+        "source_page": 98
+      },
+      {
+        "day_id": "monday",
+        "source_page": 100
+      },
+      {
+        "day_id": "tuesday",
+        "source_page": 101
+      },
+      {
+        "day_id": "wednesday",
+        "source_page": 102
+      },
+      {
+        "day_id": "thursday",
+        "source_page": 104
+      },
+      {
+        "day_id": "friday",
+        "source_page": 105
+      },
+      {
+        "day_id": "saturday",
+        "source_page": 106
+      }
+    ],
+    "psalm_150_ends_on_source_page": 98,
+    "prayer_only_source_page": 99,
+    "next_week_sunday_tab_on_source_page": 107,
+    "notes": "Visual review of upright source pages. Psalm 150 completes on source 98; source 99 consists of the following prayers; Monday restarts with Psalm 1 on source 100. Future Sunday begins on source 107 and must not receive this week’s boxes."
+  },
+  "status": "owner_confirmation_in_progress"
+}
