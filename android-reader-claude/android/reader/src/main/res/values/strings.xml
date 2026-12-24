@@ -194,7 +194,12 @@
     <string name="pr_page_b">עמוד ב׳</string>
     <string name="pr_page_of">עמוד %1$s</string>
     <string name="pr_part_name">%1$s, עמוד %2$d, טור %3$d, חלק %4$d</string>
-    <string name="column_fit">טור</string>
+    <string name="column_fit">התאם טור למסך</string>
+    <string name="view_distance">מרחק מהתצוגה</string>
+    <string name="view_background">צבע הרקע</string>
+    <string name="first_look_title">בחר מראה</string>
+    <string name="first_look_hint">אפשר לשנות אחר כך בחץ למעלה</string>
+    <string name="first_look_go">המשך</string>
     <string name="column_next">הטור הבא</string>
     <string name="column_next_page">העמוד הבא</string>
 </resources>

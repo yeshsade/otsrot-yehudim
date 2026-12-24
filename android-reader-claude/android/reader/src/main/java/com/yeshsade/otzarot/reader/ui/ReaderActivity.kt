@@ -527,7 +527,7 @@ class ReaderActivity : AppCompatActivity() {
             override val now get() = pdfView.zoom
             override val max get() = pdfView.maxZoom
             override fun to(zoom: Float) = pdfView.zoomWithAnimation(zoom)
-        }, reading.offer(), closed = { chrome.used() }) { mode -> choosePage(mode) }
+        }, reading.offer(), closed = { chrome.used() }, rebuild = { saveNow(); recreate() }) { mode -> choosePage(mode) }
     }
     private var viewWaits = 0
 

@@ -372,8 +372,11 @@ class ProgressScreen(
     /** The boxes of [some] (a day, or all of a chosen day's): named ones in a row, or the columns as printed. */
     private fun boxes(card: LinearLayout, topic: ProgressMap.Topic, checks: List<ProgressMap.Check>, some: List<ProgressMap.Check>) {
         val labelled = some.any { it.label != null }
+        val drawn = some.any { it.rect != null }
         when {
-            labelled -> card.addView(namedBoxes(card, topic, checks, some))
+            // gemara: each amud a page of its own, as printed, two of them an open book (owner, 2026-12-25)
+            topic.id == GEMARA && labelled && !drawn -> gemara(card, topic, checks, some)
+            labelled && !drawn -> card.addView(namedBoxes(card, topic, checks, some))
             some.size == 1 -> card.addView(ui.row().apply { setPadding(0, ui.dp(10), 0, 0); addView(box(card, topic, checks, some[0])) })
             else -> for ((dayId, ofDay) in some.groupBy { it.dayId }) pages(card, topic, checks, dayId, ofDay)
         }
@@ -390,7 +393,8 @@ class ProgressScreen(
             card.addView(line)
             return
         }
-        val lying = across > 2
+        // a page wider than an upright one is printed lying down (Nach: two columns on a lying page)
+        val lying = across > 2 || map.checks.any { it.topicId == topic.id && (it.rect?.right ?: 0f) > UPRIGHT_WIDTH }
         val drawn = pages.mapIndexed { i, page ->
             val name = when {
                 pages.size == 1 -> map.day(dayId)?.label?.let { activity.getString(R.string.pr_page_of, it) } ?: activity.getString(R.string.pr_page_n, 1)
@@ -398,7 +402,14 @@ class ProgressScreen(
                 !lying && pages.size == 2 -> activity.getString(if (i == 0) R.string.pr_page_a else R.string.pr_page_b)
                 else -> activity.getString(R.string.pr_page_n, i + 1)
             }
-            PageDrawing.Page(name, (1..across).map { column ->
+            // how much of the page the study takes; under it, a commentary in smaller letters
+            val rects = page.mapNotNull { it.rect }
+            val study = if (rects.isEmpty()) 1f else {
+                val height = if (lying) UPRIGHT_WIDTH else UPRIGHT_HEIGHT
+                val top = rects.minOf { it.top }
+                ((rects.maxOf { it.bottom } - top) / (height - top - PAGE_FOOT)).coerceIn(.2f, 1f)
+            }
+            PageDrawing.Page(name, study = study, columns = (1..across).map { column ->
                 page.filter { it.column == column }.sortedBy { it.order }.mapIndexed { n, c ->
                     PageDrawing.Part(ticked[c.field] == true, activity.getString(R.string.pr_part_name, topic.label, i + 1, column, n + 1)) { view ->
                         val now = !view.checked
@@ -409,10 +420,29 @@ class ProgressScreen(
                 }
             })
         }
-        fun put(view: View) = card.addView(view, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(12); bottomMargin = ui.dp(4) })
+        fun put(view: View) = card.addView(view, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = ui.dp(12); bottomMargin = ui.dp(4) })
         card.clipChildren = false; card.clipToPadding = false
         if (lying) drawn.forEach { put(PageDrawing.lying(activity, ui, it)) }
         else drawn.chunked(2).forEach { two -> put(if (two.size == 2) PageDrawing.book(activity, ui, two[0], two[1]) else PageDrawing.upright(activity, ui, two[0])) }
+    }
+
+    /** The day's amudim of gemara, each drawn as its printed page, two of them an open book. */
+    private fun gemara(card: LinearLayout, topic: ProgressMap.Topic, all: List<ProgressMap.Check>, some: List<ProgressMap.Check>) {
+        val drawn = some.sortedBy { it.order }.mapIndexed { i, c ->
+            val name = shownLabel(c.label)
+            PageDrawing.Page(name, vilna = true, columns = listOf(listOf(
+                PageDrawing.Part(ticked[c.field] == true, activity.getString(R.string.pr_part_name, topic.label, i + 1, 1, 1)) { view ->
+                    val now = !view.checked
+                    change(mapOf(c.field to now))
+                    view.checked = now
+                    counters[card]?.forEach { it() }
+                })))
+        }
+        card.clipChildren = false; card.clipToPadding = false
+        drawn.chunked(2).forEach { two ->
+            card.addView(if (two.size == 2) PageDrawing.book(activity, ui, two[0], two[1]) else PageDrawing.upright(activity, ui, two[0]),
+                LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = ui.dp(12); bottomMargin = ui.dp(4) })
+        }
     }
 
     private fun namedBoxes(card: LinearLayout, topic: ProgressMap.Topic, checks: List<ProgressMap.Check>, some: List<ProgressMap.Check>): View {
@@ -679,6 +709,11 @@ class ProgressScreen(
     }
 
     companion object {
+        private const val GEMARA = "gemara"
+        /** The booklet's page in points: 467.7 wide, 680.3 tall when upright; the margin under the text. */
+        private const val UPRIGHT_WIDTH = 470f
+        private const val UPRIGHT_HEIGHT = 680.3f
+        private const val PAGE_FOOT = 28f
         const val UNDO_MS = 6000L
         private val BAR = Color.parseColor("#F7F5FC")
         private val OFF_INK = Color.parseColor("#4A3F86")

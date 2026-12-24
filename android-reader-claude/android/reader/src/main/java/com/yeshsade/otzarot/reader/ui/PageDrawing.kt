@@ -25,8 +25,12 @@ import android.widget.LinearLayout
 object PageDrawing {
     /** One part of a column. */
     class Part(val checked: Boolean, val words: String, val tap: (PartView) -> Unit)
-    /** A page: its name, and its columns from the right; a column may have fewer parts, or none. */
-    class Page(val name: String, val columns: List<List<Part>>)
+    /**
+     * A page: its name, and its columns from the right; a column may have fewer parts, or none. [study]: how much of the
+     * page's height the study takes; under it is a commentary in smaller letters (owner, 2026-12-24: "פסים דקים יותר
+     * לפירוש"). [vilna]: a page of gemara, the gemara in the middle and Rashi and Tosafot on its sides (2026-12-25).
+     */
+    class Page(val name: String, val columns: List<List<Part>>, val study: Float = 1f, val vilna: Boolean = false)
 
     private class Ink(val paper: Int, val strip: Int, val stripInk: Int, val cover: Int, val fold: Int, val foldMid: Int,
                       val line: Int, val lineOn: Int, val partOn: Int, val box: Int, val tick: Int, val edge: Int)
@@ -42,17 +46,18 @@ object PageDrawing {
             Looks.mix(paper, c.muted, .3f), Looks.mix(paper, c.accent, .6f), Looks.mix(paper, c.accent, .16f), c.accent, Looks.inkOver(c.accent), Looks.mix(paper, c.accent, .5f))
     }
 
-    /** Two facing pages, the first on the right. */
+    /** Two facing pages, the first on the right; each as tall as a real page for its width (owner, 2026-12-24). */
     fun book(context: Context, ui: Ui, right: Page, left: Page): View {
         val ink = ink(ui)
-        return ui.row().apply {
+        return Capped(context, ui.dp(440)).apply {
+            orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             isBaselineAligned = false; gravity = Gravity.TOP
             background = ui.plain(ink.cover, 16f)
             float(this, ui, 5)
             setPadding(ui.dp(7), ui.dp(7), ui.dp(7), ui.dp(10))
-            addView(sheet(context, ui, ink, right, PART, fold = 1), LinearLayout.LayoutParams(0, -1, 1f).apply { marginEnd = ui.dp(2) })
-            addView(sheet(context, ui, ink, left, PART, fold = -1), LinearLayout.LayoutParams(0, -1, 1f))
+            addView(sheet(context, ui, ink, right, fold = 1, lying = false), LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = ui.dp(2) })
+            addView(sheet(context, ui, ink, left, fold = -1, lying = false), LinearLayout.LayoutParams(0, -2, 1f))
         }
     }
 
@@ -60,18 +65,39 @@ object PageDrawing {
     fun upright(context: Context, ui: Ui, page: Page): View = ui.row().apply {
         gravity = Gravity.CENTER
         clipChildren = false; clipToPadding = false
-        addView(sheet(context, ui, ink(ui), page, PART, fold = 0), LinearLayout.LayoutParams(ui.dp(190), -2))
+        addView(sheet(context, ui, ink(ui), page, fold = 0, lying = false), LinearLayout.LayoutParams(ui.dp(190), -2))
     }
 
-    /** One page printed lying down: wide and low, over the whole card. */
-    fun lying(context: Context, ui: Ui, page: Page): View = sheet(context, ui, ink(ui), page, PART_LOW, fold = 0)
+    /** One page printed lying down: wide and low, as a real lying page, and never wider than the card. */
+    fun lying(context: Context, ui: Ui, page: Page): View = Capped(context, ui.dp(520)).apply {
+        orientation = LinearLayout.VERTICAL
+        clipChildren = false; clipToPadding = false
+        addView(sheet(context, ui, ink(ui), page, fold = 0, lying = true), LinearLayout.LayoutParams(-1, -2))
+    }
+
+    /** As wide as it may be, up to [most]; its parent puts it in the middle. */
+    private class Capped(context: Context, private val most: Int) : LinearLayout(context) {
+        override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+            val w = minOf(View.MeasureSpec.getSize(widthSpec), most)
+            super.onMeasure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), heightSpec)
+        }
+    }
+
+    /** The page under its name: as tall as the printed page for its width (467.7 × 680.3 points, upright or lying). */
+    private class Proportional(context: Context, private val ratio: Float) : LinearLayout(context) {
+        override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+            val w = View.MeasureSpec.getSize(widthSpec)
+            super.onMeasure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec((w * ratio).toInt(), View.MeasureSpec.EXACTLY))
+        }
+    }
 
     /** [fold]: 1 — the right page of a book, -1 — the left one, 0 — a sheet by itself. */
-    private fun sheet(context: Context, ui: Ui, ink: Ink, page: Page, part: Int, fold: Int): View {
+    private fun sheet(context: Context, ui: Ui, ink: Ink, page: Page, fold: Int, lying: Boolean): View {
         val soft = 12f; val sharp = 4f
         // clockwise from the top left
         val r = when (fold) { 1 -> listOf(sharp, soft, soft, sharp); -1 -> listOf(soft, sharp, sharp, soft); else -> List(4) { 6f } }.map { ui.dp(it).toFloat() }
         val edge = if (fold == 0) ui.dp(1.5f) else 0
+        val colors = ink.let { intArrayOf(it.line, it.lineOn, it.partOn, it.box, it.tick, it.paper, it.edge) }
         return ui.column().apply {
             tag = "page_drawing"
             background = Paper(ink, fold, r, edge.toFloat())
@@ -85,25 +111,55 @@ object PageDrawing {
                     cornerRadii = floatArrayOf(a, a, b, b, 0f, 0f, 0f, 0f)
                 }
             }, LinearLayout.LayoutParams(-1, -2))
-            val most = page.columns.maxOf { it.size }.coerceAtLeast(1)
-            addView(ui.row().apply {
-                // the first column is the rightmost, as printed, whatever the app's language
-                layoutDirection = View.LAYOUT_DIRECTION_RTL
-                gravity = Gravity.TOP; isBaselineAligned = false
-                setPadding(ui.dp(4), ui.dp(9), ui.dp(4), ui.dp(9))
-                page.columns.forEachIndexed { i, parts ->
-                    // the middle of a lying page is wider: there is the fold of the paper
-                    val gap = if (i == 0) 0 else if (page.columns.size > 2 && i == page.columns.size / 2) 18 else 7
-                    addView(ui.column().apply {
-                        minimumHeight = ui.dp(part) * most
-                        parts.forEachIndexed { n, p ->
-                            val place = if (parts.size == 1 || n == 0) 0f else if (n == parts.lastIndex) 1f else .5f
-                            addView(PartView(context, ui, ink.let { intArrayOf(it.line, it.lineOn, it.partOn, it.box, it.tick, it.paper) }, p,
-                                boxRight = i % 2 == 0, place = place, lines = if (part > 70) 5 else 4), LinearLayout.LayoutParams(-1, ui.dp(part)))
-                        }
-                    }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(gap) })
-                }
-            }, LinearLayout.LayoutParams(-1, -2))
+            val body = Proportional(context, if (lying) 467.7f / 680.3f * .92f else 680.3f / 467.7f * .92f).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(ui.dp(4), ui.dp(7), ui.dp(4), ui.dp(7))
+            }
+            if (page.vilna) {
+                val p = page.columns.firstOrNull()?.firstOrNull()
+                if (p != null) body.addView(PartView(context, ui, colors, p, boxRight = false, place = 1f, vilna = true), LinearLayout.LayoutParams(-1, 0, 1f))
+            } else {
+                val most = page.columns.maxOf { it.size }.coerceAtLeast(1)
+                val study = page.study.coerceIn(.2f, 1f)
+                body.addView(ui.row().apply {
+                    // the first column is the rightmost, as printed, whatever the app's language
+                    layoutDirection = View.LAYOUT_DIRECTION_RTL
+                    gravity = Gravity.TOP; isBaselineAligned = false
+                    page.columns.forEachIndexed { i, parts ->
+                        // the middle of a lying page is wider: there is the fold of the paper
+                        val gap = if (i == 0) 0 else if (page.columns.size > 2 && i == page.columns.size / 2) 18 else 7
+                        addView(ui.column().apply {
+                            weightSum = most.toFloat()
+                            parts.forEachIndexed { n, part ->
+                                val place = if (parts.size == 1 || n == 0) 0f else if (n == parts.lastIndex) 1f else .5f
+                                addView(PartView(context, ui, colors, part, boxRight = i % 2 == 0, place = place),
+                                    LinearLayout.LayoutParams(-1, 0, 1f).apply { bottomMargin = ui.dp(4) })
+                            }
+                        }, LinearLayout.LayoutParams(0, -1, 1f).apply { marginStart = ui.dp(gap) })
+                    }
+                }, LinearLayout.LayoutParams(-1, 0, study))
+                // the commentary under the study: thinner lines, not to be marked
+                if (study < .85f) body.addView(Commentary(context, ui, ink.line, page.columns.size), LinearLayout.LayoutParams(-1, 0, 1f - study).apply { topMargin = ui.dp(5) })
+            }
+            addView(body, LinearLayout.LayoutParams(-1, -2))
+        }
+    }
+
+    /** Thin lines for a commentary printed in smaller letters under the study, in the page's columns. */
+    @SuppressLint("ViewConstructor")
+    private class Commentary(context: Context, private val ui: Ui, private val color: Int, private val columns: Int) : View(context) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
+        override fun onDraw(canvas: Canvas) {
+            val u = ui.dp(1f).toFloat(); val w = width.toFloat(); val h = height.toFloat()
+            paint.color = color
+            val cols = if (columns > 2) 2 else columns.coerceAtLeast(1)
+            val gap = 9 * u; val cw = (w - gap * (cols - 1) - 6 * u) / cols
+            var y = 3 * u
+            while (y + 2 * u <= h - 2 * u) {
+                for (c in 0 until cols) { val x = 3 * u + c * (cw + gap); canvas.drawRoundRect(x, y, x + cw, y + 2 * u, u, u, paint) }
+                y += 5.5f * u
+            }
         }
     }
 
@@ -134,10 +190,14 @@ object PageDrawing {
         @Deprecated("Deprecated in Java") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
     }
 
-    /** A part of a column: its lines of text, its box in the outer margin, and all of it answers a tap. */
+    /**
+     * A part of a column: its lines of text and its box in the outer margin, on a raised tile, so it is plain that the
+     * whole part answers a tap (owner, 2026-12-25: "כל קטע הוא כפתור בולט"). [vilna]: a whole page of gemara.
+     * [ink]: line, line learned, part learned, box, tick, paper, edge.
+     */
     @SuppressLint("ViewConstructor")
     class PartView(context: Context, private val ui: Ui, private val ink: IntArray, private val part: Part,
-                   private val boxRight: Boolean, private val place: Float, private val lines: Int) : View(context) {
+                   private val boxRight: Boolean, private val place: Float, private val vilna: Boolean = false) : View(context) {
         var checked = part.checked
             set(v) { field = v; describe(); invalidate() }
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
@@ -149,26 +209,60 @@ object PageDrawing {
         }
         private fun describe() { contentDescription = part.words + if (checked) " ✓" else "" }
 
+        private fun lines(x0: Float, x1: Float, y0: Float, y1: Float, thick: Float, step: Float) {
+            var y = y0
+            while (y + thick <= y1) { canvas?.drawRoundRect(x0, y, x1, y + thick, thick / 2, thick / 2, paint); y += step }
+        }
+        private var canvas: Canvas? = null
+
         override fun onDraw(canvas: Canvas) {
+            this.canvas = canvas
             val u = ui.dp(1f).toFloat(); val w = width.toFloat(); val h = height.toFloat()
             paint.style = Paint.Style.FILL
-            if (checked) { paint.color = ink[2]; canvas.drawRoundRect(0f, u, w, h - u, 7 * u, 7 * u, paint) }
-            val side = 23 * u; val pad = 3 * u
-            // the text
-            val from = if (boxRight) pad else pad + side + 5 * u
-            val to = if (boxRight) w - pad - side - 5 * u else w - pad
-            paint.color = if (checked) ink[1] else ink[0]
-            val first = 9 * u; val last = h - 13 * u
-            for (i in 0 until lines) {
-                val y = first + (last - first) * i / (lines - 1)
-                canvas.drawRoundRect(from, y, to, y + 4 * u, 2 * u, 2 * u, paint)
+            // the raised tile: its shadow, its face and a thin edge
+            val r = 7 * u; val drop = 2 * u
+            paint.color = Looks.mix(ink[6], 0xFF000000.toInt(), .18f)
+            canvas.drawRoundRect(u, u + drop, w - u, h - u, r, r, paint)
+            paint.color = if (checked) ink[2] else Looks.mix(ink[5], ink[2], .35f)
+            canvas.drawRoundRect(u, u, w - u, h - u - drop, r, r, paint)
+            paint.style = Paint.Style.STROKE; paint.strokeWidth = u; paint.color = Looks.mix(ink[6], ink[5], .35f)
+            canvas.drawRoundRect(u * 1.5f, u * 1.5f, w - u * 1.5f, h - u * 1.5f - drop, r, r, paint)
+            paint.style = Paint.Style.FILL
+            val side = (if (vilna) 22 else 21) * u; val pad = 5 * u
+            val bottom = h - drop - pad
+            val strong = if (checked) ink[1] else Looks.mix(ink[0], 0xFF000000.toInt(), .22f)
+            val soft = if (checked) ink[1] else ink[0]
+            if (vilna) {
+                // the gemara in the middle, Rashi and Tosafot on its sides, a few lines across under them, the box low on the left
+                val top = pad + 2 * u
+                val sideW = (w - 2 * pad) * .24f; val gap = 4 * u
+                val l0 = pad; val r1 = w - pad
+                val cl = l0 + sideW + gap; val cr = r1 - sideW - gap
+                paint.color = strong
+                canvas.drawRoundRect(cl + (cr - cl) * .28f, top, cr - (cr - cl) * .28f, top + 5 * u, 2 * u, 2 * u, paint)
+                val under = bottom - side - 6 * u
+                lines(cl, cr, top + 10 * u, under - 18 * u, 3.5f * u, 7.5f * u)
+                paint.color = soft
+                lines(l0, cl - gap, top + 10 * u, under - 18 * u, 2 * u, 4.5f * u)
+                lines(cr + gap, r1, top + 10 * u, under - 18 * u, 2 * u, 4.5f * u)
+                lines(l0, r1, under - 12 * u, under, 2 * u, 4.5f * u)
+            } else {
+                val from = if (boxRight) pad else pad + side + 5 * u
+                val to = if (boxRight) w - pad - side - 5 * u else w - pad
+                paint.color = soft
+                val first = pad + 3 * u; val last = bottom - 4 * u
+                val n = ((last - first) / (8 * u)).toInt().coerceIn(1, 9)
+                for (i in 0 until n) {
+                    val y = if (n == 1) first else first + (last - first - 3.5f * u) * i / (n - 1)
+                    canvas.drawRoundRect(from, y, to, y + 3.5f * u, 2 * u, 2 * u, paint)
+                }
             }
             // the box
             val x = if (boxRight) w - pad - side else pad
-            val y = 3 * u + (h - 6 * u - side) * place
-            val r = 7 * u; val line = 2 * u
+            val y = pad + (bottom - pad - side) * place
+            val br = 6 * u; val line = 2 * u
             paint.color = if (checked) ink[3] else ink[5]
-            canvas.drawRoundRect(x, y, x + side, y + side, r, r, paint)
+            canvas.drawRoundRect(x, y, x + side, y + side, br, br, paint)
             paint.style = Paint.Style.STROKE
             if (checked) {
                 paint.color = ink[4]; paint.strokeWidth = 2.4f * u
@@ -176,11 +270,9 @@ object PageDrawing {
                 canvas.drawPath(tick, paint)
             } else {
                 paint.color = ink[3]; paint.strokeWidth = line
-                canvas.drawRoundRect(x + line / 2, y + line / 2, x + side - line / 2, y + side - line / 2, r - line / 2, r - line / 2, paint)
+                canvas.drawRoundRect(x + line / 2, y + line / 2, x + side - line / 2, y + side - line / 2, br - line / 2, br - line / 2, paint)
             }
+            this.canvas = null
         }
     }
-
-    private const val PART = 78
-    private const val PART_LOW = 56
 }

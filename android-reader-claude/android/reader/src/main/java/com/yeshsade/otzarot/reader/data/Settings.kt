@@ -111,6 +111,10 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(SORT_REVERSED, false)
         set(v) = prefs.edit().putBoolean(SORT_REVERSED, v).apply()
     val sortOrder get() = SortOrder.restore(sort, sortReversed)
+    /** "בחר מראה" was shown once, at the first opening (owner, 2026-12-25). */
+    var lookAsked: Boolean
+        get() = prefs.getBoolean(LOOK_ASKED, false)
+        set(v) = prefs.edit().putBoolean(LOOK_ASKED, v).apply()
     /** The list as files or as folders (owner, 2026-12-22); the choice is kept. */
     var libraryFolders: Boolean
         get() = prefs.getBoolean(LIBRARY_FOLDERS, false)
@@ -239,6 +243,7 @@ class Settings(context: Context) {
         const val BM_HORIZONTAL = "bookmark_horizontal"
         const val SORT_REVERSED = "sort_reversed"
         const val LIBRARY_FOLDERS = "library_folders"
+        const val LOOK_ASKED = "look_asked"
         const val OPENED_ON = "opened_on"
         const val BM_HINT_NEVER = "bookmark_hint_never"
     }

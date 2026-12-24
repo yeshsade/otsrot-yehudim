@@ -8,6 +8,12 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
@@ -29,50 +35,57 @@ import com.yeshsade.otzarot.reader.data.PageMode
 import com.yeshsade.otzarot.reader.data.ZoomSteps
 
 /**
- * What the arrow in the top bar opens (owner, 2026-12-24: "במקום הירח יהיה חץ ללמטה. לחיצה פותחת אפשרויות"): a small
- * panel right under it. While reading: the six page modes, and the magnifiers with the size between them; it stays
- * open while they are tapped. On the other screens: night, and the theme. A touch beside it only closes it.
+ * What the arrow in the top bar opens (owner, 2026-12-24: "במקום הירח יהיה חץ ללמטה. לחיצה פותחת אפשרויות"; 2026-12-25:
+ * "חץ שלוחצים עליו ונופל רשימה של כדורים וליד כל אחד כתוב השם"): balls falling from the arrow, each with its name
+ * written in the air beside it; a tap on a ball opens its choices under the name. While reading: the distance (minus,
+ * plus), the background colour, the column, and the theme. On the other screens: night, and the theme. A touch beside
+ * them only closes them.
  */
 @SuppressLint("ViewConstructor", "RtlHardcoded")
 class ViewPanel private constructor(private val activity: Activity, private val ui: Ui, private val arrow: View,
                                     private val closed: () -> Unit) : FrameLayout(activity) {
-    /** "טור": one column on the whole screen, and back to the whole page. [can] false: this study's size is not known yet. */
+    /** "התאם טור למסך": one column on the whole screen, and back to the whole page. [can] false: this study's size is not known yet. */
     class Fit(val on: Boolean, val can: Boolean, val tap: () -> Unit)
     /** The page's size on the reading screen. */
     interface Zoom { val now: Float; val max: Float; fun to(zoom: Float) }
 
-    private val box = ui.column().apply {
-        tag = "view_panel"
-        background = ui.rounded(ui.colors.card, 24f, border = if (ui.night) ui.colors.border else null)
-        elevation = ui.dp(12).toFloat()
-        isClickable = true
-        setPadding(ui.dp(12), ui.dp(18), ui.dp(12), ui.dp(16))
-    }
+    /** The screen behind the balls darkens a little, so the words written in the air can be read. */
+    private val shade = View(activity).apply { setBackgroundColor(0x6B1C1440) }
+    /** The balls, one under the other, falling from the arrow (owner, 2026-12-25: "כדורים באוויר", style ד3). */
+    private val box = ui.column().apply { tag = "view_panel"; clipChildren = false; clipToPadding = false }
+    private val items = mutableListOf<LinearLayout>()
+    private val narrow = activity.resources.configuration.screenWidthDp < 420
 
     private fun open() {
         val content = activity.findViewById<ViewGroup>(android.R.id.content)
         val at = IntArray(2); arrow.getLocationInWindow(at)
-        // the top bar may still be sliding in: the panel belongs where the arrow will rest
+        // the top bar may still be sliding in: the balls belong where the arrow will rest
         var up: View? = arrow
         while (up != null) { at[1] -= up.translationY.toInt(); up = up.parent as? View }
         val home = IntArray(2); content.getLocationInWindow(home)
-        addView(box, LayoutParams(box.layoutParams?.width ?: -2, -2, Gravity.TOP or Gravity.LEFT).apply {
-            leftMargin = ui.dp(12); topMargin = at[1] - home[1] + arrow.height + ui.dp(12)
+        val below = at[1] - home[1] + arrow.height
+        clipChildren = false
+        addView(shade, LayoutParams(-1, -1).apply { topMargin = below + ui.dp(6) })
+        addView(box, LayoutParams(-2, -2).apply {
+            leftMargin = (at[0] - home[0] + arrow.width / 2 - ui.dp(BALL / 2)).coerceAtLeast(ui.dp(8)); topMargin = below + ui.dp(14)
         })
         // above everything on the screen, whatever its height
         elevation = ui.dp(20).toFloat(); outlineProvider = null
         content.addView(this, LayoutParams(-1, -1))
         arrow.animate().rotation(180f).setDuration(160).start()
-        box.pivotX = ui.dp(60).toFloat(); box.pivotY = 0f
-        box.scaleX = .7f; box.scaleY = .3f; box.alpha = 0f
-        box.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(180).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+        shade.alpha = 0f; shade.animate().alpha(1f).setDuration(180).start()
+        items.forEachIndexed { i, row ->
+            row.translationY = -ui.dp(40f).toFloat() * (i + 1); row.alpha = 0f
+            row.animate().translationY(0f).alpha(1f).setStartDelay(30L * i).setDuration(220)
+                .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+        }
     }
 
     fun close() {
         if (parent == null || !open) return
         open = false
         arrow.animate().rotation(0f).setDuration(160).start()
-        box.animate().scaleX(.7f).scaleY(.3f).alpha(0f).setDuration(130).withEndAction { (parent as? ViewGroup)?.removeView(this) }.start()
+        animate().alpha(0f).setDuration(140).withEndAction { (parent as? ViewGroup)?.removeView(this) }.start()
         closed()
     }
     var open = true
@@ -84,34 +97,121 @@ class ViewPanel private constructor(private val activity: Activity, private val 
         return true
     }
 
-    private fun icon(resource: Int, words: String, on: Boolean, name: String, action: () -> Unit) = ui.column().apply {
-        gravity = Gravity.CENTER_HORIZONTAL
-        tag = name
-        contentDescription = words; isSelected = on; isClickable = true; isFocusable = true
-        addView(ImageView(activity).apply {
-            setImageResource(resource)
-            imageTintList = ColorStateList.valueOf(if (on) ui.onAccent else ui.colors.accent)
-            background = ui.rounded(if (on) ui.colors.accent else ui.colors.selection, 20f)
-            setPadding(ui.dp(17), ui.dp(17), ui.dp(17), ui.dp(17))
-        }, LinearLayout.LayoutParams(ui.dp(62), ui.dp(62)))
-        addView(ui.label(words, 16f, ui.colors.ink, true).apply { gravity = Gravity.CENTER; setPadding(0, ui.dp(8), 0, 0) }, LinearLayout.LayoutParams(-1, -2))
-        setOnClickListener { action() }
+    /** Words written straight in the air: white, with a soft dark glow under them. */
+    private fun air(words: String, size: Float, bold: Boolean = true) = ui.label(words, size, Color.WHITE, bold).apply {
+        setShadowLayer(ui.dp(4f).toFloat(), 0f, ui.dp(1f).toFloat(), 0xCC140C3C.toInt())
+        textDirection = View.TEXT_DIRECTION_LOCALE
+    }
+
+    /** A ball with something on it: an icon, a letter or a sign. */
+    private fun ball(size: Int, on: Boolean, inside: View) = FrameLayout(activity).apply {
+        background = Ball(ui.dp(1f).toFloat(), on)
+        elevation = ui.dp(if (size >= BALL) 9f else 6f).toFloat()
+        outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+        addView(inside, LayoutParams(-2, -2, Gravity.CENTER))
+        layoutParams = LinearLayout.LayoutParams(ui.dp(size), ui.dp(size))
+    }
+
+    private fun icon(resource: Int, size: Int) = ImageView(activity).apply {
+        setImageResource(resource); imageTintList = ColorStateList.valueOf(Color.WHITE)
+        layoutParams = LayoutParams(ui.dp(size), ui.dp(size))
+    }
+
+    /**
+     * One ball and its name beside it. A ball with [options] opens them under its name (and closes the others); a ball
+     * without them does its work at once.
+     */
+    private fun item(name: String, words: String, inside: View, on: Boolean = false, enabled: Boolean = true,
+                     options: View? = null, tap: (() -> Unit)? = null): LinearLayout {
+        val row = ui.row().apply {
+            layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.TOP
+            clipChildren = false; clipToPadding = false
+            setPadding(0, 0, 0, ui.dp(18))
+        }
+        val ballView = ball(BALL, on, inside).apply {
+            tag = name; contentDescription = words; isSelected = on; isClickable = true; isFocusable = true
+            isEnabled = enabled; alpha = if (enabled) 1f else .45f
+        }
+        val side = ui.column().apply { layoutDirection = View.LAYOUT_DIRECTION_LOCALE; setPadding(ui.dp(16), ui.dp(18), ui.dp(8), 0) }
+        val label = air(words, 21f).apply { isClickable = enabled; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+        side.addView(label, LinearLayout.LayoutParams(-2, -2))
+        options?.let { it.visibility = View.GONE; side.addView(it, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(10) }) }
+        val act = {
+            if (options != null) {
+                val show = options.visibility != View.VISIBLE
+                items.forEach { other -> (other.getTag(R.id.view_panel_options) as? View)?.visibility = View.GONE; (other.getChildAt(0)?.background as? Ball)?.ring = false; other.getChildAt(0)?.invalidate() }
+                options.visibility = if (show) View.VISIBLE else View.GONE
+                (ballView.background as? Ball)?.ring = show || on; ballView.invalidate()
+            } else tap?.invoke()
+        }
+        if (enabled) { ballView.setOnClickListener { act() }; label.setOnClickListener { act() } }
+        row.setTag(R.id.view_panel_options, options)
+        row.addView(ballView)
+        row.addView(side, LinearLayout.LayoutParams(-2, -2))
+        items += row
+        box.addView(row, LinearLayout.LayoutParams(-2, -2))
+        return row
+    }
+
+    /** Several small balls with their names under them, in as many rows as the screen needs. */
+    private fun choices(count: Int, cell: Int, make: (Int) -> View): View {
+        val perRow = if (narrow) minOf(count, maxOf(3, (activity.resources.configuration.screenWidthDp - 120) / cell)) else count
+        val all = ui.column()
+        (0 until count).chunked(perRow).forEachIndexed { n, some ->
+            val line = ui.row().apply { gravity = Gravity.TOP; if (n > 0) setPadding(0, ui.dp(8), 0, 0) }
+            some.forEach { line.addView(make(it), LinearLayout.LayoutParams(ui.dp(cell), -2)) }
+            all.addView(line)
+        }
+        return all
     }
 
     /** The list, the settings: night, and the theme. */
     private fun fillApp() {
         val settings = activity.app.settings
-        val line = ui.row().apply { gravity = Gravity.TOP }
-        line.addView(icon(R.drawable.otzr_ic_moon, activity.getString(R.string.view_night), settings.night, "view_night") {
-            // with a theme this screen keeps its colours, so the panel stays to show that the night is on
+        item("view_night", activity.getString(R.string.view_night), icon(R.drawable.otzr_ic_moon, 30), on = settings.night) {
+            // with a theme this screen keeps its colours, so the balls stay to show that the night is on
             settings.night = !settings.night
             again = activity.javaClass
             ReaderApp.applyTheme(settings)
-        }, LinearLayout.LayoutParams(ui.dp(88), -2))
-        line.addView(icon(R.drawable.ic_look, activity.getString(R.string.look_title), false, "view_look") {
-            close(); LookChooser.show(activity, ui)
-        }, LinearLayout.LayoutParams(ui.dp(100), -2))
-        box.addView(line)
+        }
+        lookItem { activity.recreate() }
+    }
+
+    /** "ערכת נושא": a small ball in each theme's colours, with its name. */
+    private fun lookItem(rebuild: () -> Unit) {
+        val settings = activity.app.settings
+        val looks = listOf<Pair<String, Look?>>(Looks.DEFAULT to null) + Looks.all.map { it.id to it }
+        val options = choices(looks.size, 62) { i ->
+            val (id, look) = looks[i]
+            val on = settings.look == id
+            val words = activity.getString(look?.name ?: R.string.look_default)
+            ui.column().apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                tag = "look_$id"; contentDescription = words; isSelected = on; isClickable = true; isFocusable = true
+                val dot = View(activity).apply {
+                    background = android.graphics.drawable.LayerDrawable(arrayOf(
+                        Panel(look?.header ?: Grad.plain(0xFF342C69.toInt()), radii = FloatArray(4) { ui.dp(21f).toFloat() }),
+                        Gloss(),
+                    ))
+                    elevation = ui.dp(4f).toFloat(); outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+                    clipToOutline = true
+                }
+                val ring = FrameLayout(activity).apply {
+                    if (on) background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setStroke(ui.dp(3), Color.WHITE) }
+                    setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4))
+                    addView(dot, LayoutParams(ui.dp(42), ui.dp(42)))
+                }
+                addView(ring, LinearLayout.LayoutParams(-2, -2))
+                addView(air(words, 12f, on).apply { gravity = Gravity.CENTER; maxLines = 2; setPadding(0, ui.dp(3), 0, 0) }, LinearLayout.LayoutParams(-1, -2))
+                setOnClickListener {
+                    if (on) return@setOnClickListener
+                    settings.look = id
+                    again = activity.javaClass
+                    rebuild()
+                }
+            }
+        }
+        item("view_look", activity.getString(R.string.look_title), icon(R.drawable.ic_look, 30), options = options)
     }
 
     private lateinit var percent: TextView
@@ -119,68 +219,63 @@ class ViewPanel private constructor(private val activity: Activity, private val 
     private lateinit var plus: View
     private var wanted = 1f
 
-    /** The reading screen: the page modes, and under them the size. */
-    private fun fillReader(zoom: Zoom, fit: Fit?, choose: (PageMode) -> Unit) {
-        val names = mapOf(PageMode.WHITE to R.string.mode_white, PageMode.CREAM to R.string.mode_cream, PageMode.SEPIA to R.string.mode_sepia,
-            PageMode.GREEN to R.string.mode_green, PageMode.GRAY to R.string.mode_gray, PageMode.NIGHT to R.string.mode_night)
-        // six in a row where there is room for them; on a narrow phone two rows of three
-        val screen = activity.resources.configuration.screenWidthDp
-        val oneRow = screen >= 6 * 60 + 24 + 24
-        val cell = if (oneRow) 60 else minOf(92, (screen - 48) / 3)
-        (box.layoutParams ?: LayoutParams(-2, -2)).let { it.width = ui.dp((if (oneRow) 6 else 3) * cell + 24); box.layoutParams = it }
-        val painters = mutableListOf<() -> Unit>()
-        PageMode.entries.chunked(if (oneRow) 6 else 3).forEachIndexed { n, some ->
-            val line = ui.row().apply { gravity = Gravity.TOP; if (n > 0) setPadding(0, ui.dp(16), 0, 0) }
-            for (mode in some) {
-                val words = activity.getString(names.getValue(mode))
-                val circle = ui.label(activity.getString(R.string.mode_letter), 20f, mode.ink, true).apply { gravity = Gravity.CENTER }
-                val name = ui.label(words, 13f, ui.colors.ink).apply { gravity = Gravity.CENTER; maxLines = 1; setPadding(0, ui.dp(4), 0, 0) }
-                val item = ui.column().apply {
-                    gravity = Gravity.CENTER_HORIZONTAL
-                    tag = "mode_" + mode.key; contentDescription = words; isClickable = true; isFocusable = true
-                    addView(circle, LinearLayout.LayoutParams(ui.dp(56), ui.dp(56)))
-                    addView(name, LinearLayout.LayoutParams(-1, -2))
-                    setOnClickListener { choose(mode); painters.forEach { it() } }
-                }
-                val paint = {
-                    val on = activity.app.settings.readingMode == mode
-                    // the chosen one has a ring round it, with a gap
-                    circle.background = Ring(mode.paper, if (on) ui.colors.accent else 0, ui.dp(1).toFloat())
-                    name.typeface = if (on) ui.medium else ui.font
-                    item.isSelected = on
-                }
-                paint(); painters += paint
-                line.addView(item, LinearLayout.LayoutParams(ui.dp(cell), -2))
-            }
-            box.addView(line)
-        }
-        box.addView(View(activity).apply { setBackgroundColor(ui.colors.border) }, LinearLayout.LayoutParams(-1, ui.dp(1)).apply { setMargins(ui.dp(4), ui.dp(16), ui.dp(4), ui.dp(14)) })
-        val line = ui.row().apply { layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER }
-        fun magnifier(resource: Int, words: Int, up: Boolean) = ImageView(activity).apply {
-            setImageResource(resource)
-            imageTintList = ColorStateList.valueOf(ui.colors.accent)
-            background = RippleDrawable(ColorStateList.valueOf(0x33888888), ui.rounded(ui.colors.selection, 18f), null)
-            setPadding(ui.dp(17), ui.dp(13), ui.dp(17), ui.dp(13))
+    /** The reading screen: the distance, the background colour, the column, and the theme. */
+    private fun fillReader(zoom: Zoom, fit: Fit?, choose: (PageMode) -> Unit, rebuild: () -> Unit) {
+        // the distance: a small ball of minus and one of plus, the size between them; it stays open while they are tapped
+        val size = ui.row().apply { layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER_VERTICAL }
+        fun sign(text: String, words: Int, up: Boolean) = ball(54, false, air(text, 28f).apply { setShadowLayer(0f, 0f, 0f, 0) }).apply {
             contentDescription = activity.getString(words); isClickable = true; isFocusable = true
             tag = if (up) "zoom_in" else "zoom_out"
             setOnClickListener { wanted = ZoomSteps.next(wanted, up, zoom.max); zoom.to(wanted); showSize(zoom) }
         }
-        minus = magnifier(R.drawable.ic_zoom_out, R.string.zoom_out, false); plus = magnifier(R.drawable.ic_zoom_in, R.string.zoom_in, true)
-        percent = ui.label("", 20f, ui.colors.ink, true).apply { gravity = Gravity.CENTER; tag = "zoom_percent"; textDirection = View.TEXT_DIRECTION_LTR }
-        line.addView(minus, LinearLayout.LayoutParams(ui.dp(62), ui.dp(54)))
-        line.addView(percent, LinearLayout.LayoutParams(ui.dp(112), -2))
-        line.addView(plus, LinearLayout.LayoutParams(ui.dp(62), ui.dp(54)))
-        box.addView(line, LinearLayout.LayoutParams(-1, -2))
-        if (fit != null) box.addView(ui.row().apply {
-            gravity = Gravity.CENTER; minimumHeight = ui.dp(54)
-            tag = "column_fit"; contentDescription = activity.getString(R.string.column_fit); isSelected = fit.on
-            isClickable = true; isFocusable = true; isEnabled = fit.can; alpha = if (fit.can) 1f else .4f
-            val ink = if (fit.on) ui.colors.buttonInk else ui.colors.accent
-            background = RippleDrawable(ColorStateList.valueOf(0x33888888), ui.rounded(if (fit.on) ui.colors.button else ui.colors.selection, 18f), null)
-            addView(ImageView(activity).apply { setImageResource(R.drawable.ic_column); imageTintList = ColorStateList.valueOf(ink) }, LinearLayout.LayoutParams(ui.dp(26), ui.dp(26)).apply { marginEnd = ui.dp(10) })
-            addView(ui.label(activity.getString(R.string.column_fit), 17f, ink, true))
-            setOnClickListener { close(); fit.tap() }
-        }, LinearLayout.LayoutParams(-1, ui.dp(54)).apply { setMargins(ui.dp(4), ui.dp(12), ui.dp(4), 0) })
+        minus = sign("−", R.string.zoom_out, false); plus = sign("+", R.string.zoom_in, true)
+        percent = air("", 22f).apply { gravity = Gravity.CENTER; tag = "zoom_percent"; textDirection = View.TEXT_DIRECTION_LTR }
+        size.addView(minus)
+        size.addView(percent, LinearLayout.LayoutParams(ui.dp(86), -2))
+        size.addView(plus)
+        item("ball_size", activity.getString(R.string.view_distance), icon(R.drawable.ic_zoom_in, 34), options = size)
+
+        // the background colour: the six papers
+        val names = mapOf(PageMode.WHITE to R.string.mode_white, PageMode.CREAM to R.string.mode_cream, PageMode.SEPIA to R.string.mode_sepia,
+            PageMode.GREEN to R.string.mode_green, PageMode.GRAY to R.string.mode_gray, PageMode.NIGHT to R.string.mode_night)
+        val painters = mutableListOf<() -> Unit>()
+        val modes = PageMode.entries
+        val chosen = activity.app.settings.readingMode
+        val letter = ui.label(activity.getString(R.string.mode_letter), 16f, chosen.ink, true).apply {
+            gravity = Gravity.CENTER
+            background = Ring(chosen.paper, 0, ui.dp(1).toFloat(), small = true)
+            layoutParams = LayoutParams(ui.dp(32), ui.dp(32))
+        }
+        val papers = choices(modes.size, 60) { i ->
+            val mode = modes[i]
+            val words = activity.getString(names.getValue(mode))
+            val circle = ui.label(activity.getString(R.string.mode_letter), 20f, mode.ink, true).apply { gravity = Gravity.CENTER }
+            val name = air(words, 13f, false).apply { gravity = Gravity.CENTER; maxLines = 1; setPadding(0, ui.dp(4), 0, 0) }
+            val cell = ui.column().apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                tag = "mode_" + mode.key; contentDescription = words; isClickable = true; isFocusable = true
+                addView(circle, LinearLayout.LayoutParams(ui.dp(56), ui.dp(56)))
+                addView(name, LinearLayout.LayoutParams(-1, -2))
+                setOnClickListener { choose(mode); painters.forEach { it() } }
+            }
+            val paint = {
+                val on = activity.app.settings.readingMode == mode
+                // the chosen one has a white ring round it, with a gap
+                circle.background = Ring(mode.paper, if (on) Color.WHITE else 0, ui.dp(1).toFloat())
+                name.typeface = if (on) ui.medium else ui.font
+                cell.isSelected = on
+            }
+            paint(); painters += paint
+            cell
+        }
+        painters += { val now = activity.app.settings.readingMode; letter.setTextColor(now.ink); letter.background = Ring(now.paper, 0, ui.dp(1).toFloat(), small = true) }
+        item("ball_mode", activity.getString(R.string.view_background), letter, options = papers)
+
+        // the column: at once, no choices under it
+        if (fit != null) item("column_fit", activity.getString(R.string.column_fit), icon(R.drawable.ic_column, 32), on = fit.on, enabled = fit.can) {
+            close(); fit.tap()
+        }
+        lookItem(rebuild)
         wanted = zoom.now
         showSize(zoom)
     }
@@ -190,14 +285,77 @@ class ViewPanel private constructor(private val activity: Activity, private val 
         for ((view, can) in listOf(minus to (wanted > 1.001f), plus to (wanted < zoom.max - .001f))) { view.isEnabled = can; view.alpha = if (can) 1f else .4f }
     }
 
-    /** A circle of paper; when chosen, smaller inside a ring. */
-    private class Ring(private val paper: Int, private val ring: Int, private val unit: Float) : Drawable() {
-        private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    /**
+     * The ball of style ד3 (owner, 2026-12-25): blue-violet, lit from the upper left, dark at its edges, a soft gloss and a
+     * small bright spot above, a bluish light low at the back. [ring]: a white ring, while chosen or open.
+     */
+    private class Ball(private val u: Float, var ring: Boolean) : Drawable() {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val clip = Path()
         override fun draw(canvas: Canvas) {
-            val x = bounds.exactCenterX(); val y = bounds.exactCenterY(); val r = 23 * unit
-            paint.style = android.graphics.Paint.Style.FILL; paint.color = paper
+            val b = bounds; val w = b.width().toFloat(); val h = b.height().toFloat()
+            val x0 = b.left.toFloat(); val y0 = b.top.toFloat(); val r = minOf(w, h) / 2
+            val cx = x0 + w / 2; val cy = y0 + h / 2
+            clip.reset(); clip.addCircle(cx, cy, r, Path.Direction.CW)
+            canvas.save(); canvas.clipPath(clip)
+            val far = w * .955f
+            paint.shader = RadialGradient(x0 + w * .35f, y0 + h * .30f, far,
+                intArrayOf(0xFFC9D6FF.toInt(), 0xFF7D90F2.toInt(), 0xFF4F5FD6.toInt(), 0xFF2B2A86.toInt(), 0xFF15134A.toInt()),
+                floatArrayOf(0f, .18f, .45f, .78f, 1f), Shader.TileMode.CLAMP)
+            canvas.drawCircle(cx, cy, r, paint)
+            // the edges a little darker still, low and to the right
+            paint.shader = RadialGradient(x0 + w * .42f, y0 + h * .38f, r * 1.15f, intArrayOf(0x00050528, 0x00050528, 0x8C050528.toInt()),
+                floatArrayOf(0f, .62f, 1f), Shader.TileMode.CLAMP)
+            canvas.drawCircle(cx, cy, r, paint)
+            // the light at the back, low on the right
+            paint.shader = RadialGradient(x0 + w * .70f, y0 + h * .92f, far * .32f, intArrayOf(0x8CAAC8FF.toInt(), 0x00AAC8FF), null, Shader.TileMode.CLAMP)
+            canvas.drawCircle(cx, cy, r, paint)
+            // the soft gloss above
+            val gloss = RectF(x0 + w * .16f, y0 + h * .06f, x0 + w * .76f, y0 + h * .40f)
+            paint.shader = LinearGradient(0f, gloss.top, 0f, gloss.bottom, 0x73FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP)
+            canvas.drawOval(gloss, paint)
+            // and the small bright spot
+            paint.shader = RadialGradient(x0 + w * .35f, y0 + h * .22f, w * .11f, intArrayOf(0xF2FFFFFF.toInt(), 0x00FFFFFF), null, Shader.TileMode.CLAMP)
+            canvas.drawCircle(x0 + w * .35f, y0 + h * .22f, w * .11f, paint)
+            paint.shader = null
+            canvas.restore()
+            if (ring) {
+                paint.style = Paint.Style.STROKE; paint.strokeWidth = 3 * u; paint.color = 0xE6FFFFFF.toInt()
+                canvas.drawCircle(cx, cy, r - 1.5f * u, paint)
+                paint.style = Paint.Style.FILL
+            }
+        }
+        override fun getOutline(outline: android.graphics.Outline) = outline.setOval(bounds)
+        override fun setAlpha(alpha: Int) = Unit
+        override fun setColorFilter(filter: android.graphics.ColorFilter?) = Unit
+        @Deprecated("Deprecated in Java") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+    }
+
+    /** The same soft gloss on a theme's small ball. */
+    private class Gloss : Drawable() {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        override fun draw(canvas: Canvas) {
+            val b = bounds; val w = b.width().toFloat(); val h = b.height().toFloat()
+            val gloss = RectF(b.left + w * .16f, b.top + h * .06f, b.left + w * .76f, b.top + h * .42f)
+            paint.shader = LinearGradient(0f, gloss.top, 0f, gloss.bottom, 0x80FFFFFF.toInt(), 0x00FFFFFF, Shader.TileMode.CLAMP)
+            canvas.drawOval(gloss, paint)
+            paint.shader = RadialGradient(b.left + w * .5f, b.top + h * .5f, w * .5f, intArrayOf(0x00000000, 0x00000000, 0x59000000), floatArrayOf(0f, .65f, 1f), Shader.TileMode.CLAMP)
+            canvas.drawCircle(b.left + w / 2, b.top + h / 2, w / 2, paint)
+        }
+        override fun getOutline(outline: android.graphics.Outline) = outline.setOval(bounds)
+        override fun setAlpha(alpha: Int) = Unit
+        override fun setColorFilter(filter: android.graphics.ColorFilter?) = Unit
+        @Deprecated("Deprecated in Java") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+    }
+
+    /** A circle of paper; when chosen, smaller inside a ring. */
+    private class Ring(private val paper: Int, private val ring: Int, private val unit: Float, private val small: Boolean = false) : Drawable() {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        override fun draw(canvas: Canvas) {
+            val x = bounds.exactCenterX(); val y = bounds.exactCenterY(); val r = if (small) minOf(bounds.width(), bounds.height()) / 2f - unit else 23 * unit
+            paint.style = Paint.Style.FILL; paint.color = paper
             canvas.drawCircle(x, y, r, paint)
-            paint.style = android.graphics.Paint.Style.STROKE; paint.strokeWidth = unit; paint.color = 0xFFBDB7CF.toInt()
+            paint.style = Paint.Style.STROKE; paint.strokeWidth = if (small) 1.5f * unit else unit; paint.color = if (small) Color.WHITE else 0xFFBDB7CF.toInt()
             canvas.drawCircle(x, y, r - unit / 2, paint)
             if (ring != 0) { paint.strokeWidth = 3 * unit; paint.color = ring; canvas.drawCircle(x, y, 26.4f * unit, paint) }
         }
@@ -207,17 +365,18 @@ class ViewPanel private constructor(private val activity: Activity, private val 
     }
 
     companion object {
-        /** A choice rebuilt this screen: the panel opens again on it, so the reader goes on from where he was. */
+        private const val BALL = 66
+        /** A choice rebuilt this screen: the balls open again on it, so the reader goes on from where he was. */
         private var again: Class<out Activity>? = null
 
         fun forApp(activity: Activity, ui: Ui, arrow: View) = ViewPanel(activity, ui, arrow) {}.apply { fillApp(); open() }
 
-        fun forReader(activity: Activity, ui: Ui, arrow: View, zoom: Zoom, fit: Fit?, closed: () -> Unit, choose: (PageMode) -> Unit) =
-            ViewPanel(activity, ui, arrow, closed).apply { fillReader(zoom, fit, choose); open() }
+        fun forReader(activity: Activity, ui: Ui, arrow: View, zoom: Zoom, fit: Fit?, closed: () -> Unit, rebuild: () -> Unit, choose: (PageMode) -> Unit) =
+            ViewPanel(activity, ui, arrow, closed).apply { fillReader(zoom, fit, choose, rebuild); open() }
 
         fun keepOpen(activity: Activity) { again = activity.javaClass }
 
-        /** Whether the panel was open when this screen was built anew; asked once. */
+        /** Whether the balls were open when this screen was built anew; asked once. */
         fun wasOpen(activity: Activity): Boolean = (again == activity.javaClass).also { if (it) again = null }
     }
 }
@@ -271,6 +430,8 @@ object LookChooser {
         return dialog
     }
 
+    fun preview(context: Context, ui: Ui, look: Look?): View = Preview(context, ui, look)
+
     /** The list in small: the top bar, two files and the round button, in the theme's own gradients. */
     private class Preview(context: Context, private val ui: Ui, look: Look?) : View(context) {
         private fun plain(color: String) = Grad("180deg, $color 0%, $color 100%")
@@ -300,5 +461,81 @@ object LookChooser {
         }
 
         override fun onDraw(canvas: Canvas) { back.draw(canvas); top.draw(canvas); cards.forEach { it.draw(canvas) }; button.draw(canvas) }
+    }
+}
+
+/**
+ * "בחר מראה" (owner, 2026-12-25): the first time the app is opened, every theme with its small picture, so the reader
+ * learns there are themes before he ever opens the arrow. Its words are the owner's approved ones.
+ */
+object FirstLook {
+    /** The open window (for tests). */
+    var last: Dialog? = null
+        private set
+
+    fun show(activity: Activity, ui: Ui): Dialog {
+        val settings = activity.app.settings
+        var chosen = settings.look
+        val dialog = Dialog(activity, android.R.style.Theme_Material_Light_NoActionBar_Fullscreen)
+        val root = ui.column().apply { background = ui.canvasBack(); tag = "first_look" }
+        root.addView(ui.column().apply {
+            background = ui.rounded(ui.colors.header, 26f, bottomOnly = true)
+            setPadding(ui.dp(24), ui.dp(40), ui.dp(24), ui.dp(20))
+            addView(ui.label(activity.getString(R.string.first_look_title), 28f, ui.headerInk, true).apply { typeface = ui.heading; textDirection = View.TEXT_DIRECTION_LOCALE })
+            addView(ui.label(activity.getString(R.string.first_look_hint), 15f, (ui.headerInk and 0xFFFFFF) or 0xD9000000.toInt()).apply {
+                setPadding(0, ui.dp(6), 0, 0); textDirection = View.TEXT_DIRECTION_LOCALE
+            })
+        }, LinearLayout.LayoutParams(-1, -2))
+        val list = ui.column().apply { setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(8)) }
+        val rows = mutableListOf<Pair<String, LinearLayout>>()
+        fun paint() = rows.forEach { (id, row) ->
+            val on = chosen == id
+            row.isSelected = on
+            row.background = if (on) ui.rounded(ui.colors.selection, 16f) else null
+            (row.getChildAt(0) as RadioButton).apply { isChecked = on; buttonTintList = ColorStateList.valueOf(if (on) ui.colors.accent else ui.colors.muted) }
+            (row.getChildAt(1) as TextView).typeface = if (on) ui.medium else ui.font
+        }
+        fun row(id: String, name: Int, look: Look?) {
+            val row = ui.row().apply {
+                tag = "first_look_$id"; contentDescription = activity.getString(name)
+                minimumHeight = ui.dp(58); isClickable = true; isFocusable = true
+                setPadding(ui.dp(10), 0, ui.dp(14), 0)
+                addView(RadioButton(activity).apply {
+                    isClickable = false; isFocusable = false; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }, LinearLayout.LayoutParams(ui.dp(40), ui.dp(42)))
+                addView(ui.label(activity.getString(name), 17f, ui.onCanvas), LinearLayout.LayoutParams(0, -2, 1f))
+                addView(LookChooser.preview(activity, ui, look), LinearLayout.LayoutParams(ui.dp(76), ui.dp(50)))
+                setOnClickListener { chosen = id; paint() }
+            }
+            rows += id to row
+            list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ui.dp(2) })
+        }
+        fun line() = list.addView(View(activity).apply { setBackgroundColor(ui.colors.border) }, LinearLayout.LayoutParams(-1, ui.dp(1)).apply { setMargins(ui.dp(14), ui.dp(6), ui.dp(14), ui.dp(6)) })
+        row(Looks.DEFAULT, R.string.look_default, null)
+        list.addView(ui.label(activity.getString(R.string.look_blacks), 14f, ui.onCanvasAccent, true).apply { setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(4)) })
+        Looks.all.filter { it.black }.forEach { row(it.id, it.name, it) }
+        line()
+        Looks.all.filter { !it.black }.forEach { row(it.id, it.name, it) }
+        paint()
+        root.addView(ScrollView(activity).apply { addView(list) }, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(ui.label(activity.getString(R.string.first_look_go), 18f, ui.colors.buttonInk, true).apply {
+            tag = "first_look_go"; gravity = Gravity.CENTER; isClickable = true; isFocusable = true
+            background = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), ui.rounded(ui.colors.button, 28f), null)
+            elevation = ui.dp(5).toFloat()
+            setOnClickListener {
+                settings.lookAsked = true
+                dialog.dismiss()
+                if (chosen != settings.look) { settings.look = chosen; activity.recreate() }
+            }
+        }, LinearLayout.LayoutParams(-1, ui.dp(56)).apply { setMargins(ui.dp(20), ui.dp(10), ui.dp(20), ui.dp(24)) })
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            v.setPadding(bars.left, 0, bars.right, bars.bottom); insets
+        }
+        dialog.setContentView(root)
+        dialog.setCancelable(false)
+        dialog.show()
+        last = dialog
+        return dialog
     }
 }

@@ -76,6 +76,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             app.settings.whatsAppPromptDismissed = true
             val booklet = ReadOnlyPdfProvider.uri("booklet-1.pdf")
             val original = digest(booklet)
@@ -216,6 +217,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             for (night in listOf(false, true)) {
                 runOnMainSync {
                     app.settings.language = "he"
@@ -254,6 +256,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             app.settings.allFilesPromptDismissed = true
             check(com.yeshsade.otzarot.reader.data.AllFiles.granted(targetContext)) { "all-files access not granted" }
             record("Access to all files is on")
@@ -331,6 +334,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             app.settings.whatsAppPromptDismissed = true
             app.settings.allFilesPromptDismissed = true
             var reader = openShared(ReadOnlyPdfProvider.uri("booklet-1.pdf"))
@@ -499,6 +503,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             runOnMainSync {
                 app.settings.language = "he"
                 androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("he"))
@@ -545,6 +550,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             val s = app.settings
             s.allFilesPromptDismissed = true; s.whatsAppPromptDismissed = true; s.language = "he"
             onMainChecked { androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("he")) }
@@ -674,6 +680,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             app.settings.allFilesPromptDismissed = true; app.settings.whatsAppPromptDismissed = true; app.settings.bookmarkHintNever = true
             var reader = openShared(ReadOnlyPdfProvider.uri("map-booklet.pdf"))
             waitLoaded(reader)
@@ -746,6 +753,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             val s = app.settings
             s.whatsAppPromptDismissed = true; s.allFilesPromptDismissed = true
             s.frameMode = com.yeshsade.otzarot.reader.data.FramePolicy.AUTO; s.frameSeconds = 3
@@ -924,6 +932,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             app.settings.language = "he" // the settings screen takes its wording language from here
             onMainChecked { androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("he")) }
             app.settings.frameMode = com.yeshsade.otzarot.reader.data.FramePolicy.TAP // screenshots of the reader with its top bar
@@ -1203,6 +1212,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             app.settings.whatsAppPromptDismissed = true
             app.settings.language = "he"
             onMainChecked { androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("he")) }
@@ -1221,6 +1231,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             app.settings.whatsAppPromptDismissed = true
             app.settings.frameMode = com.yeshsade.otzarot.reader.data.FramePolicy.TAP
             val reader = openDoc()
@@ -1260,6 +1271,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             app.settings.whatsAppPromptDismissed = true
             val first = openShared(ReadOnlyPdfProvider.uri("booklet-1.pdf"))
             waitLoaded(first)
@@ -1300,6 +1312,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             app.settings.whatsAppPromptDismissed = true
             val reader = openShared(ReadOnlyPdfProvider.uri("booklet-1.pdf"))
             waitLoaded(reader)
@@ -1342,6 +1355,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             app.settings.whatsAppPromptDismissed = true; app.settings.bookmarkHintNever = true
             app.settings.language = "he"
             onMainChecked { androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("he")) }
@@ -1385,6 +1399,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             app.settings.whatsAppPromptDismissed = true; app.settings.bookmarkHintNever = true
             app.settings.language = "he"
             onMainChecked { androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("he")) }
@@ -1611,6 +1626,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             app.settings.whatsAppPromptDismissed = true; app.settings.bookmarkHintNever = true
             app.settings.language = "he"
             app.settings.pages = arguments("pages") ?: app.settings.pages
@@ -1699,6 +1715,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             val s = app.settings
             s.whatsAppPromptDismissed = true; s.allFilesPromptDismissed = true; s.bookmarkHintNever = true; s.language = "he"
             s.frameMode = com.yeshsade.otzarot.reader.data.FramePolicy.TAP
@@ -1845,6 +1862,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             val s = app.settings
             s.whatsAppPromptDismissed = true; s.allFilesPromptDismissed = true; s.language = "he"
             onMainChecked { androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("he")) }
@@ -1883,6 +1901,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             val s = app.settings
             s.whatsAppPromptDismissed = true; s.allFilesPromptDismissed = true; s.language = "he"
             s.sort = "received"; s.sortReversed = false; s.look = "default"; s.libraryFolders = false; s.folderChoices = emptyMap(); s.scanOnlyChosen = false
@@ -2021,6 +2040,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             val s = app.settings
             s.whatsAppPromptDismissed = true; s.allFilesPromptDismissed = true; s.language = "he"; s.resume = "last"
             s.night = arguments("night") == "1"
@@ -2119,6 +2139,7 @@ class LeanProbe : Instrumentation() {
 
     private fun fresh(night: Boolean = false) {
         waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+        app.settings.lookAsked = true
         watch()
         val s = app.settings
         s.whatsAppPromptDismissed = true; s.allFilesPromptDismissed = true; s.language = "he"; s.resume = "last"
@@ -2164,11 +2185,10 @@ class LeanProbe : Instrumentation() {
             // the arrow, the panel, the chooser
             onMainChecked { tag<View>("arrow_button")!!.performClick() }; settle(900)
             onMainChecked { check(tag<View>("view_night") != null && tag<View>("view_look") != null); snapshot(seen<LibraryActivity>()!!, "panel-list.png") }
-            onMainChecked { tag<View>("view_look")!!.performClick() }; settle(1500)
-            onMainChecked { val w = com.yeshsade.otzarot.reader.ui.LookChooser.last!!.window!!.decorView
-                check(w.findViewWithTag<View>("look_default").isSelected && w.findViewWithTag<View>("look_sunset") != null); snapshotView(w, "chooser.png") }
-            record("The arrow opens night and theme; the chooser holds every theme")
-            onMainChecked { com.yeshsade.otzarot.reader.ui.LookChooser.last!!.window!!.decorView.findViewWithTag<View>("look_sapphire").performClick() }
+            onMainChecked { tag<View>("view_look")!!.performClick() }; settle(1000)
+            onMainChecked { check(tag<View>("look_default")!!.isSelected && tag<View>("look_sunset") != null); snapshot(seen<LibraryActivity>()!!, "chooser.png") }
+            record("The arrow opens night and theme; the theme's ball holds every theme")
+            onMainChecked { tag<View>("look_sapphire")!!.performClick() }
             waitFor("the theme is on", 20_000) { s.look == "sapphire" && seen<LibraryActivity>()?.let { field<com.yeshsade.otzarot.reader.ui.Ui>(it, "ui").look?.id } == "sapphire" }
             record("Choosing a theme changes the list at once")
             for (id in (arguments("only")?.split(',') ?: (listOf("default") + com.yeshsade.otzarot.reader.ui.Looks.all.map { it.id }))) {
@@ -2206,14 +2226,15 @@ class LeanProbe : Instrumentation() {
             fresh()
             val s = app.settings
             fun settle(ms: Long = 2500) { SystemClock.sleep(ms); waitForIdleSync() }
-            s.look = "sunset" // the reading screen must not show it
+            s.look = "sunset" // the frames of the reading screen show it, never the page
             val first = openDoc(); waitLoaded(first)
             fun reader() = seen<ReaderActivity>()!!
             fun <T : View> tag(t: String): T? = reader().window.decorView.findViewWithTag(t)
-            onMainChecked { check(field<com.yeshsade.otzarot.reader.ui.Ui>(reader(), "ui").look == null) { "the theme reached the reading screen" } }
+            onMainChecked { check(field<com.yeshsade.otzarot.reader.ui.Ui>(reader(), "ui").look?.id == s.look.takeIf { it != "default" }) { "the theme is not on the reading screen's frames" } }
             arguments("page")?.let { p -> onMainChecked { pdfView(reader()).jumpTo(p.toInt() - 1, false) }; settle(4000) }
             onMainChecked { tag<View>("arrow_button")!!.performClick() }; settle(1200)
             onMainChecked { snapshot(reader(), "panel-read.png") }
+            onMainChecked { tag<View>("ball_size")!!.performClick() }; settle(700)
             for ((n, size) in listOf(1 to 110, 2 to 120, 3 to 130)) {
                 onMainChecked { tag<View>("zoom_in")!!.performClick() }; settle(900)
                 onMainChecked { check(tag<android.widget.TextView>("zoom_percent")!!.text == "$size%"); check(Math.abs(pdfView(reader()).zoom - size / 100f) < .01f) { "zoom ${pdfView(reader()).zoom} after $n" } }
@@ -2223,7 +2244,9 @@ class LeanProbe : Instrumentation() {
             repeat(3) { onMainChecked { tag<View>("zoom_out")!!.performClick() } }; settle(1200)
             onMainChecked { check(Math.abs(pdfView(reader()).zoom - 1f) < .01f); check(!tag<View>("zoom_out")!!.isEnabled) }
             record("The magnifiers go by 10%, the panel stays, and 100% is the whole page")
+            onMainChecked { tag<View>("ball_mode")!!.performClick() }; settle(700)
             for (mode in com.yeshsade.otzarot.reader.data.PageMode.entries) {
+                onMainChecked { if (tag<View>("mode_" + mode.key)?.isShown != true) tag<View>("ball_mode")!!.performClick() }; settle(500)
                 onMainChecked { tag<View>("mode_" + mode.key)!!.performClick() }; settle(1500)
                 check(s.readingMode == mode) { "mode is ${s.readingMode}" }
                 waitFor("the screen is back", 60_000) { seen<ReaderActivity>()?.let { r -> var ok = false; onMain { ok = r.window.decorView.findViewWithTag<View>("view_panel") != null }; ok } == true }
@@ -2235,6 +2258,7 @@ class LeanProbe : Instrumentation() {
                 onMainChecked { tag<View>("arrow_button")!!.performClick() }; settle(700)
             }
             record("All six page modes, and the panel stays open through them")
+            onMainChecked { if (tag<View>("mode_cream")?.isShown != true) tag<View>("ball_mode")!!.performClick() }; settle(500)
             onMainChecked { tag<View>("mode_cream")!!.performClick() }; settle(5000); waitLoaded(reader()); settle(3000)
             check(!s.night && s.readingMode == com.yeshsade.otzarot.reader.data.PageMode.CREAM)
             onMainChecked { reader().onBackPressedDispatcher.onBackPressed() }; settle(700)
@@ -2258,7 +2282,7 @@ class LeanProbe : Instrumentation() {
                     record("A part of the drawing ticks the real box")
                 }
                 val scroll = (decor.findViewWithTag<View>("progress_topic_likutey_halakhot").parent as View).parent as android.widget.ScrollView
-                for ((i, t) in listOf("zohar", "tehillim", "likutey_moharan", "likutey_tefilot").withIndex()) {
+                for ((i, t) in listOf("gemara", "nach", "mishnah", "zohar", "tehillim", "likutey_moharan", "likutey_tefilot").withIndex()) {
                     onMainChecked { scroll.scrollTo(0, decor.findViewWithTag<View>("progress_topic_$t").top) }; settle(900)
                     onMainChecked { snapshotView(decor, "marks-$look-$i.png") }
                 }
@@ -2381,6 +2405,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             app.settings.whatsAppPromptDismissed = true; app.settings.bookmarkHintNever = true
 
             // links: only a site, an email or a phone number
@@ -2455,6 +2480,7 @@ class LeanProbe : Instrumentation() {
         try {
             val expect = extraArgs?.getString("expect") ?: "plain"
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             app.settings.whatsAppPromptDismissed = true; app.settings.bookmarkHintNever = true
             app.settings.frameMode = com.yeshsade.otzarot.reader.data.FramePolicy.TAP
             app.settings.infoPage = true; app.settings.infoBattery = true; app.settings.infoClock = true
@@ -2528,6 +2554,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             app.settings.whatsAppPromptDismissed = true; app.settings.bookmarkHintNever = true
             app.settings.frameMode = com.yeshsade.otzarot.reader.data.FramePolicy.TAP
             val reader = openDoc()
@@ -2581,6 +2608,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             app.settings.whatsAppPromptDismissed = true; app.settings.bookmarkHintNever = true
             app.settings.sort = com.yeshsade.otzarot.reader.data.SortOrder.By.RECEIVED.key; app.settings.sortReversed = false
             // a list longer than the screen
@@ -2642,6 +2670,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             app.settings.whatsAppPromptDismissed = true; app.settings.bookmarkHintNever = true
             app.settings.dayPageMode = com.yeshsade.otzarot.reader.data.PageMode.WHITE
             app.settings.frameMode = com.yeshsade.otzarot.reader.data.FramePolicy.TAP
@@ -2821,6 +2850,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             app.settings.frameMode = com.yeshsade.otzarot.reader.data.FramePolicy.TAP
             val reader = openDoc(); waitLoaded(reader)
             SystemClock.sleep(20_000); waitForIdleSync()
@@ -2844,6 +2874,7 @@ class LeanProbe : Instrumentation() {
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+            app.settings.lookAsked = true
             app.settings.whatsAppPromptDismissed = true; app.settings.allFilesPromptDismissed = true
             val path = fileArg ?: error("needs -e file")
             val target = com.yeshsade.otzarot.reader.data.Intake(targetContext, app.library, app.settings).open(Uri.fromFile(File(path)))!!

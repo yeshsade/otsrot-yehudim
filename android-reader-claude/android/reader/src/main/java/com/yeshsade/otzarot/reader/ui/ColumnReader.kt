@@ -91,7 +91,12 @@ class ColumnReader(context: Context, private val ui: Ui, private val pdfView: PD
     fun offer(): ViewPanel.Fit? {
         val c = columns ?: return null
         val page = pdfView.currentPage
-        if (current != null) return ViewPanel.Fit(on = true, can = true) { wholePage() }
+        // a column fills the screen: back to the whole page; one that does not (another study, other widths): fit it
+        current?.let { column ->
+            val zoom = zoomFor(column)
+            return if (zoom != null && kotlin.math.abs(pdfView.zoom / zoom - 1f) < .03f) ViewPanel.Fit(on = true, can = true) { wholePage() }
+            else ViewPanel.Fit(on = false, can = true) { fit(here() ?: column) }
+        }
         if (c.on(page).isNotEmpty()) return ViewPanel.Fit(on = false, can = true) { here()?.let { fit(it) } }
         if (host.topic(page) == null) return null
         val size = remembered()
@@ -121,7 +126,7 @@ class ColumnReader(context: Context, private val ui: Ui, private val pdfView: PD
     }
 
     /** No column is spread any more; the page stays as it is. */
-    fun leave() { stop(); current = null; show(null) }
+    fun leave() { stop(); current = null; refit = null; show(null) }
 
     /** The reader's finger takes over. */
     fun stop() { animator?.let { animator = null; it.cancel(); pdfView.loadPages() } }
@@ -164,7 +169,11 @@ class ColumnReader(context: Context, private val ui: Ui, private val pdfView: PD
         if (point != null) {
             val now = columns?.at(point.page, point.x)
             if (now == null) { show(null); return }
-            if (now != column) { column = now; current = now }
+            if (now != column) {
+                // into another study, whose columns are of another width: fitted to it once the pages rest (owner, 2026-12-24, "א")
+                if (now.topicId != column.topicId || now.dayId != column.dayId) refit = now
+                column = now; current = now
+            }
             // a short study that ends above the button leaves it at the bottom: at the top it would only hide the text
             val end = pdfView.frameRectToView(column.page, RectF(column.left, column.top, column.right, column.bottom))?.bottom ?: 0f
             place(top = point.page == column.page && point.y >= column.middle && (atTop && end > pdfView.height * .5f || end > bottomPlace()))
@@ -195,8 +204,19 @@ class ColumnReader(context: Context, private val ui: Ui, private val pdfView: PD
         fit(column, animate = false, at = line)
     }
     private var lastLine = 0f
+    /** A column of another study came under the reader's eyes; it is fitted when the pages rest. */
+    private var refit: Columns.Column? = null
     fun remember() {
         if (placing) return
+        refit?.let { column ->
+            refit = null
+            val zoom = zoomFor(column)
+            if (current == column && zoom != null && kotlin.math.abs(pdfView.zoom / zoom - 1f) >= .03f) {
+                val top = pdfView.viewToFrame(pdfView.width / 2f, host.topInset() + ui.dp(12).toFloat())
+                fit(column, at = if (top != null && top.page == column.page) top.y.coerceIn(column.top, column.bottom) else column.top)
+                return
+            }
+        }
         val top = pdfView.viewToFrame(pdfView.width / 2f, host.topInset() + ui.dp(12).toFloat()) ?: return
         if (current != null) { if (top.page == current?.page) lastLine = top.y; return }
         // a study without columns: the size the reader settled on

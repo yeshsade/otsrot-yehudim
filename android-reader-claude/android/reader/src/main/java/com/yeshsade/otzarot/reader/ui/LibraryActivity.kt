@@ -106,6 +106,8 @@ class LibraryActivity : AppCompatActivity() {
         arrow = ui.arrowButton { viewPanel = ViewPanel.forApp(this, ui, arrow) }
         left.addView(arrow)
         if (ViewPanel.wasOpen(this)) arrow.post { if (!isDestroyed) arrow.performClick() }
+        // "בחר מראה": once, the first time the app is opened (owner, 2026-12-25)
+        if (!app.settings.lookAsked) root.post { if (!isDestroyed && !app.settings.lookAsked) FirstLook.show(this, ui) }
         searchBar = buildSearchBar(header)
         root.addView(android.widget.FrameLayout(this).apply {
             addView(header, android.widget.FrameLayout.LayoutParams(-1, -2))

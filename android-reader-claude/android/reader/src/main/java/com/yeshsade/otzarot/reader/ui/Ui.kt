@@ -26,13 +26,14 @@ data class Palette(
 )
 
 /**
- * Shared building blocks so every screen looks the same. The reading screen never takes the chosen look ("ערכת נושא
- * לא משפיעה על מסך הקריאה"); its bars are dark with the dark pages, as they always were at night.
+ * Shared building blocks so every screen looks the same. On the reading screen the page itself never takes the chosen
+ * look, but everything around it does — the bars, the arrow's balls, the handle, the target button, the bubbles —
+ * also at night (owner, 2026-12-24, "כן"). With "ברירת מחדל" its bars are dark with the dark pages, as they always were.
  */
 class Ui(private val context: Context, themed: Boolean = context !is ReaderActivity) {
     private val settings = (context.applicationContext as com.yeshsade.otzarot.reader.ReaderApp).settings
-    /** The chosen look; null = "ברירת מחדל", and always on the reading screen. */
-    val look: Look? = if (themed) Looks.of(settings.look) else null
+    /** The chosen look; null = "ברירת מחדל". [themed] false (the reading screen): without a look, night follows the page. */
+    val look: Look? = Looks.of(settings.look)
     val night = look?.dark ?: if (themed) context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         else settings.readingMode.dark
     val colors = look?.palette ?: if (night)

@@ -1,5 +1,6 @@
 <resources>
   <item type="id" name="otzr_settings_title" />
+  <item type="id" name="view_panel_options" />
   <item type="id" name="otzr_settings_back" />
   <item type="id" name="otzr_settings_close" />
   <item type="id" name="otzr_group_reading" />
