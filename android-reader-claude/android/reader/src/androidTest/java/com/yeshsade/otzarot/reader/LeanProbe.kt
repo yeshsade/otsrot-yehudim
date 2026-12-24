@@ -72,6 +72,7 @@ class LeanProbe : Instrumentation() {
         if (mode == "today") { today(); return }
         if (mode == "looks") { looks(); return }
         if (mode == "pages") { pages(); return }
+        if (mode == "column") { column(); return }
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
@@ -2267,6 +2268,96 @@ class LeanProbe : Instrumentation() {
             }
             s.look = "default"
             onMainChecked { reader().finish() }
+            result.putString("stream", "Passed $passed checks.\n")
+            finish(Activity.RESULT_OK, result)
+        } catch (error: Throwable) {
+            result.putString("stream", "FAILED after $passed checks: ${error.stackTraceToString()}")
+            finish(Activity.RESULT_CANCELED, result)
+        }
+    }
+
+    /** Version 3: a column on the whole screen, the next-column button, three taps, and the size of a study without columns. "file": a booklet of this week. */
+    private fun column() {
+        val result = Bundle()
+        try {
+            fresh()
+            val s = app.settings
+            fun settle(ms: Long = 1500) { SystemClock.sleep(ms); waitForIdleSync() }
+            s.prefs.edit().apply { s.prefs.all.keys.filter { it.startsWith("study_size_") }.forEach { remove(it) } }.commit()
+            val reader = openDoc(); waitLoaded(reader)
+            val v = pdfView(reader)
+            fun <T : View> tag(t: String): T? = reader.window.decorView.findViewWithTag(t)
+            waitFor("the map", 60_000) { reader.reading.columns != null }
+            val columns = reader.reading.columns!!
+            val info = field<com.yeshsade.otzarot.reader.data.ProgressMap>(reader, "parsedMap")
+            fun page(topic: String) = info.pages.first { it.topicId == topic && it.dayId == "sunday" && it.weekOffset == 0 }.page
+            fun go(page: Int) { onMainChecked { reader.reading.wholePage() }; settle(900); onMainChecked { v.jumpTo(page, false) }; settle(2000) }
+            fun panelTap(t: String) { onMainChecked { tag<View>("arrow_button")!!.performClick() }; settle(700); onMainChecked { check(tag<View>(t) != null) { "no $t in the panel" }; tag<View>(t)!!.performClick() }; settle(1500) }
+            fun next(): String? { var out: String? = null; onMain { out = tag<View>("column_next")?.takeIf { it.visibility == View.VISIBLE }?.contentDescription?.toString() }; return out }
+            fun width(c: com.yeshsade.otzarot.reader.data.Columns.Column): Float { var w = 0f; onMain { val (l, r) = c.framed().let { it[0] to it[1] }; val b = v.frameRectToView(c.page, android.graphics.RectF(l, c.top, r, c.bottom))!!; w = b.width() / v.width; check(b.left > -v.width * .02f && b.right < v.width * 1.02f) { "column at ${b.left}..${b.right} of ${v.width}" } }; return w }
+            // a lying page of four columns, from the arrow
+            val tefilot = page("likutey_tefilot")
+            go(tefilot)
+            onMainChecked { tag<View>("arrow_button")!!.performClick() }; settle(700)
+            onMainChecked { snapshot(reader, "column-panel.png"); tag<View>("column_fit")!!.performClick() }; settle(2000)
+            var c = reader.reading.current ?: error("no column is spread")
+            check(c.number == 1 && c.page == tefilot) { "column $c" }
+            check(width(c) in .97f.rangeTo(1.03f)) { "the column takes ${width(c)} of the screen" }
+            check(next() == "הטור הבא" && !reader.reading.atTop) { "button: ${next()}, top ${reader.reading.atTop}" }
+            onMainChecked { snapshot(reader, "column-1.png") }
+            record("\"טור\" spreads the first column over the screen, with the button at the bottom")
+            // past the middle of the study: the button goes to the top
+            onMainChecked { val b = v.frameRectToView(c.page, android.graphics.RectF(c.left, c.middle, c.right, c.bottom))!!; v.moveTo(v.currentXOffset, v.currentYOffset - (b.top - v.height * .4f)); v.loadPages() }; settle(1200)
+            check(reader.reading.atTop) { "the button stayed at the bottom" }
+            onMainChecked { snapshot(reader, "column-middle.png") }
+            record("Past the middle of the column the button is at the top")
+            for (n in 2..4) {
+                onMainChecked { tag<View>("column_next")!!.performClick() }; settle(1500)
+                c = reader.reading.current!!; check(c.number == n && c.page == tefilot) { "went to $c" }
+                check(width(c) in .97f.rangeTo(1.03f)) { "column $n takes ${width(c)}" }
+                check(next() == if (n < 4) "הטור הבא" else null) { "at column $n: ${next()}" }
+            }
+            onMainChecked { snapshot(reader, "column-last.png") }
+            record("The button goes column by column, and after the last one of today it is gone")
+            // two pages of one study
+            val zohar = page("zohar"); go(zohar); panelTap("column_fit")
+            repeat(3) { onMainChecked { tag<View>("column_next")!!.performClick() }; settle(1300) }
+            check(next() == "העמוד הבא" && !reader.reading.atTop) { "button: ${next()}, top ${reader.reading.atTop}" }
+            onMainChecked { snapshot(reader, "column-next-page.png"); tag<View>("column_next")!!.performClick() }; settle(2000)
+            check(reader.reading.current.let { it?.number == 1 && it.page != zohar }) { "went to ${reader.reading.current}" }
+            record("After the last column of a page: \"העמוד הבא\", to the first column of the next one")
+            // three taps, on an upright page
+            val halakhot = page("likutey_halakhot"); go(halakhot)
+            val second = columns.on(halakhot)[1]
+            fun taps(n: Int) { var x = 0f; var y = 0f; onMain { val b = v.frameRectToView(halakhot, android.graphics.RectF(second.left, second.top, second.right, second.bottom))!!; x = b.centerX(); y = b.top + b.height() * .3f }
+                onMainChecked { val t = SystemClock.uptimeMillis(); val at = IntArray(2); v.getLocationInWindow(at)
+                    for (i in 0 until n) for ((a, d) in listOf(MotionEvent.ACTION_DOWN to 0, MotionEvent.ACTION_UP to 30)) { val e = MotionEvent.obtain(t + i * 120, t + i * 120 + d, a, x + at[0], y + at[1], 0); reader.dispatchTouchEvent(e); e.recycle() } } }
+            var ticks = 0; onMain { ticks = field<HashMap<String, Boolean>>(reader, "ticked").count { it.value } }
+            taps(3); settle(2000)
+            check(reader.reading.current == second) { "three taps gave ${reader.reading.current}" }
+            check(width(second) in .97f.rangeTo(1.03f))
+            onMain { check(field<HashMap<String, Boolean>>(reader, "ticked").count { it.value } == ticks) }
+            onMainChecked { snapshot(reader, "column-taps.png") }
+            record("Three taps spread the column under the finger")
+            go(halakhot); taps(2); settle(1500)
+            onMain { check(reader.reading.current == null && v.zoom > 1.2f) { "two taps: ${reader.reading.current}, ${v.zoom}" } }
+            record("Two taps still only enlarge")
+            // back to the whole page
+            go(halakhot); panelTap("column_fit"); panelTap("column_fit"); settle(1000)
+            onMain { check(reader.reading.current == null && Math.abs(v.zoom - 1f) < .02f) { "zoom ${v.zoom}" } }
+            check(next() == null)
+            record("\"טור\" again goes back to the whole page")
+            // a study without columns remembers its size
+            val gemara = page("gemara"); go(gemara)
+            onMainChecked { tag<View>("arrow_button")!!.performClick() }; settle(700)
+            onMainChecked { check(!tag<View>("column_fit")!!.isEnabled) { "offered though no size is known" }
+                repeat(7) { tag<View>("zoom_in")!!.performClick() } }; settle(2500)
+            onMainChecked { reader.viewPanel!!.close() }; settle(700)
+            go(gemara); panelTap("column_fit"); settle(800)
+            onMain { check(Math.abs(v.zoom - 1.7f) < .02f) { "gemara came back at ${v.zoom}" } }
+            onMainChecked { snapshot(reader, "column-gemara.png") }
+            record("Gemara, which has no columns in the map, comes back to the size chosen for it")
+            onMainChecked { reader.finish() }
             result.putString("stream", "Passed $passed checks.\n")
             finish(Activity.RESULT_OK, result)
         } catch (error: Throwable) {

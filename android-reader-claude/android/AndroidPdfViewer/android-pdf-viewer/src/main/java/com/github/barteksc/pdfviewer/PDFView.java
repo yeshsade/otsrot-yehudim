@@ -1669,6 +1669,16 @@ public class PDFView extends RelativeLayout {
         }
     }
 
+    /** Where a part of a page would be at another size, in the whole document's coordinates (Otzarot reader: columns). */
+    public RectF frameRectAtZoom(int page, RectF frame, float atZoom) {
+        return pdfFile == null ? null : pdfFile.frameRectToDocument(page, atZoom, frame);
+    }
+
+    /** Ends a zoom, a fling or a scroll that is still running. */
+    public void stopMoving() {
+        animationManager.stopAll();
+    }
+
     /** Bookmark names on a page, for a list; does not keep the page open. Safe from a background thread. */
     public java.util.List<String> getAppBookmarkNames(int page) {
         PdfFile file = pdfFile;

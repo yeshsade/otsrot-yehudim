@@ -68,6 +68,12 @@ class ReaderActivity : AppCompatActivity() {
     private lateinit var chrome: Chrome
     /** The target button: today's topics of the booklet (owner, 2026-12-22). */
     private lateinit var todayButton: TodayButton
+    /** One column on the whole screen (version 3). */
+    lateinit var reading: ColumnReader
+        private set
+    /** The pages move by themselves to a column: that is not the reader skipping. */
+    private var selfMoving = false
+    private val sizeSettled = Runnable { if (!isDestroyed && pageCount > 0) reading.remember() }
     private var skip = com.yeshsade.otzarot.reader.data.SkipWatch()
     private val scroll = com.yeshsade.otzarot.reader.data.ScrollWatch()
     private var scrollShown = 0L
@@ -304,6 +310,17 @@ class ReaderActivity : AppCompatActivity() {
             override fun topInset() = if (hides && chrome.shown) header.height else if (hides) maxOf(statusInset, infoLine.bottom) else 0
         })
         body.addView(todayButton, FrameLayout.LayoutParams(-1, -1))
+        reading = ColumnReader(this, ui, pdfView, settings, object : ColumnReader.Host {
+            override fun topic(page: Int) = parsedMap?.pageInfo(page)?.takeIf { it.dayId != null }?.topicId
+            // above the reading bar while it shows, and above a bubble
+            override fun bottomInset() = (if (!::chrome.isInitialized || chrome.shown) navInset + toolbar.height + ui.dp(28) else navInset + ui.dp(28)) +
+                (offer?.let { ui.dp(66) } ?: 0)
+            override fun topInset() = if (hides && chrome.shown) header.height else if (hides) maxOf(statusInset, infoLine.bottom) else 0
+            override fun moving() { scroll.reset(); selfMoving = true }
+            override fun moved(page: Int) { todayPage = page; skip.reset(page); scroll.reset(); selfMoving = false }
+        })
+        body.addView(reading.button, reading.buttonParams)
+        pdfView.addOnLayoutChangeListener { _, l, _, r, _, ol, _, or, _ -> if (or > ol && r - l != or - ol) pdfView.post { if (!isDestroyed) reading.resized() } }
         infoLine = InfoLine(this, settings)
         body.addView(infoLine, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
         root.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -311,7 +328,7 @@ class ReaderActivity : AppCompatActivity() {
         if (hides) installFloating(root, header, toolbar) else ui.install(this, root, header)
         chrome = Chrome(window, root, top = header, bottom = toolbar,
             faders = if (settings.scrubberAlways) emptyList() else listOf(scrubber), info = infoLine, settings = settings)
-        chrome.changed = { scrubber.invalidate() }
+        chrome.changed = { scrubber.invalidate(); reading.follow() }
         scrubber.frameShown = { settings.scrubberAlways || chrome.shown }
         chrome.start()
     }
@@ -373,6 +390,7 @@ class ReaderActivity : AppCompatActivity() {
     /** Touching the top bar, the toolbar or the handle keeps the frame up for its full time again. */
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_DOWN && ::pageTurn.isInitialized) pageTurn.finish()
+        if (event.actionMasked == MotionEvent.ACTION_DOWN && ::reading.isInitialized) reading.stop()
         // the day's name at every touch, if that is what the reader chose (owner, 2026-10-27)
         if (event.actionMasked == MotionEvent.ACTION_DOWN && ::dayName.isInitialized && app.settings.dayNameWhen == "touch") dayName.touched()
         if (event.actionMasked == MotionEvent.ACTION_DOWN && ::chrome.isInitialized) {
@@ -397,6 +415,18 @@ class ReaderActivity : AppCompatActivity() {
             return true
         }
         if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) edgeStart = null
+        // three taps on a column spread it over the screen; the third is not a tap on the page as well
+        if (::reading.isInitialized && pageCount > 0 && viewPanel?.open != true && !todayButton.open) {
+            val at = IntArray(2); pdfView.getLocationInWindow(at)
+            if (reading.thirdTap(event, floatArrayOf(event.x - at[0], event.y - at[1])) && onPage(event)) {
+                val cancel = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_CANCEL }
+                super.dispatchTouchEvent(cancel)
+                cancel.recycle()
+                if (FramePolicy.canHide(app.settings.frameMode)) chrome.hide()
+                reading.fitTapped()
+                return true
+            }
+        }
         return super.dispatchTouchEvent(event)
     }
 
@@ -416,6 +446,10 @@ class ReaderActivity : AppCompatActivity() {
         val atBottom = at[1] + height >= screen.y - ui.dp(2)
         return (atTop && event.y < edgeTop) || (atBottom && event.y > height - edgeBottom)
     }
+
+    /** Not on a bar, a button or a bubble. */
+    private fun onPage(event: MotionEvent) = listOfNotNull(if (chrome.shown) header else null, if (chrome.shown) toolbar else null, offer,
+        reading.button, todayButton.findViewWithTag("today_button")).none { inside(it, event) }
 
     private fun inside(view: View, event: MotionEvent): Boolean {
         if (view.visibility != View.VISIBLE) return false
@@ -493,7 +527,7 @@ class ReaderActivity : AppCompatActivity() {
             override val now get() = pdfView.zoom
             override val max get() = pdfView.maxZoom
             override fun to(zoom: Float) = pdfView.zoomWithAnimation(zoom)
-        }, closed = { chrome.used() }) { mode -> choosePage(mode) }
+        }, reading.offer(), closed = { chrome.used() }) { mode -> choosePage(mode) }
     }
     private var viewWaits = 0
 
@@ -573,6 +607,7 @@ class ReaderActivity : AppCompatActivity() {
         offered = false
         offer?.let { frame.removeView(it) }; offer = null
         bookmarks.clear()
+        reading.columns = null
         todayButton.gone(); dayStarts = emptySet(); todayPage = -1; scroll.reset()
         // where every swipe is a page, one page is reading and two at once are not
         skip = com.yeshsade.otzarot.reader.data.SkipWatch(pages = if (app.settings.singlePage) 2 else 3)
@@ -710,6 +745,8 @@ class ReaderActivity : AppCompatActivity() {
             .onPageScroll { _, offset ->
                 scrubber.follow(offset); scrubber.pagesMoved()
                 pagesScrolled()
+                reading.follow()
+                main.removeCallbacks(sizeSettled); main.postDelayed(sizeSettled, 500)
                 // a new day in the middle of the screen: its name shows, and the bars say it
                 val now = dayName.moved()
                 if (now != barDay) showPage(pdfView.currentPage)
@@ -762,6 +799,7 @@ class ReaderActivity : AppCompatActivity() {
                     if (isDestroyed || doc?.id != target.id || generation != mapGeneration) return@post
                     dayName.map = read
                     parsedMap = read
+                    reading.columns = com.yeshsade.otzarot.reader.data.Columns(read)
                     dayStarts = com.yeshsade.otzarot.reader.data.DayTopics.dayStarts(read)
                     val (y, mo, d) = com.yeshsade.otzarot.reader.data.OpenDay.today()
                     showTodayWhenReady(target, first = app.settings.firstOpeningToday(target.id, "$y-$mo-$d"))
@@ -949,7 +987,7 @@ class ReaderActivity : AppCompatActivity() {
 
     /** Every scroll stronger than reading brings the button, while it still runs (owner, 2026-12-22). */
     private fun pagesScrolled() {
-        if (app.settings.singlePage || parsedMap == null) return
+        if (app.settings.singlePage || parsedMap == null || selfMoving) return
         val across = app.settings.scrollHorizontal
         val screen = if (across) pdfView.width else pdfView.height
         if (screen == 0) return
@@ -961,7 +999,7 @@ class ReaderActivity : AppCompatActivity() {
 
     /** Another page came: paging fast (or a jump), or the first page of a day, brings the button up. */
     private fun pageMoved(page: Int) {
-        if (page == todayPage) return
+        if (page == todayPage || selfMoving) return
         val first = todayPage < 0
         todayPage = page
         val skipping = skip.moved(page, android.os.SystemClock.uptimeMillis())
@@ -1050,6 +1088,7 @@ class ReaderActivity : AppCompatActivity() {
             bottomMargin = ui.dp(14) + navInset + toolbar.height + ui.dp(14)
         })
         offer = pill
+        reading.follow()
         pill.postDelayed({ if (offer === pill) { frame.removeView(pill); offer = null } }, millis)
     }
 

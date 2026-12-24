@@ -61,6 +61,9 @@ class Settings(context: Context) {
         get() = PageMode.of(prefs.getString(PAGE_MODE, null))?.takeIf { it != PageMode.NIGHT }
             ?: if (warmPaper) PageMode.CREAM else PageMode.WHITE
         set(v) { if (v != PageMode.NIGHT) prefs.edit().putString(PAGE_MODE, v.key).apply() }
+    /** The size last chosen for a study without known columns; [wide]: the phone lying down. */
+    fun studySize(topic: String, wide: Boolean): StudySize? = StudySize.read(prefs.getString("$STUDY_SIZE$topic|$wide", null))
+    fun keepStudySize(topic: String, wide: Boolean, size: StudySize) = prefs.edit().putString("$STUDY_SIZE$topic|$wide", size.write()).apply()
     /** The page as it is shown now; choosing "לילה" is the same night as the moon's, and any other one ends it. */
     var readingMode: PageMode
         get() = if (night) PageMode.NIGHT else dayPageMode
@@ -231,6 +234,7 @@ class Settings(context: Context) {
         const val DAY_NAME_WHEN = "day_name_when"
         const val WARM_PAPER = "warm_paper"
         const val LOOK = "look"
+        const val STUDY_SIZE = "study_size_"
         const val PAGE_MODE = "page_mode"
         const val BM_HORIZONTAL = "bookmark_horizontal"
         const val SORT_REVERSED = "sort_reversed"

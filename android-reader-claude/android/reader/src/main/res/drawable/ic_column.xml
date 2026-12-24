@@ -1,0 +1,5 @@
+<!-- Three columns, the middle one standing out: read one column on the whole screen (the owner's idea, 2026-12-24). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="26dp" android:height="26dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#61FFFFFF" android:pathData="M4,5h1.5a1.5,1.5 0,0 1,1.5 1.5v11a1.5,1.5 0,0 1,-1.5 1.5h-1.5a1.5,1.5 0,0 1,-1.5 -1.5v-11a1.5,1.5 0,0 1,1.5 -1.5ZM18.5,5h1.5a1.5,1.5 0,0 1,1.5 1.5v11a1.5,1.5 0,0 1,-1.5 1.5h-1.5a1.5,1.5 0,0 1,-1.5 -1.5v-11a1.5,1.5 0,0 1,1.5 -1.5Z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M10.8,3h2.4a1.8,1.8 0,0 1,1.8 1.8v14.4a1.8,1.8 0,0 1,-1.8 1.8h-2.4a1.8,1.8 0,0 1,-1.8 -1.8v-14.4a1.8,1.8 0,0 1,1.8 -1.8Z"/>
+</vector>

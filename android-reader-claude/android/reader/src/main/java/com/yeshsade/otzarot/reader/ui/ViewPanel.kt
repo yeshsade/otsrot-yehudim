@@ -36,6 +36,8 @@ import com.yeshsade.otzarot.reader.data.ZoomSteps
 @SuppressLint("ViewConstructor", "RtlHardcoded")
 class ViewPanel private constructor(private val activity: Activity, private val ui: Ui, private val arrow: View,
                                     private val closed: () -> Unit) : FrameLayout(activity) {
+    /** "טור": one column on the whole screen, and back to the whole page. [can] false: this study's size is not known yet. */
+    class Fit(val on: Boolean, val can: Boolean, val tap: () -> Unit)
     /** The page's size on the reading screen. */
     interface Zoom { val now: Float; val max: Float; fun to(zoom: Float) }
 
@@ -50,6 +52,9 @@ class ViewPanel private constructor(private val activity: Activity, private val 
     private fun open() {
         val content = activity.findViewById<ViewGroup>(android.R.id.content)
         val at = IntArray(2); arrow.getLocationInWindow(at)
+        // the top bar may still be sliding in: the panel belongs where the arrow will rest
+        var up: View? = arrow
+        while (up != null) { at[1] -= up.translationY.toInt(); up = up.parent as? View }
         val home = IntArray(2); content.getLocationInWindow(home)
         addView(box, LayoutParams(box.layoutParams?.width ?: -2, -2, Gravity.TOP or Gravity.LEFT).apply {
             leftMargin = ui.dp(12); topMargin = at[1] - home[1] + arrow.height + ui.dp(12)
@@ -115,7 +120,7 @@ class ViewPanel private constructor(private val activity: Activity, private val 
     private var wanted = 1f
 
     /** The reading screen: the page modes, and under them the size. */
-    private fun fillReader(zoom: Zoom, choose: (PageMode) -> Unit) {
+    private fun fillReader(zoom: Zoom, fit: Fit?, choose: (PageMode) -> Unit) {
         val names = mapOf(PageMode.WHITE to R.string.mode_white, PageMode.CREAM to R.string.mode_cream, PageMode.SEPIA to R.string.mode_sepia,
             PageMode.GREEN to R.string.mode_green, PageMode.GRAY to R.string.mode_gray, PageMode.NIGHT to R.string.mode_night)
         // six in a row where there is room for them; on a narrow phone two rows of three
@@ -166,6 +171,16 @@ class ViewPanel private constructor(private val activity: Activity, private val 
         line.addView(percent, LinearLayout.LayoutParams(ui.dp(112), -2))
         line.addView(plus, LinearLayout.LayoutParams(ui.dp(62), ui.dp(54)))
         box.addView(line, LinearLayout.LayoutParams(-1, -2))
+        if (fit != null) box.addView(ui.row().apply {
+            gravity = Gravity.CENTER; minimumHeight = ui.dp(54)
+            tag = "column_fit"; contentDescription = activity.getString(R.string.column_fit); isSelected = fit.on
+            isClickable = true; isFocusable = true; isEnabled = fit.can; alpha = if (fit.can) 1f else .4f
+            val ink = if (fit.on) ui.colors.buttonInk else ui.colors.accent
+            background = RippleDrawable(ColorStateList.valueOf(0x33888888), ui.rounded(if (fit.on) ui.colors.button else ui.colors.selection, 18f), null)
+            addView(ImageView(activity).apply { setImageResource(R.drawable.ic_column); imageTintList = ColorStateList.valueOf(ink) }, LinearLayout.LayoutParams(ui.dp(26), ui.dp(26)).apply { marginEnd = ui.dp(10) })
+            addView(ui.label(activity.getString(R.string.column_fit), 17f, ink, true))
+            setOnClickListener { close(); fit.tap() }
+        }, LinearLayout.LayoutParams(-1, ui.dp(54)).apply { setMargins(ui.dp(4), ui.dp(12), ui.dp(4), 0) })
         wanted = zoom.now
         showSize(zoom)
     }
@@ -197,8 +212,8 @@ class ViewPanel private constructor(private val activity: Activity, private val 
 
         fun forApp(activity: Activity, ui: Ui, arrow: View) = ViewPanel(activity, ui, arrow) {}.apply { fillApp(); open() }
 
-        fun forReader(activity: Activity, ui: Ui, arrow: View, zoom: Zoom, closed: () -> Unit, choose: (PageMode) -> Unit) =
-            ViewPanel(activity, ui, arrow, closed).apply { fillReader(zoom, choose); open() }
+        fun forReader(activity: Activity, ui: Ui, arrow: View, zoom: Zoom, fit: Fit?, closed: () -> Unit, choose: (PageMode) -> Unit) =
+            ViewPanel(activity, ui, arrow, closed).apply { fillReader(zoom, fit, choose); open() }
 
         fun keepOpen(activity: Activity) { again = activity.javaClass }
 

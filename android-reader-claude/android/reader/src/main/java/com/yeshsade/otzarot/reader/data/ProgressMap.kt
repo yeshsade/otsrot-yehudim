@@ -44,7 +44,10 @@ data class ProgressMap(
         val pageInDay: Int = 1, val column: Int = 1,
         /** The box's own name ("עמוד א׳", "חלק 1") and its row's title ("עמוד 1"), where there is one. */
         val label: String? = null, val group: String? = null,
+        /** Where the part of the text it stands for is on the page, when the map tells it. */
+        val rect: Rect? = null,
     )
+    data class Rect(val left: Float, val top: Float, val right: Float, val bottom: Float)
 
     fun pageInfo(page: Int): PageInfo? = pages.firstOrNull { it.page == page }
     fun day(id: String?) = days.firstOrNull { it.id == id }
@@ -99,7 +102,10 @@ data class ProgressMap(
                 checks += Check(c.optString("id", field), field, topic, day, c.optInt("order"), pages,
                     pageInDay = c.optInt("page_in_day", 1), column = c.optInt("column", 1),
                     label = c.optString("label_he").takeIf { it.isNotBlank() && !c.isNull("label_he") },
-                    group = c.optString("group_he").takeIf { it.isNotBlank() && !c.isNull("group_he") })
+                    group = c.optString("group_he").takeIf { it.isNotBlank() && !c.isNull("group_he") },
+                    rect = c.optJSONArray("learning_rect")?.takeIf { it.length() == 4 }?.let { a ->
+                        Rect(a.optDouble(0).toFloat(), a.optDouble(1).toFloat(), a.optDouble(2).toFloat(), a.optDouble(3).toFloat())
+                    }?.takeIf { it.right > it.left && it.bottom > it.top })
             }
             if (checks.map { it.field }.toSet().size != checks.size) return Result.Refused("a field appears twice")
             if (checks.isEmpty()) return Result.Refused("no checks for this week")

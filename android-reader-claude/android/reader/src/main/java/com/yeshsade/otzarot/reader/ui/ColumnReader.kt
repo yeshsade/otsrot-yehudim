@@ -1,0 +1,247 @@
+// Lean Otzarot reader. License: GPLv3.
+package com.yeshsade.otzarot.reader.ui
+
+import android.animation.ValueAnimator
+import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.RectF
+import android.graphics.drawable.RippleDrawable
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewConfiguration
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import com.github.barteksc.pdfviewer.PDFView
+import com.yeshsade.otzarot.reader.R
+import com.yeshsade.otzarot.reader.data.Columns
+import com.yeshsade.otzarot.reader.data.Settings
+import com.yeshsade.otzarot.reader.data.StudySize
+
+/**
+ * Reading one column on the whole screen (version 3; owner, 2026-12-24). "טור" in the arrow's panel, or three taps on
+ * a column, spread it over the screen's width. A floating button then leads from column to column: it waits at the
+ * bottom, and once the middle of the study in this column was passed it moves to the top. After the last column it
+ * leads to the next page of the same study, and when today's study is done it is gone.
+ */
+class ColumnReader(context: Context, private val ui: Ui, private val pdfView: PDFView, private val settings: Settings, private val host: Host) {
+    interface Host {
+        /** The study of a page, for a study without columns. */
+        fun topic(page: Int): String?
+        fun bottomInset(): Int
+        fun topInset(): Int
+        /** The pages are about to move by themselves / have moved to this page. */
+        fun moving()
+        fun moved(page: Int)
+    }
+
+    var columns: Columns? = null
+        set(v) { field = v; leave() }
+    /** The column spread over the screen, while one is. */
+    var current: Columns.Column? = null
+        private set
+    private var animator: ValueAnimator? = null
+    private val placing get() = animator != null
+
+    private val words = ui.label("", 18f, ui.colors.buttonInk, true)
+    /** "הטור הבא" / "העמוד הבא". */
+    val button: LinearLayout = ui.row().apply {
+        tag = "column_next"
+        layoutDirection = View.LAYOUT_DIRECTION_RTL
+        gravity = Gravity.CENTER
+        background = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), ui.rounded(ui.colors.button, 26f), null)
+        elevation = ui.dp(7).toFloat()
+        setPadding(ui.dp(24), 0, ui.dp(20), 0)
+        isClickable = true; isFocusable = true
+        visibility = View.GONE
+        addView(words)
+        addView(ImageView(context).apply { setImageResource(R.drawable.ic_next_left); imageTintList = ColorStateList.valueOf(ui.colors.buttonInk) },
+            LinearLayout.LayoutParams(ui.dp(20), ui.dp(20)).apply { marginStart = ui.dp(9) })
+        setOnClickListener { current?.let { columns?.next(it) }?.let { fit(it.column) } }
+    }
+    val buttonParams = FrameLayout.LayoutParams(-2, ui.dp(52), Gravity.TOP or Gravity.CENTER_HORIZONTAL)
+    /** The button is at the top of the screen now (for tests). */
+    var atTop = false
+        private set
+
+    // ---------- fitting ----------
+
+    private fun zoomFor(column: Columns.Column): Float? {
+        val (l, r) = column.framed().let { it[0] to it[1] }
+        val whole = pdfView.frameRectAtZoom(column.page, RectF(l, column.top, r, column.bottom), 1f) ?: return null
+        if (whole.width() <= 0) return null
+        return (pdfView.width / whole.width()).coerceIn(1f, pdfView.maxZoom)
+    }
+
+    /** Spreads a column over the screen, from the start of its study. */
+    fun fit(column: Columns.Column, animate: Boolean = true, at: Float = column.top) {
+        val zoom = zoomFor(column) ?: return
+        val (l, r) = column.framed().let { it[0] to it[1] }
+        val there = pdfView.frameRectAtZoom(column.page, RectF(l, at, r, column.bottom), zoom) ?: return
+        current = column; atTop = false
+        go(zoom, pdfView.width / 2f - there.centerX(), host.topInset() + ui.dp(10) - there.top, animate, column.page)
+    }
+
+    /** The study of this page has no known columns: the size the reader chose for it last. */
+    private fun remembered(): StudySize? = host.topic(pdfView.currentPage)?.let { settings.studySize(it, wide()) }
+    private fun wide() = pdfView.width > pdfView.height
+
+    /** What "טור" does here: null — nothing to offer (a file that is no booklet, or a page of no study). */
+    fun offer(): ViewPanel.Fit? {
+        val c = columns ?: return null
+        val page = pdfView.currentPage
+        if (current != null) return ViewPanel.Fit(on = true, can = true) { wholePage() }
+        if (c.on(page).isNotEmpty()) return ViewPanel.Fit(on = false, can = true) { here()?.let { fit(it) } }
+        if (host.topic(page) == null) return null
+        val size = remembered()
+        if (size != null && kotlin.math.abs(pdfView.zoom / size.zoom - 1f) < .03f) return ViewPanel.Fit(on = true, can = true) { wholePage() }
+        return ViewPanel.Fit(on = false, can = size != null) { size?.let { restore(it, page) } }
+    }
+
+    /** The column to spread: where the reader is; from the whole page, its first. */
+    private fun here(): Columns.Column? {
+        val c = columns ?: return null
+        val page = pdfView.currentPage
+        if (pdfView.zoom < 1.3f) return c.on(page).firstOrNull()
+        val point = pdfView.viewToFrame(pdfView.width / 2f, pdfView.height / 2f) ?: return c.on(page).firstOrNull()
+        return c.at(point.page, point.x) ?: c.on(page).firstOrNull()
+    }
+
+    private fun restore(size: StudySize, page: Int) {
+        val frame = pdfView.getFrameSize(page) ?: return
+        val x = frame[0] * size.center
+        val there = pdfView.frameRectAtZoom(page, RectF(x - 1, 0f, x + 1, frame[1]), size.zoom) ?: return
+        go(size.zoom, pdfView.width / 2f - there.centerX(), host.topInset() - there.top, true, page)
+    }
+
+    fun wholePage() {
+        leave()
+        pdfView.resetZoomToFitPageWithAnimation()
+    }
+
+    /** No column is spread any more; the page stays as it is. */
+    fun leave() { stop(); current = null; show(null) }
+
+    /** The reader's finger takes over. */
+    fun stop() { animator?.let { animator = null; it.cancel(); pdfView.loadPages() } }
+
+    private fun go(zoom: Float, x: Float, y: Float, animate: Boolean, page: Int) {
+        stop()
+        pdfView.stopMoving()
+        host.moving()
+        show(null)
+        fun end() { pdfView.zoomTo(zoom); pdfView.moveTo(x, y); pdfView.loadPages(); host.moved(page); follow() }
+        if (!animate) { end(); return }
+        val fromZoom = pdfView.zoom; val fromX = pdfView.currentXOffset; val fromY = pdfView.currentYOffset
+        // far away (another page) the way there is only a blur: straight to it
+        if (kotlin.math.abs(y - fromY * zoom / fromZoom) > pdfView.height * 3f) { end(); return }
+        animator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 320
+            interpolator = android.view.animation.DecelerateInterpolator()
+            addUpdateListener {
+                if (animator !== this) return@addUpdateListener
+                val t = it.animatedFraction
+                pdfView.zoomTo(fromZoom + (zoom - fromZoom) * t)
+                pdfView.moveTo(fromX + (x - fromX) * t, fromY + (y - fromY) * t)
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(a: android.animation.Animator) { if (animator === a) { animator = null; end() } }
+            })
+            start()
+        }
+    }
+
+    // ---------- while reading ----------
+
+    /** The pages moved, or the frame came or went: which column it is now, and where the button belongs. */
+    fun follow() {
+        if (placing) return
+        var column = current ?: return
+        val fit = zoomFor(column) ?: return
+        if (pdfView.zoom < fit * .7f) { leave(); return }
+        val point = pdfView.viewToFrame(pdfView.width / 2f, pdfView.height / 2f)
+        if (point != null) {
+            val now = columns?.at(point.page, point.x)
+            if (now == null) { show(null); return }
+            if (now != column) { column = now; current = now }
+            // a short study that ends above the button leaves it at the bottom: at the top it would only hide the text
+            val end = pdfView.frameRectToView(column.page, RectF(column.left, column.top, column.right, column.bottom))?.bottom ?: 0f
+            place(top = point.page == column.page && point.y >= column.middle && (atTop && end > pdfView.height * .5f || end > bottomPlace()))
+        }
+        show(columns?.next(column))
+    }
+
+    private fun place(top: Boolean) {
+        atTop = top
+        val y = if (top) host.topInset() + ui.dp(10) else bottomPlace()
+        if (button.visibility != View.VISIBLE) { button.translationY = y.toFloat(); target = y; return }
+        if (y != target) { target = y; button.animate().translationY(y.toFloat()).setDuration(260).start() }
+    }
+    private fun bottomPlace() = pdfView.height - host.bottomInset() - ui.dp(52)
+    private var target = -1
+
+    private fun show(next: Columns.Next?) {
+        if (next == null) { button.visibility = View.GONE; return }
+        val text = button.context.getString(if (next.newPage) R.string.column_next_page else R.string.column_next)
+        if (words.text != text) { words.text = text; button.contentDescription = text }
+        button.visibility = View.VISIBLE
+    }
+
+    /** The screen's width changed (the phone was turned): the same column again, from about the same line. */
+    fun resized() {
+        val column = current ?: return
+        val line = lastLine.coerceIn(column.top, column.bottom)
+        fit(column, animate = false, at = line)
+    }
+    private var lastLine = 0f
+    fun remember() {
+        if (placing) return
+        val top = pdfView.viewToFrame(pdfView.width / 2f, host.topInset() + ui.dp(12).toFloat()) ?: return
+        if (current != null) { if (top.page == current?.page) lastLine = top.y; return }
+        // a study without columns: the size the reader settled on
+        val c = columns ?: return
+        val page = pdfView.currentPage
+        if (pdfView.zoom < 1.08f || c.on(page).isNotEmpty()) return
+        val topic = host.topic(page) ?: return
+        val middle = pdfView.viewToFrame(pdfView.width / 2f, pdfView.height / 2f) ?: return
+        val frame = pdfView.getFrameSize(middle.page) ?: return
+        if (middle.page == page) settings.keepStudySize(topic, wide(), StudySize(pdfView.zoom, (middle.x / frame[0]).coerceIn(0f, 1f)))
+    }
+
+    // ---------- three taps ----------
+
+    private val slop = ViewConfiguration.get(context).scaledDoubleTapSlop
+    private var taps = 0
+    private var lastUp = 0L
+    private var downAt = 0L
+    private var x = 0f; private var y = 0f
+    private var tapped: Columns.Column? = null
+
+    /**
+     * True when this touch ends a third quick tap on a column. The column is the one under the first tap: the second
+     * tap already starts the usual double-tap zoom.
+     */
+    fun thirdTap(event: MotionEvent, inView: FloatArray): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                val near = taps > 0 && event.eventTime - lastUp < ViewConfiguration.getDoubleTapTimeout() && kotlin.math.hypot(event.x - x, event.y - y) < slop
+                if (!near) {
+                    taps = 0; x = event.x; y = event.y
+                    tapped = pdfView.viewToFrame(inView[0], inView[1])?.let { columns?.at(it.page, it.x) }
+                }
+                downAt = event.eventTime
+            }
+            MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_CANCEL -> taps = -9
+            MotionEvent.ACTION_UP -> {
+                val quick = event.eventTime - downAt < 250 && kotlin.math.hypot(event.x - x, event.y - y) < slop
+                taps = if (quick) taps + 1 else 0
+                lastUp = event.eventTime
+                if (taps == 3) { taps = 0; return tapped != null }
+            }
+        }
+        return false
+    }
+
+    fun fitTapped() { tapped?.let { fit(it) } }
+}

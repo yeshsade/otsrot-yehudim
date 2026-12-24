@@ -183,4 +183,7 @@
     <string name="pr_page_b">Page 2</string>
     <string name="pr_page_of">%1$s</string>
     <string name="pr_part_name">%1$s, page %2$d, column %3$d, part %4$d</string>
+    <string name="column_fit">Column</string>
+    <string name="column_next">Next column</string>
+    <string name="column_next_page">Next page</string>
 </resources>
