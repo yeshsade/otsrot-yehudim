@@ -52,7 +52,7 @@ class ViewPanel private constructor(private val activity: Activity, private val 
     /** The screen behind the balls darkens a little, so the words written in the air can be read. */
     private val shade = View(activity).apply { setBackgroundColor(0x6B1C1440) }
     /** The balls, one under the other, falling from the arrow (owner, 2026-12-25: "כדורים באוויר", style ד3). */
-    private val box = ui.column().apply { tag = "view_panel"; clipChildren = false; clipToPadding = false }
+    private val box = ui.column().apply { tag = "view_panel"; layoutDirection = View.LAYOUT_DIRECTION_LTR; clipChildren = false; clipToPadding = false }
     private val items = mutableListOf<LinearLayout>()
     private val narrow = activity.resources.configuration.screenWidthDp < 420
 
@@ -65,8 +65,8 @@ class ViewPanel private constructor(private val activity: Activity, private val 
         val home = IntArray(2); content.getLocationInWindow(home)
         val below = at[1] - home[1] + arrow.height
         clipChildren = false
-        addView(shade, LayoutParams(-1, -1).apply { topMargin = below + ui.dp(6) })
-        addView(box, LayoutParams(-2, -2).apply {
+        addView(shade, LayoutParams(-1, -1, Gravity.TOP or Gravity.LEFT).apply { topMargin = below + ui.dp(6) })
+        addView(box, LayoutParams(-2, -2, Gravity.TOP or Gravity.LEFT).apply {
             leftMargin = (at[0] - home[0] + arrow.width / 2 - ui.dp(BALL / 2)).coerceAtLeast(ui.dp(8)); topMargin = below + ui.dp(14)
         })
         // above everything on the screen, whatever its height
