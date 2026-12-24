@@ -57,6 +57,7 @@ class LibraryActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ui = Ui(this)
+        builtLook = app.settings.look
         openFolder = savedInstanceState?.getString(STATE_FOLDER)
         buildScreen()
         // Owner's decision: by default the app opens the document read last; the list stays underneath.
@@ -78,6 +79,8 @@ class LibraryActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // the theme was changed on another screen
+        if (app.settings.look != builtLook) { recreate(); return }
         resumed = true
         refresh()
         // on opening the app or coming back to it, not on the way back from a booklet (owner, 2026-12-22)
@@ -87,6 +90,7 @@ class LibraryActivity : AppCompatActivity() {
 
     override fun onPause() { resumed = false; super.onPause() }
     private var resumed = false
+    private var builtLook = ""
 
     override fun onUserInteraction() {
         super.onUserInteraction()
@@ -94,11 +98,14 @@ class LibraryActivity : AppCompatActivity() {
     }
 
     private fun buildScreen() {
-        val root = ui.column().apply { setBackgroundColor(ui.colors.canvas) }
-        // on the left ☰, search and day/night (owner, 2026-10-18) — quiet, "but delicate"
+        val root = ui.column().apply { background = ui.canvasBack() }
+        // on the left ☰, search and the arrow of the view's options (owner, 2026-10-18, 2026-12-24) — quiet, "but delicate"
         val (header, left, _) = ui.menuBar(this) { openMenu() }
         left.addView(ui.quietButton(R.drawable.ic_search, getString(R.string.search_open)) { startSearch() }.apply { tag = "search_button" })
-        left.addView(ui.nightButton(this))
+        lateinit var arrow: View
+        arrow = ui.arrowButton { viewPanel = ViewPanel.forApp(this, ui, arrow) }
+        left.addView(arrow)
+        if (ViewPanel.wasOpen(this)) arrow.post { if (!isDestroyed) arrow.performClick() }
         searchBar = buildSearchBar(header)
         root.addView(android.widget.FrameLayout(this).apply {
             addView(header, android.widget.FrameLayout.LayoutParams(-1, -2))
@@ -111,7 +118,7 @@ class LibraryActivity : AppCompatActivity() {
         recentsFixed = resources.configuration.screenHeightDp >= 560
         if (recentsFixed) root.addView(recents, LinearLayout.LayoutParams(-1, -2).apply { setMargins(ui.dp(14), ui.dp(12), ui.dp(14), 0) })
 
-        sortLabel = ui.label("", 13f, ui.colors.accent, true).apply {
+        sortLabel = ui.label("", 13f, ui.onCanvasAccent, true).apply {
             setPadding(ui.dp(20), ui.dp(8), ui.dp(8), ui.dp(6))
             minimumHeight = ui.dp(48)
             isClickable = true
@@ -140,7 +147,7 @@ class LibraryActivity : AppCompatActivity() {
             itemAnimator = null
             tag = "doc_list"
         }
-        empty = ui.label(getString(R.string.library_empty), 15f, ui.colors.muted).apply {
+        empty = ui.label(getString(R.string.library_empty), 15f, ui.onCanvasMuted).apply {
             gravity = Gravity.CENTER; setPadding(ui.dp(24), ui.dp(48), ui.dp(24), ui.dp(48)); visibility = View.GONE
         }
         scanPill = ui.label("", 15f, android.graphics.Color.WHITE).apply {
@@ -170,6 +177,7 @@ class LibraryActivity : AppCompatActivity() {
         ui.install(this, root, header)
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (viewPanel?.open == true) { viewPanel?.close(); return }
                 if (searching) { endSearch(); return }
                 isEnabled = false
                 onBackPressedDispatcher.onBackPressed()
@@ -222,7 +230,7 @@ class LibraryActivity : AppCompatActivity() {
     /** "קבצים / תיקיות", beside the sort line; the choice is kept. */
     private fun viewSwitch(): View {
         val box = ui.row().apply {
-            background = ui.rounded(ui.colors.selection, 13f, border = ui.colors.border)
+            background = ui.look?.let { ui.plain(it.groove, 13f) } ?: ui.rounded(ui.colors.selection, 13f, border = ui.colors.border)
             setPadding(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3))
         }
         viewButtons = listOf(false to R.string.view_files, true to R.string.view_folders).map { (folders, text) ->
@@ -246,7 +254,7 @@ class LibraryActivity : AppCompatActivity() {
     private fun paintSwitch() = viewButtons.forEach { (folders, view) ->
         val on = app.settings.libraryFolders == folders
         view.background = if (on) ui.rounded(ui.colors.button, 10f) else null
-        view.setTextColor(if (on) ui.colors.buttonInk else ui.colors.accent)
+        view.setTextColor(if (on) ui.colors.buttonInk else ui.look?.grooveInk ?: ui.colors.accent)
         view.isSelected = on
     }
 
@@ -263,8 +271,9 @@ class LibraryActivity : AppCompatActivity() {
         recentShown = docs
         recents.removeAllViews()
         if (docs.isEmpty()) return
-        recents.addView(ui.label(getString(R.string.library_recent), 13f, ui.colors.accent, true).apply { setPadding(ui.dp(6), 0, ui.dp(6), ui.dp(8)) })
-        val tiles = ui.row().apply { gravity = Gravity.TOP; isBaselineAligned = false }
+        recents.addView(ui.label(getString(R.string.library_recent), 13f, ui.onCanvasAccent, true).apply { setPadding(ui.dp(6), 0, ui.dp(6), ui.dp(8)) })
+        recents.clipChildren = false; recents.clipToPadding = false
+        val tiles = ui.row().apply { clipChildren = false; gravity = Gravity.TOP; isBaselineAligned = false }
         for (i in 0 until RecentlyRead.COUNT) {
             val doc = docs.getOrNull(i)
             val lp = LinearLayout.LayoutParams(0, -1, 1f).apply { if (i > 0) marginStart = ui.dp(8) }
@@ -272,12 +281,13 @@ class LibraryActivity : AppCompatActivity() {
             tiles.addView(ui.column().apply {
                 gravity = Gravity.CENTER_HORIZONTAL
                 background = ui.rounded(ui.colors.card, 16f, border = ui.colors.border)
+                ui.lift(this)
                 setPadding(ui.dp(8), ui.dp(10), ui.dp(8), ui.dp(8))
                 isClickable = true; isFocusable = true
                 tag = "recent_" + doc.id
                 contentDescription = doc.name + ", " + getString(R.string.bm_page, doc.page + 1)
                 setOnClickListener { ReaderActivity.open(this@LibraryActivity, app.library.get(doc.id) ?: doc) }
-                val cover = ImageView(this@LibraryActivity).apply { scaleType = ImageView.ScaleType.CENTER_CROP; background = ui.rounded(ui.colors.selection, 5f) }
+                val cover = ImageView(this@LibraryActivity).apply { scaleType = ImageView.ScaleType.CENTER_CROP; ui.frame(this, 5f) }
                 addView(cover, LinearLayout.LayoutParams(ui.dp(42), ui.dp(58)))
                 loadCover(doc, cover)
                 // two lines: the two editions of a booklet differ only at the end of the name
@@ -292,6 +302,10 @@ class LibraryActivity : AppCompatActivity() {
         }
         recents.addView(tiles, LinearLayout.LayoutParams(-1, ui.dp(146)))
     }
+
+    /** The panel of the arrow, last opened (for tests). */
+    var viewPanel: ViewPanel? = null
+        private set
 
     /** The open menu (for tests). */
     var lastMenu: Drawer.Shown? = null
@@ -324,12 +338,12 @@ class LibraryActivity : AppCompatActivity() {
         }
         searchField = android.widget.EditText(this).apply {
             hint = getString(R.string.search_hint)
-            setTextColor(android.graphics.Color.WHITE)
-            setHintTextColor(Ui.c("#B8B0DD"))
+            setTextColor(ui.headerInk)
+            setHintTextColor(if (ui.look == null) Ui.c("#B8B0DD") else (ui.headerInk and 0xFFFFFF) or 0xB8000000.toInt())
             textSize = 17f
             typeface = ui.font
             isSingleLine = true
-            background = ui.rounded(Ui.c("#24FFFFFF"), 14f)
+            background = ui.rounded((ui.headerInk and 0xFFFFFF) or 0x24000000, 14f)
             setPadding(ui.dp(14), ui.dp(9), ui.dp(14), ui.dp(9))
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
             textDirection = View.TEXT_DIRECTION_LOCALE
@@ -405,41 +419,55 @@ class LibraryActivity : AppCompatActivity() {
     private var openFolder: String? = null
 
     private fun folderRows(docs: List<Doc>): List<Row> {
-        val groups = FolderGroups.of(docs, places())
+        val place = places()
+        val groups = FolderGroups.of(docs, place)
         val twice = groups.groupBy { it.place.name }.filter { it.value.size > 1 }.keys
         val rows = mutableListOf<Row>()
         groups.forEachIndexed { i, group ->
-            val place = group.place
-            val open = place.key == openFolder
+            val at = group.place
+            val open = at.key == openFolder
             val next = groups.getOrNull(i + 1)
-            val line = place.whatsApp && next != null
-            rows += Row.Folder(place, group.docs.size, open, showParent = place.name in twice, divider = !open && !line && next != null && next.place.key != openFolder)
+            val line = at.whatsApp && next != null
+            rows += Row.Folder(at, group.docs.size, open, showParent = at.name in twice, divider = !open && !line && next != null && next.place.key != openFolder)
             if (open) group.docs.forEachIndexed { n, doc -> rows += Row.File(doc, inFolder = true, last = n == group.docs.lastIndex) }
             // WhatsApp's folder stands apart from the others
             if (line) rows += Row.Line
         }
+        // a file whose place is not known is simply a file, after the folders (owner, 2026-12-24)
+        docs.filter { place(it) == null }.mapTo(rows) { Row.File(it) }
         return rows
     }
 
     /** Where each document is, for the folders view. */
-    private fun places(): (Doc) -> FolderGroups.Place {
+    private fun places(): (Doc) -> FolderGroups.Place? {
         val root = android.os.Environment.getExternalStorageDirectory().absolutePath
         val whatsApp = com.yeshsade.otzarot.reader.data.DeviceScan.whatsAppFolders().map { it.absolutePath }
         val trees = WhatsAppFolder.grantedTrees(this, app.settings)
         val names = mapOf("$root/Download" to getString(R.string.folder_download), "$root/Documents" to getString(R.string.folder_documents))
         return place@{ doc ->
-            if (doc.kind == Doc.Kind.COPY) return@place FolderGroups.Place("copy", com.yeshsade.otzarot.reader.data.Files.COPY_FOLDER)
             val uri = Uri.parse(doc.uri)
-            if (uri.scheme == "file") {
+            if (doc.kind != Doc.Kind.COPY && uri.scheme == "file") {
                 val place = FolderGroups.byPath(uri.path ?: "", root, whatsApp)
                 return@place names[place.key]?.let { place.copy(name = it) } ?: place
             }
-            val tree = trees.firstOrNull { WhatsAppFolder.inTree(doc.uri, it) }
-                ?: return@place FolderGroups.Place("other", getString(R.string.folder_other))
+            val tree = trees.firstOrNull { doc.kind != Doc.Kind.COPY && WhatsAppFolder.inTree(doc.uri, it) }
+                // opened from another app: its folder is called by that app's name
+                ?: return@place sourceApp(doc)?.let { app ->
+                    if (com.yeshsade.otzarot.reader.data.SourceApp.isWhatsApp(app.id)) FolderGroups.Place(FolderGroups.WHATSAPP, "WhatsApp", whatsApp = true)
+                    else FolderGroups.Place("app:" + app.id, app.name)
+                }
             if (WhatsAppFolder.isWhatsApp(tree)) FolderGroups.Place(FolderGroups.WHATSAPP, "WhatsApp", whatsApp = true)
             else FolderGroups.Place(tree.toString(), WhatsAppFolder.name(tree))
         }
     }
+
+    /** Kept with the file since version 0.2.26; for files opened before it, told by the address they came from. */
+    private fun sourceApp(doc: Doc): com.yeshsade.otzarot.reader.data.SourceApp? {
+        val id = doc.app; val name = doc.appName
+        if (id != null && name != null) return com.yeshsade.otzarot.reader.data.SourceApp(id, name)
+        return oldApps.getOrPut(doc.id) { listOf(com.yeshsade.otzarot.reader.data.SourceApp.of(this, Uri.parse(doc.sourceUri ?: doc.uri), null)) }[0]
+    }
+    private val oldApps = HashMap<String, List<com.yeshsade.otzarot.reader.data.SourceApp?>>()
 
     /** Opens or closes a folder in its place; the folder tapped stays where the finger is. */
     private fun toggleFolder(key: String, view: View) {
@@ -476,7 +504,7 @@ class LibraryActivity : AppCompatActivity() {
             0 -> DocHolder(card())
             1 -> FolderHolder(folderRow())
             2 -> object : androidx.recyclerview.widget.RecyclerView.ViewHolder(View(this@LibraryActivity).apply {
-                setBackgroundColor(ui.colors.accent); alpha = .45f; tag = "folders_line"
+                setBackgroundColor(ui.onCanvasAccent); alpha = .45f; tag = "folders_line"
                 layoutParams = androidx.recyclerview.widget.RecyclerView.LayoutParams(-1, ui.dp(2)).apply { setMargins(0, ui.dp(8), 0, ui.dp(8)) }
             }) {}
             else -> object : androidx.recyclerview.widget.RecyclerView.ViewHolder(android.widget.FrameLayout(this@LibraryActivity).apply {
@@ -506,19 +534,19 @@ class LibraryActivity : AppCompatActivity() {
             setPadding(ui.dp(8), ui.dp(6), ui.dp(12), ui.dp(6))
             addView(ImageView(this@LibraryActivity), LinearLayout.LayoutParams(ui.dp(50), ui.dp(42)).apply { marginEnd = ui.dp(14) })
             addView(ui.column().apply {
-                addView(ui.label("", 17f, ui.colors.ink, true).apply { typeface = ui.heading; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; textDirection = View.TEXT_DIRECTION_LOCALE })
-                addView(ui.label("", 13f, ui.colors.muted).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END; textDirection = View.TEXT_DIRECTION_LOCALE })
+                addView(ui.label("", 17f, ui.onCanvas, true).apply { typeface = ui.heading; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; textDirection = View.TEXT_DIRECTION_LOCALE })
+                addView(ui.label("", 13f, ui.onCanvasMuted).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END; textDirection = View.TEXT_DIRECTION_LOCALE })
             }, LinearLayout.LayoutParams(0, -2, 1f))
             addView(ImageView(this@LibraryActivity).apply {
                 setImageResource(R.drawable.ic_arrow_down)
-                imageTintList = ColorStateList.valueOf(ui.colors.accent)
+                imageTintList = ColorStateList.valueOf(ui.onCanvasAccent)
             }, LinearLayout.LayoutParams(ui.dp(24), ui.dp(24)))
         })
-        addView(View(this@LibraryActivity).apply { setBackgroundColor(ui.colors.border) }, LinearLayout.LayoutParams(-1, ui.dp(1)).apply { setMargins(ui.dp(8), 0, ui.dp(8), 0) })
+        addView(View(this@LibraryActivity).apply { setBackgroundColor(if (ui.look == null) ui.colors.border else (ui.onCanvas and 0xFFFFFF) or 0x2E000000) }, LinearLayout.LayoutParams(-1, ui.dp(1)).apply { setMargins(ui.dp(8), 0, ui.dp(8), 0) })
     }
 
     /** The tray a folder that is open shares with its files. */
-    private val tray get() = if (ui.night) ui.colors.selection else Ui.c("#DCD4F2")
+    private val tray get() = if (ui.night || ui.look != null) ui.colors.selection else Ui.c("#DCD4F2")
 
     private inner class FolderHolder(private val box: LinearLayout) : androidx.recyclerview.widget.RecyclerView.ViewHolder(box) {
         fun bind(row: Row.Folder) {
@@ -527,11 +555,20 @@ class LibraryActivity : AppCompatActivity() {
             val texts = line.getChildAt(1) as LinearLayout
             val count = if (row.files == 1) getString(R.string.folder_files_one) else getString(R.string.folder_files, row.files)
             val name = if (row.place.whatsApp) getString(R.string.folder_whatsapp) else row.place.name
-            (texts.getChildAt(0) as TextView).text = if (row.place.whatsApp) whatsAppColoured(name) else name
+            (texts.getChildAt(0) as TextView).text = if (row.place.whatsApp) whatsAppColoured(name, onDark = ui.look?.let { !row.open && Looks.inkOver(it.onCanvas) != android.graphics.Color.WHITE || it.dark } ?: ui.night) else name
             (texts.getChildAt(1) as TextView).text = row.place.parent?.takeIf { row.showParent }?.let { count + " · " + isolated(it) } ?: count
             line.getChildAt(2).rotation = if (row.open) 180f else 0f
             box.getChildAt(1).visibility = if (row.divider) View.VISIBLE else View.GONE
-            box.background = if (row.open) ui.rounded(tray, 20f, topOnly = true) else null
+            box.background = if (row.open) ui.rounded(tray, 20f, topOnly = true) else ui.look?.plate?.let { ui.plain(it, 20f) }
+            // on its own tray a folder's words are written as on a card
+            val look = ui.look
+            if (look != null) {
+                (texts.getChildAt(0) as TextView).setTextColor(if (row.open) ui.colors.ink else ui.onCanvas)
+                (texts.getChildAt(1) as TextView).setTextColor(if (row.open) ui.colors.muted else ui.onCanvasMuted)
+                (line.getChildAt(2) as ImageView).imageTintList = ColorStateList.valueOf(if (row.open) ui.colors.accent else ui.onCanvasAccent)
+                if (look.plate != null) box.getChildAt(1).visibility = View.GONE
+                (box.layoutParams as android.view.ViewGroup.MarginLayoutParams).bottomMargin = if (look.plate != null && !row.open) ui.dp(8) else 0
+            }
             box.tag = "folder_row_" + row.place.key
             box.contentDescription = "$name, $count"
             box.isClickable = true; box.isFocusable = true
@@ -540,11 +577,11 @@ class LibraryActivity : AppCompatActivity() {
     }
 
     /** "WhatsApp" in its own green, as in the window of the scanned folders (owner, 2026-12-16). */
-    private fun whatsAppColoured(words: String): CharSequence {
+    private fun whatsAppColoured(words: String, onDark: Boolean): CharSequence {
         val at = words.indexOf("WhatsApp")
         if (at < 0) return words
         return android.text.SpannableString(words).apply {
-            setSpan(android.text.style.ForegroundColorSpan(Ui.c(if (ui.night) "#25D366" else "#0B6F64")), at, at + 8, 0)
+            setSpan(android.text.style.ForegroundColorSpan(Ui.c(if (onDark) "#25D366" else "#0B6F64")), at, at + 8, 0)
         }
     }
 
@@ -583,10 +620,11 @@ class LibraryActivity : AppCompatActivity() {
             setPadding(ui.dp(14), ui.dp(14), ui.dp(6), ui.dp(14))
             minimumHeight = ui.dp(104)
             isClickable = true
+            ui.lift(this)
         }
         val cover = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
-            background = ui.rounded(ui.colors.selection, 6f)
+            ui.frame(this, 6f)
             contentDescription = null
         }
         card.addView(cover, LinearLayout.LayoutParams(ui.dp(52), ui.dp(72)).apply { marginEnd = ui.dp(14) })
@@ -605,6 +643,7 @@ class LibraryActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)))
 
         return LinearLayout(this).apply {
+            clipChildren = false; clipToPadding = false
             setPadding(0, 0, 0, ui.dp(10))
             layoutParams = androidx.recyclerview.widget.RecyclerView.LayoutParams(-1, -2)
             addView(card, LinearLayout.LayoutParams(-1, -2))

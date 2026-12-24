@@ -70,6 +70,8 @@ class LeanProbe : Instrumentation() {
         if (mode == "foldersdemo") { foldersDemo(); return }
         if (mode == "home") { home(); return }
         if (mode == "today") { today(); return }
+        if (mode == "looks") { looks(); return }
+        if (mode == "pages") { pages(); return }
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
@@ -1022,7 +1024,7 @@ class LeanProbe : Instrumentation() {
             onMainChecked {
                 val menu = lib.lastMenu ?: error("no menu on the list")
                 check(menu.root.findViewWithTag<View>("menu_settings") != null && menu.root.findViewWithTag<View>("menu_rotation") != null)
-                check(lib.window.decorView.findViewWithTag<View>("search_button") != null && lib.window.decorView.findViewWithTag<View>("night_button") != null)
+                check(lib.window.decorView.findViewWithTag<View>("search_button") != null && lib.window.decorView.findViewWithTag<View>("arrow_button") != null)
                 snapshotView(menu.dialog.window!!.decorView, "menu-list.png"); menu.dialog.dismiss()
             }
             record("The list's top bar: ☰, search and day/night on the left; its menu holds rotation lock and settings")
@@ -1882,7 +1884,7 @@ class LeanProbe : Instrumentation() {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
             val s = app.settings
             s.whatsAppPromptDismissed = true; s.allFilesPromptDismissed = true; s.language = "he"
-            s.sort = "received"; s.sortReversed = false; s.libraryFolders = false; s.folderChoices = emptyMap(); s.scanOnlyChosen = false
+            s.sort = "received"; s.sortReversed = false; s.look = "default"; s.libraryFolders = false; s.folderChoices = emptyMap(); s.scanOnlyChosen = false
             s.night = arguments("night") == "1"
             onMainChecked {
                 androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("he"))
@@ -2030,7 +2032,8 @@ class LeanProbe : Instrumentation() {
             val reader = openDoc(); waitLoaded(reader)
             val v = pdfView(reader)
             fun <T : View> tag(t: String): T? = reader.window.decorView.findViewWithTag(t)
-            fun shown(): Boolean { var out = false; onMain { out = tag<View>("today_button")?.visibility == View.VISIBLE }; return out }
+            fun shown(): Boolean { var out = false; onMain { out = tag<View>("today_button")?.let { it.visibility == View.VISIBLE && it.alpha > .9f } == true }; return out }
+            fun faint(): Boolean { var out = false; onMain { out = tag<View>("today_button")?.let { it.visibility == View.VISIBLE && it.alpha < .5f } == true }; return out }
             waitFor("shown on the first opening of the day", 40_000) { shown() }
             settle(1500)
             onMainChecked { snapshot(reader, "today-button.png") }
@@ -2052,7 +2055,8 @@ class LeanProbe : Instrumentation() {
             check(at == arguments("expect")!!.toInt()) { "went to page $at, expected ${arguments("expect")}" }
             onMainChecked { snapshot(reader, "today-arrived.png") }
             record("ליקוטי הלכות goes to its page of today: $at")
-            waitFor("hidden after the jump", 10_000) { !shown() }
+            waitFor("see-through after the jump", 10_000) { faint() }
+            record("Then it is always there, see-through")
             // reading on, page by page: the button stays away
             onMainChecked { v.jumpTo(at, false) }; settle(2500)
             check(!shown()) { "shown for one page forward" }
@@ -2062,11 +2066,17 @@ class LeanProbe : Instrumentation() {
             record("Paging fast brings it up")
             waitFor("gone a few seconds after stopping", 15_000) { !shown() }
             record("It goes a few seconds after the reader stops")
-            // with the finger: a few lines slowly is reading; a throw is not
+            // with the finger: a few lines slowly is reading; a throw is not (once the way-back bubble is out of the finger's way)
+            waitFor("no bubble", 40_000) { var gone = false; onMain { gone = tag<View>("offer_back") == null }; gone }
             var top = 0f; onMain { top = v.currentYOffset }
             fun drag(share: Float, steps: Int, pause: Long) {
                 val x = v.width * .5f; val from = v.height * .75f
-                touch(reader, MotionEvent.ACTION_DOWN, x, from)
+                // the finger moves at once: on a slow test phone a still finger is taken for a long press
+                onMainChecked {
+                    for ((action, y) in listOf(MotionEvent.ACTION_DOWN to from, MotionEvent.ACTION_MOVE to from - v.height * .03f)) {
+                        val now = SystemClock.uptimeMillis(); val e = MotionEvent.obtain(now, now, action, x, y, 0); reader.dispatchTouchEvent(e); e.recycle()
+                    }
+                }
                 for (i in 1..steps) { SystemClock.sleep(pause); touch(reader, MotionEvent.ACTION_MOVE, x, from - v.height * share * i / steps) }
                 touch(reader, MotionEvent.ACTION_UP, x, from - v.height * share)
             }
@@ -2098,6 +2108,165 @@ class LeanProbe : Instrumentation() {
             onMainChecked { check(tag<View>("today_list") == null && !reader.isFinishing) { "back did not just close the list" } }
             record("\"Back\" closes the list first")
             onMainChecked { reader.finish() }
+            result.putString("stream", "Passed $passed checks.\n")
+            finish(Activity.RESULT_OK, result)
+        } catch (error: Throwable) {
+            result.putString("stream", "FAILED after $passed checks: ${error.stackTraceToString()}")
+            finish(Activity.RESULT_CANCELED, result)
+        }
+    }
+
+    private fun fresh(night: Boolean = false) {
+        waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
+        watch()
+        val s = app.settings
+        s.whatsAppPromptDismissed = true; s.allFilesPromptDismissed = true; s.language = "he"; s.resume = "last"
+        s.look = "default"; s.night = night; s.dayPageMode = com.yeshsade.otzarot.reader.data.PageMode.CREAM; s.libraryFolders = false
+        onMainChecked {
+            androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("he"))
+            ReaderApp.applyTheme(s)
+        }
+    }
+
+    /** The newest live screen of a kind: a theme or a dark page builds the screen anew. */
+    private inline fun <reified T : Activity> seen(): T? = front as? T
+    @Volatile private var front: Activity? = null
+    private fun watch() = app.registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
+        override fun onActivityResumed(a: Activity) { front = a }
+        override fun onActivityPaused(a: Activity) { if (front === a) front = null }
+        override fun onActivityCreated(a: Activity, b: Bundle?) = Unit
+        override fun onActivityStarted(a: Activity) = Unit
+        override fun onActivityStopped(a: Activity) = Unit
+        override fun onActivitySaveInstanceState(a: Activity, b: Bundle) = Unit
+        override fun onActivityDestroyed(a: Activity) = Unit
+    })
+
+    /** Version 0.2.26: the themes, on the list, the folders, the drawer, the settings and the progress screen. "only": some of them. */
+    private fun looks() {
+        val result = Bundle()
+        try {
+            fresh(night = arguments("night") == "1")
+            val s = app.settings
+            fun settle(ms: Long = 2500) { SystemClock.sleep(ms); waitForIdleSync() }
+            s.sort = "received"
+            app.library.all().forEach { app.library.remove(it.id) }
+            app.scanDue = true
+            targetContext.startActivity(Intent(targetContext, LibraryActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).putExtra(LibraryActivity.EXTRA_STAY, true))
+            waitFor("list", 60_000) { app.library.all().size >= 5 && seen<LibraryActivity>() != null }; settle(4000)
+            app.library.all().take(3).forEachIndexed { i, d -> app.library.update(d.id) { it.copy(lastOpened = 1000L + i, page = 10 * i, pages = 100) } }
+            val now = System.currentTimeMillis()
+            fun put(id: String, app1: String?, name: String?, kind: com.yeshsade.otzarot.reader.data.Doc.Kind) = app.library.upsert(com.yeshsade.otzarot.reader.data.Doc(id = id,
+                uri = "content://probe/$id", name = id, receivedAt = now, identity = id, originIdentity = id, kind = kind, size = 4, app = app1, appName = name))
+            put("probe-mail", "com.google.android.gm", "Gmail", com.yeshsade.otzarot.reader.data.Doc.Kind.COPY)
+            put("probe-lost", null, null, com.yeshsade.otzarot.reader.data.Doc.Kind.COPY)
+            fun <T : View> tag(t: String): T? = seen<LibraryActivity>()?.window?.decorView?.findViewWithTag(t)
+            // the arrow, the panel, the chooser
+            onMainChecked { tag<View>("arrow_button")!!.performClick() }; settle(900)
+            onMainChecked { check(tag<View>("view_night") != null && tag<View>("view_look") != null); snapshot(seen<LibraryActivity>()!!, "panel-list.png") }
+            onMainChecked { tag<View>("view_look")!!.performClick() }; settle(1500)
+            onMainChecked { val w = com.yeshsade.otzarot.reader.ui.LookChooser.last!!.window!!.decorView
+                check(w.findViewWithTag<View>("look_default").isSelected && w.findViewWithTag<View>("look_sunset") != null); snapshotView(w, "chooser.png") }
+            record("The arrow opens night and theme; the chooser holds every theme")
+            onMainChecked { com.yeshsade.otzarot.reader.ui.LookChooser.last!!.window!!.decorView.findViewWithTag<View>("look_sapphire").performClick() }
+            waitFor("the theme is on", 20_000) { s.look == "sapphire" && seen<LibraryActivity>()?.let { field<com.yeshsade.otzarot.reader.ui.Ui>(it, "ui").look?.id } == "sapphire" }
+            record("Choosing a theme changes the list at once")
+            for (id in (arguments("only")?.split(',') ?: (listOf("default") + com.yeshsade.otzarot.reader.ui.Looks.all.map { it.id }))) {
+                s.look = id; s.libraryFolders = false
+                onMainChecked { seen<LibraryActivity>()!!.recreate() }; settle(4000)
+                onMainChecked { snapshot(seen<LibraryActivity>()!!, "look-$id-list.png") }
+                onMainChecked { tag<View>("view_folders")!!.performClick() }; settle(1500)
+                onMainChecked {
+                    check(tag<View>("folder_row_app:com.google.android.gm") != null) { "no Gmail folder" }
+                    check(tag<View>("doc_probe-lost") != null || !tag<View>("doc_list")!!.canScrollVertically(1).not()) { "the file with no place is not shown" }
+                    tag<View>("folder_row_whatsapp")?.performClick()
+                }; settle(1500)
+                onMainChecked { snapshot(seen<LibraryActivity>()!!, "look-$id-folders.png") }
+                onMainChecked { LibraryActivity::class.java.getDeclaredMethod("openMenu").apply { isAccessible = true }.invoke(seen<LibraryActivity>()!!) }; settle(800)
+                onMainChecked { snapshotView(seen<LibraryActivity>()!!.lastMenu!!.root, "look-$id-drawer.png"); seen<LibraryActivity>()!!.lastMenu!!.dialog.dismiss() }
+                val settings = startActivitySync(Intent(targetContext, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as SettingsActivity; settle(1200)
+                onMainChecked { settings.window.decorView.findViewWithTag<View>("group_display").performClick() }; settle(700)
+                onMainChecked { snapshot(settings, "look-$id-settings.png"); settings.finish() }; settle(1200)
+                waitFor("pictures", 60_000) { pendingPngs.get() == 0 }
+            }
+            record("Every theme on the list, the folders, the drawer and the settings")
+            app.library.remove("probe-mail"); app.library.remove("probe-lost"); s.look = "default"; s.libraryFolders = false
+            result.putString("stream", "Passed $passed checks.\n")
+            finish(Activity.RESULT_OK, result)
+        } catch (error: Throwable) {
+            result.putString("stream", "FAILED after $passed checks: ${error.stackTraceToString()}")
+            finish(Activity.RESULT_CANCELED, result)
+        }
+    }
+
+    /** Version 0.2.26: the page modes and the magnifiers on the reading screen, and the page drawings of the marking screen. */
+    private fun pages() {
+        val result = Bundle()
+        try {
+            fresh()
+            val s = app.settings
+            fun settle(ms: Long = 2500) { SystemClock.sleep(ms); waitForIdleSync() }
+            s.look = "sunset" // the reading screen must not show it
+            val first = openDoc(); waitLoaded(first)
+            fun reader() = seen<ReaderActivity>()!!
+            fun <T : View> tag(t: String): T? = reader().window.decorView.findViewWithTag(t)
+            onMainChecked { check(field<com.yeshsade.otzarot.reader.ui.Ui>(reader(), "ui").look == null) { "the theme reached the reading screen" } }
+            arguments("page")?.let { p -> onMainChecked { pdfView(reader()).jumpTo(p.toInt() - 1, false) }; settle(4000) }
+            onMainChecked { tag<View>("arrow_button")!!.performClick() }; settle(1200)
+            onMainChecked { snapshot(reader(), "panel-read.png") }
+            for ((n, size) in listOf(1 to 110, 2 to 120, 3 to 130)) {
+                onMainChecked { tag<View>("zoom_in")!!.performClick() }; settle(900)
+                onMainChecked { check(tag<android.widget.TextView>("zoom_percent")!!.text == "$size%"); check(Math.abs(pdfView(reader()).zoom - size / 100f) < .01f) { "zoom ${pdfView(reader()).zoom} after $n" } }
+            }
+            onMainChecked { tag<View>("zoom_out")!!.performClick() }; settle(900)
+            onMainChecked { check(tag<android.widget.TextView>("zoom_percent")!!.text == "120%"); check(tag<View>("view_panel") != null); snapshot(reader(), "panel-zoom.png") }
+            repeat(3) { onMainChecked { tag<View>("zoom_out")!!.performClick() } }; settle(1200)
+            onMainChecked { check(Math.abs(pdfView(reader()).zoom - 1f) < .01f); check(!tag<View>("zoom_out")!!.isEnabled) }
+            record("The magnifiers go by 10%, the panel stays, and 100% is the whole page")
+            for (mode in com.yeshsade.otzarot.reader.data.PageMode.entries) {
+                onMainChecked { tag<View>("mode_" + mode.key)!!.performClick() }; settle(1500)
+                check(s.readingMode == mode) { "mode is ${s.readingMode}" }
+                waitFor("the screen is back", 60_000) { seen<ReaderActivity>()?.let { r -> var ok = false; onMain { ok = r.window.decorView.findViewWithTag<View>("view_panel") != null }; ok } == true }
+                waitLoaded(reader()); settle(5000)
+                onMainChecked { snapshot(reader(), "mode-${mode.key}-panel.png") }
+                onMainChecked { reader().viewPanel!!.close() }; settle(700)
+                onMainChecked { snapshot(reader(), "mode-${mode.key}.png") }
+                waitFor("pictures", 60_000) { pendingPngs.get() == 0 }
+                onMainChecked { tag<View>("arrow_button")!!.performClick() }; settle(700)
+            }
+            record("All six page modes, and the panel stays open through them")
+            onMainChecked { tag<View>("mode_cream")!!.performClick() }; settle(5000); waitLoaded(reader()); settle(3000)
+            check(!s.night && s.readingMode == com.yeshsade.otzarot.reader.data.PageMode.CREAM)
+            onMainChecked { reader().onBackPressedDispatcher.onBackPressed() }; settle(700)
+            onMainChecked { check(tag<View>("view_panel") == null && !reader().isFinishing) { "back did not just close the panel" } }
+            record("\"Back\" closes the panel first")
+            // the marking screen, in some of the themes
+            s.studyTopics = setOf("likutey_halakhot", "likutey_tefilot", "likutey_moharan", "zohar", "tehillim", "sefer_hamidot", "mishnah", "mishnah_berurah", "nach", "gemara")
+            waitFor("the boxes", 900_000) { reader().mapState == ReaderActivity.MapState.READY }
+            for (look in (arguments("only") ?: "default,black,sunset").split(',')) {
+                s.look = look
+                onMainChecked { reader().javaClass.getDeclaredMethod("openProgress", com.yeshsade.otzarot.reader.ui.ProgressScreen.Tab::class.java, Int::class.java).apply { isAccessible = true }
+                    .invoke(reader(), com.yeshsade.otzarot.reader.ui.ProgressScreen.Tab.MARK, 0) }; settle(5000)
+                val decor = reader().lastProgress!!.shown.window!!.decorView
+                if (look == "default") {
+                    onMainChecked { val card = decor.findViewWithTag<View>("progress_topic_likutey_halakhot") as android.view.ViewGroup
+                        fun count(v: View): Int = (if (v.tag == "page_drawing") 1 else 0) + ((v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).sumOf { count(g.getChildAt(it)) } } ?: 0)
+                        check(count(card) == 2) { "pages in the book: ${count(card)}" } }
+                    var n = 0; onMain { n = field<HashMap<String, Boolean>>(reader(), "ticked").count { it.value } }
+                    onMainChecked { decor.findViewWithTag<View>("progress_topic_likutey_halakhot").findViewWithTag<View>("progress_box").performClick() }; settle(3000)
+                    onMain { check(field<HashMap<String, Boolean>>(reader(), "ticked").count { it.value } == n + 1) { "the part did not tick its box" } }
+                    record("A part of the drawing ticks the real box")
+                }
+                val scroll = (decor.findViewWithTag<View>("progress_topic_likutey_halakhot").parent as View).parent as android.widget.ScrollView
+                for ((i, t) in listOf("zohar", "tehillim", "likutey_moharan", "likutey_tefilot").withIndex()) {
+                    onMainChecked { scroll.scrollTo(0, decor.findViewWithTag<View>("progress_topic_$t").top) }; settle(900)
+                    onMainChecked { snapshotView(decor, "marks-$look-$i.png") }
+                }
+                onMainChecked { decor.findViewWithTag<View>("progress_tab_progress").performClick() }; settle(1500)
+                onMainChecked { snapshotView(decor, "marks-$look-gauge.png"); reader().lastProgress!!.shown.dismiss() }; settle(700)
+                waitFor("pictures", 60_000) { pendingPngs.get() == 0 }
+            }
+            s.look = "default"
+            onMainChecked { reader().finish() }
             result.putString("stream", "Passed $passed checks.\n")
             finish(Activity.RESULT_OK, result)
         } catch (error: Throwable) {
@@ -2383,7 +2552,7 @@ class LeanProbe : Instrumentation() {
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
             app.settings.whatsAppPromptDismissed = true; app.settings.bookmarkHintNever = true
-            app.settings.warmPaper = false
+            app.settings.dayPageMode = com.yeshsade.otzarot.reader.data.PageMode.WHITE
             app.settings.frameMode = com.yeshsade.otzarot.reader.data.FramePolicy.TAP
             val reader = openDoc()
             waitLoaded(reader)

@@ -22,7 +22,17 @@ object IntakePlan {
 /** Turns "a PDF was opened" into a library document, following [IntakePlan]. */
 class Intake(private val context: Context, private val library: Library, private val settings: Settings) {
 
-    fun open(uri: Uri): Doc? {
+    /** [from]: the app that opened the file here, when Android tells it. */
+    fun open(uri: Uri, from: Uri? = null): Doc? {
+        val doc = openFile(uri) ?: return null
+        // a file that is in one of the phone's folders is shown there; the others under the app they came from
+        if (doc.app != null || Uri.parse(doc.uri).scheme == "file") return doc
+        val app = SourceApp.of(context, uri, from) ?: return doc
+        library.update(doc.id) { it.copy(app = app.id, appName = app.name) }
+        return library.get(doc.id) ?: doc
+    }
+
+    private fun openFile(uri: Uri): Doc? {
         // opening a file on purpose brings it back to the list if the reader had removed it
         library.unhide(uri.toString())
         library.byUri(uri.toString())?.let { if (readable(Uri.parse(it.uri))) return it }

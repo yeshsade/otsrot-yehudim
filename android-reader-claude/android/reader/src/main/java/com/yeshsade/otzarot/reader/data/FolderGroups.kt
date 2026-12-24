@@ -10,9 +10,9 @@ object FolderGroups {
     data class Place(val key: String, val name: String, val whatsApp: Boolean = false, val parent: String? = null)
     data class Group(val place: Place, val docs: List<Doc>)
 
-    /** [docs] in the order chosen for the list; each folder keeps that order inside. */
-    fun of(docs: List<Doc>, place: (Doc) -> Place): List<Group> = docs.groupBy(place)
-        .map { (p, d) -> Group(p, d) }
+    /** [docs] in the order chosen for the list; each folder keeps that order inside. A file with no place is in none. */
+    fun of(docs: List<Doc>, place: (Doc) -> Place?): List<Group> = docs.groupBy(place)
+        .mapNotNull { (p, d) -> p?.let { Group(it, d) } }
         .sortedWith(compareByDescending<Group> { it.place.whatsApp }.thenByDescending { g -> g.docs.maxOf { it.receivedAt } })
 
     const val WHATSAPP = "whatsapp"

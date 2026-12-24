@@ -53,10 +53,9 @@ class SettingsActivity : AppCompatActivity() {
     private enum class Kind { RADIO, FRAME, HANDLE, FOLDERS }
     private data class Setting(val key: String, val label: Int, val description: Int, val choices: List<Choice>,
                                val enabled: Boolean = true, val kind: Kind = Kind.RADIO)
-    private data class Palette(val canvas: Int, val card: Int, val header: Int, val ink: Int, val muted: Int, val accent: Int, val border: Int, val selection: Int)
-    private val night get() = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-    private val colors get() = if (night) Palette(c("#171720"), c("#24232F"), c("#252047"), c("#F2EFF9"), c("#C1BBD0"), c("#C5B8FF"), c("#3E394C"), c("#443C64"))
-        else Palette(c("#F1F0F8"), Color.WHITE, c("#342C69"), c("#252438"), c("#646279"), c("#57479F"), c("#E0DCEB"), c("#EEEAF9"))
+    private val ui by lazy { Ui(this) }
+    private val night get() = ui.night
+    private val colors get() = ui.colors
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -178,7 +177,7 @@ class SettingsActivity : AppCompatActivity() {
             Setting("frame", R.id.otzr_frame_label, R.id.otzr_frame_desc, listOf(Choice(FramePolicy.AUTO, R.id.otzr_frame_auto), Choice(FramePolicy.TAP, R.id.otzr_frame_tap), Choice(FramePolicy.ALWAYS, R.id.otzr_frame_always)), kind = Kind.FRAME),
             Setting("rotation", R.id.otzr_rotation_label, R.id.otzr_rotation_desc, listOf(Choice("phone", R.id.otzr_rotation_phone), Choice("full", R.id.otzr_rotation_full), Choice("lock", R.id.otzr_rotation_lock))),
             Setting("theme", R.id.otzr_theme_label, R.id.otzr_theme_desc, listOf(Choice("day", R.id.otzr_theme_day), Choice("night", R.id.otzr_theme_dark))),
-            Setting("warm", R.id.otzr_warm_label, R.id.otzr_warm_desc, listOf(Choice("on", R.id.otzr_warm_on), Choice("off", R.id.otzr_warm_off))),
+            // "רקע צהבהב" is now one of the six page modes behind the arrow of the reading screen (owner, 2026-12-24)
         ),
         R.id.otzr_group_app to listOf(
             Setting("language", R.id.otzr_language_label, R.id.otzr_language_desc, listOf(Choice("he", R.id.otzr_language_he), Choice("en", R.id.otzr_language_en))),
@@ -200,7 +199,6 @@ class SettingsActivity : AppCompatActivity() {
         "frame" -> settings.frameMode
         "dayplace" -> settings.dayNamePlace
         "daywhen" -> settings.dayNameWhen
-        "warm" -> if (settings.warmPaper) "on" else "off"
         else -> error("Unknown setting")
     }
 
@@ -226,7 +224,6 @@ class SettingsActivity : AppCompatActivity() {
             "frame" -> settings.frameMode = value
                 "dayplace" -> settings.dayNamePlace = value
             "daywhen" -> settings.dayNameWhen = value
-            "warm" -> settings.warmPaper = value == "on"
         }
         scrollPosition = scroll.scrollY
         sheet?.dismiss()
@@ -236,12 +233,13 @@ class SettingsActivity : AppCompatActivity() {
         if (key == "frame") definitions().flatMap { it.second }.firstOrNull { it.key == "frame" }?.let { showChoices(it) }
     }
 
+    private var viewPanel: ViewPanel? = null
+
     /** The menu (☰): the same as on every screen, without settings (this is it). */
     var lastMenu: Drawer.Shown? = null
         private set
 
     private fun openMenu() {
-        val ui = Ui(this)
         lastMenu = Drawer.show(this, ui, null, null,
             top = listOf(AppMenu.rotationLock(this),
                 Drawer.Item(R.drawable.ic_list, getString(R.string.menu_files), "menu_files") {
@@ -254,16 +252,19 @@ class SettingsActivity : AppCompatActivity() {
 
 
     private fun render() {
-        val root = column().apply { setBackgroundColor(colors.canvas); layoutDirection = if (language() == "he") View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR }
+        val root = column().apply { background = ui.canvasBack(); layoutDirection = if (language() == "he") View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR }
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        // ☰ and day/night on the left, as on every screen; here the menu has no "settings" (owner, 2026-10-17/18)
-        val (header, left, _) = Ui(this).menuBar(this) { openMenu() }
-        left.addView(Ui(this).nightButton(this))
+        // ☰ and the arrow on the left, as on every screen; here the menu has no "settings" (owner, 2026-10-17/18)
+        val (header, left, _) = ui.menuBar(this) { openMenu() }
+        lateinit var arrow: View
+        arrow = ui.arrowButton { viewPanel = ViewPanel.forApp(this, ui, arrow) }
+        left.addView(arrow)
+        if (ViewPanel.wasOpen(this)) arrow.post { if (!isDestroyed) arrow.performClick() }
         root.addView(header)
         scroll = ScrollView(this).apply { isFillViewport = true; clipToPadding = false }
         val list = column().apply { setPadding(dp(14), dp(10), dp(14), dp(22)) }
         groups().forEach { group -> list.addView(groupView(group, nested = false)) }
-        list.addView(label(copy(R.id.otzr_settings_footer), 12f, colors.muted).apply { setPadding(dp(9), dp(18), dp(9), 0) })
+        list.addView(label(copy(R.id.otzr_settings_footer), 12f, ui.onCanvasMuted).apply { setPadding(dp(9), dp(18), dp(9), 0) })
         scroll.addView(list)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
@@ -273,8 +274,8 @@ class SettingsActivity : AppCompatActivity() {
             insets
         }
         setContentView(root)
-        WindowCompat.getInsetsController(window, root).isAppearanceLightStatusBars = false
-        WindowCompat.getInsetsController(window, root).isAppearanceLightNavigationBars = !night
+        WindowCompat.getInsetsController(window, root).isAppearanceLightStatusBars = ui.headerInk != Color.WHITE
+        WindowCompat.getInsetsController(window, root).isAppearanceLightNavigationBars = !(ui.look?.darkBottom ?: night)
         ViewCompat.requestApplyInsets(root)
         scroll.post { scroll.scrollTo(0, scrollPosition) }
     }
@@ -285,7 +286,7 @@ class SettingsActivity : AppCompatActivity() {
      */
     private fun groupView(group: Group, nested: Boolean): View {
         val box = column().apply {
-            if (!nested) background = rounded(colors.card, 18f)
+            if (!nested) { background = rounded(colors.card, 18f); ui.lift(this) }
             tag = "groupbox_" + group.id
         }
         val isOpen = group.id in open
@@ -669,12 +670,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun row() = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
     private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-    private fun rounded(color: Int, radius: Float, border: Int? = null, topOnly: Boolean = false, bottomOnly: Boolean = false) = GradientDrawable().apply {
-        setColor(color)
-        val r = dp(radius).toFloat()
-        cornerRadii = if (topOnly) floatArrayOf(r,r,r,r,0f,0f,0f,0f) else if (bottomOnly) floatArrayOf(0f,0f,0f,0f,r,r,r,r) else FloatArray(8) { r }
-        border?.let { setStroke(dp(1), it) }
-    }
+    private fun rounded(color: Int, radius: Float, border: Int? = null, topOnly: Boolean = false, bottomOnly: Boolean = false) = ui.rounded(color, radius, border, topOnly, bottomOnly)
     private fun dp(value: Int) = dp(value.toFloat())
     private fun dp(value: Float) = (value * resources.displayMetrics.density + .5f).toInt()
     private fun c(value: String) = Color.parseColor(value)

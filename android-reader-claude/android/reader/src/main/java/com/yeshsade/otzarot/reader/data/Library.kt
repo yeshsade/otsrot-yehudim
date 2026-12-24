@@ -26,6 +26,9 @@ data class Doc(
     val sourceUri: String? = null,
     /** File size in bytes when known; lets a same-size file be checked by content only when needed. */
     val size: Long = 0,
+    /** The app the file was opened from (its package, and its name as the phone shows it), for the folders view. */
+    val app: String? = null,
+    val appName: String? = null,
 ) {
     enum class Kind { SOURCE, COPY }
 
@@ -40,6 +43,7 @@ data class Doc(
         put("identity", identity); put("originIdentity", originIdentity); put("kind", kind.name)
         sourceUri?.let { put("sourceUri", it) }
         put("size", size)
+        app?.let { put("app", it) }; appName?.let { put("appName", it) }
     }
 
     companion object {
@@ -51,6 +55,8 @@ data class Doc(
             kind = runCatching { Kind.valueOf(o.getString("kind")) }.getOrDefault(Kind.COPY),
             sourceUri = if (o.has("sourceUri")) o.getString("sourceUri") else null,
             size = o.optLong("size"),
+            app = if (o.has("app")) o.getString("app") else null,
+            appName = if (o.has("appName")) o.getString("appName") else null,
         )
     }
 }

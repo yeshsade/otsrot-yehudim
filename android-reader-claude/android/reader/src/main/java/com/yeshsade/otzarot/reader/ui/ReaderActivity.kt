@@ -116,14 +116,16 @@ class ReaderActivity : AppCompatActivity() {
         builtWith = layoutSettings()
         buildScreen()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() { if (!todayButton.close()) leave() }
+            override fun handleOnBackPressed() { if (viewPanel?.open == true) viewPanel?.close() else if (!todayButton.close()) leave() }
         })
+        rebuilt = savedInstanceState != null
         handle(intent, savedInstanceState?.getString(STATE_DOC))
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        rebuilt = false
         saveNow()
         handle(intent, null)
     }
@@ -201,10 +203,14 @@ class ReaderActivity : AppCompatActivity() {
     private fun buildScreen() {
         val settings = app.settings
         val root = ui.column().apply { setBackgroundColor(ui.colors.canvas) }
-        // On the left ☰ and day/night; on the right undo and redo, outside the menu (owner, 2026-10-17/18:
+        // On the left ☰ and the arrow; on the right undo and redo, outside the menu (owner, 2026-10-17/18:
         // "not in such a crude design" — "but delicate"): quiet arrows, dimmed while there is nothing to do.
         val (header, left, extras) = ui.menuBar(this) { openMenu() }
-        left.addView(ui.nightButton(this) { saveNow() })
+        // the arrow where the moon was: the page modes and the size (owner, 2026-12-24)
+        lateinit var arrow: View
+        arrow = ui.arrowButton { openView(arrow) }
+        left.addView(arrow)
+        if (ViewPanel.wasOpen(this)) arrow.post { if (!isDestroyed) openView(arrow) }
         this.header = header
         undoButton = ui.quietButton(R.drawable.ic_undo, getString(R.string.reader_undo)) { undoLast() }.apply { tag = "undo" }
         redoButton = ui.quietButton(R.drawable.ic_redo, getString(R.string.reader_redo)) { redoLast() }.apply { tag = "redo" }
@@ -257,7 +263,7 @@ class ReaderActivity : AppCompatActivity() {
             topInset = { maxOf(statusInset, runCatching { infoLine.bottom }.getOrDefault(0)) + ui.dp(6) }
             bottomInset = { navInset + runCatching { toolbar.height }.getOrDefault(0) + ui.dp(28) }
         }
-        val tint = PaperTint(pdfView, ui.night).apply { on = { settings.warmPaper } }
+        val tint = PaperTint(pdfView).apply { mode = { settings.readingMode } }
         pdfView.setOverlayDrawer { canvas -> tint.draw(canvas); bookmarks.draw(canvas); dayName.draw(canvas) }
         body.addView(Bookmarks.TouchLayer(this, bookmarks), FrameLayout.LayoutParams(-1, -1))
 
@@ -474,6 +480,36 @@ class ReaderActivity : AppCompatActivity() {
         return bar
     }
 
+    /** The panel of the arrow (also for tests). */
+    var viewPanel: ViewPanel? = null
+        private set
+
+    private fun openView(arrow: View) {
+        viewPanel?.takeIf { it.open }?.let { it.close(); return }
+        if (pageCount == 0 && viewWaits < 40) { viewWaits++; main.postDelayed({ if (!isDestroyed) openView(arrow) }, 100); return }
+        viewWaits = 0
+        chrome.show(); chrome.hold()
+        viewPanel = ViewPanel.forReader(this, ui, arrow, object : ViewPanel.Zoom {
+            override val now get() = pdfView.zoom
+            override val max get() = pdfView.maxZoom
+            override fun to(zoom: Float) = pdfView.zoomWithAnimation(zoom)
+        }, closed = { chrome.used() }) { mode -> choosePage(mode) }
+    }
+    private var viewWaits = 0
+
+    /** Between light papers only the page changes, at once; to or from a dark one the bars change too, so the screen is built anew. */
+    private fun choosePage(mode: com.yeshsade.otzarot.reader.data.PageMode) {
+        val settings = app.settings
+        val before = settings.readingMode
+        if (mode == before) return
+        val night = settings.night
+        settings.readingMode = mode
+        if (!mode.dark && !before.dark) { pdfView.invalidate(); return }
+        saveNow()
+        ViewPanel.keepOpen(this)
+        if (settings.night != night) ReaderApp.applyTheme(settings) else recreate()
+    }
+
     private fun comingSoon() = showOffer(getString(R.string.reader_soon), emptyList(), SOON_MS, "offer_soon")
 
     // ---------- opening ----------
@@ -485,8 +521,9 @@ class ReaderActivity : AppCompatActivity() {
             library.get(id)?.let { show(it); return }
         }
         val uri = incomingUri(intent) ?: run { finish(); return }
+        val from = referrer
         app.io.execute {
-            val opened = runCatching { Intake(this, library, app.settings).open(uri) }.getOrNull()
+            val opened = runCatching { Intake(this, library, app.settings).open(uri, from) }.getOrNull()
             main.post {
                 if (isFinishing || isDestroyed) return@post
                 if (opened == null) openFailed() else show(opened)
@@ -536,7 +573,7 @@ class ReaderActivity : AppCompatActivity() {
         offered = false
         offer?.let { frame.removeView(it) }; offer = null
         bookmarks.clear()
-        todayButton.hide(); dayStarts = emptySet(); todayPage = -1; scroll.reset()
+        todayButton.gone(); dayStarts = emptySet(); todayPage = -1; scroll.reset()
         // where every swipe is a page, one page is reading and two at once are not
         skip = com.yeshsade.otzarot.reader.data.SkipWatch(pages = if (app.settings.singlePage) 2 else 3)
         // undo and redo belong to the document they were made in
@@ -653,13 +690,14 @@ class ReaderActivity : AppCompatActivity() {
     private fun display(target: Doc, file: File) {
         val settings = app.settings
         val startPage = if (settings.resume == "last") target.page else 0
+        settings.readingMode.takeIf { it.dark }?.let { pdfView.setNightColors(it.paper, it.ink) }
         pdfView.fromFile(file)
             .defaultPage(startPage)
             .swipeHorizontal(settings.scroll == "horizontal")
             .horizontalReadingDirectionRtl(ui.rtl(settings.language))
             .pageFitPolicy(FitPolicy.BOTH) // the whole page is visible on opening (owner's decision)
             .fitEachPage(true)
-            .nightMode(settings.night)
+            .nightMode(settings.readingMode.dark)
             .enableAnnotationRendering(true)
             .enableDoubleTap(true)
             .spacing(8)
@@ -726,7 +764,7 @@ class ReaderActivity : AppCompatActivity() {
                     parsedMap = read
                     dayStarts = com.yeshsade.otzarot.reader.data.DayTopics.dayStarts(read)
                     val (y, mo, d) = com.yeshsade.otzarot.reader.data.OpenDay.today()
-                    if (app.settings.firstOpeningToday(target.id, "$y-$mo-$d")) showTodayWhenReady(target)
+                    showTodayWhenReady(target, first = app.settings.firstOpeningToday(target.id, "$y-$mo-$d"))
                     dayName.moved()
                     if (pageCount > 0) showPage(pdfView.currentPage)
                     // once the place the reader stopped at is shown: offer today's day if that is elsewhere
@@ -871,7 +909,7 @@ class ReaderActivity : AppCompatActivity() {
         }
         val m = map ?: parsedMap ?: return
         chrome.hold()
-        lastProgress = ProgressScreen(this, ui, app.settings, m, ticked, waiting = mapState != MapState.READY, startDay = readingDay) { changes ->
+        lastProgress = ProgressScreen(this, Ui(this, themed = true), app.settings, m, ticked, waiting = mapState != MapState.READY, startDay = readingDay) { changes ->
             for ((name, on) in changes) widgets[name]?.forEach { (page, annotation) -> mark(page, annotation, on) }
         }.show(tab)
         lastProgress?.shown?.setOnDismissListener { chrome.used(); pdfView.invalidate(); refreshProgressViews() }
@@ -902,11 +940,11 @@ class ReaderActivity : AppCompatActivity() {
         return if (topics.isEmpty()) null else (m.day(day)?.label ?: "") to topics
     }
 
-    /** The first opening of this booklet today: once its pages are on the screen. */
-    private fun showTodayWhenReady(target: Doc, tries: Int = 0) {
+    /** Once the pages are on the screen: the button is there, and on the [first] opening of the day it stands out. */
+    private fun showTodayWhenReady(target: Doc, first: Boolean, tries: Int = 0) {
         if (isDestroyed || doc?.id != target.id) return
-        if (pageCount > 0 && toolbar.height > 0) todayButton.show(TodayButton.FIRST_MS)
-        else if (tries < 40) main.postDelayed({ showTodayWhenReady(target, tries + 1) }, 250)
+        if (pageCount > 0 && toolbar.height > 0) { if (first) todayButton.show(TodayButton.FIRST_MS) else todayButton.rest() }
+        else if (tries < 40) main.postDelayed({ showTodayWhenReady(target, first, tries + 1) }, 250)
     }
 
     /** Every scroll stronger than reading brings the button, while it still runs (owner, 2026-12-22). */
@@ -946,6 +984,7 @@ class ReaderActivity : AppCompatActivity() {
     private lateinit var frame: FrameLayout
     private var offer: View? = null
     private var offered = false
+    private var rebuilt = false
 
     /**
      * The booklet opens where the reader stopped. If today (by the phone's date, within the booklet's week) is
@@ -953,7 +992,8 @@ class ReaderActivity : AppCompatActivity() {
      * seconds (owner, 2026-10-27).
      */
     private fun offerToday(m: com.yeshsade.otzarot.reader.data.ProgressMap, tries: Int = 0) {
-        if (offered) return
+        // the screen was only built anew (another page colour, a turn of the phone): it was asked already
+        if (offered || rebuilt) return
         // the pages may still be opening: try again shortly
         if (pageCount == 0) { if (tries < 40 && !isDestroyed) main.postDelayed({ offerToday(m, tries + 1) }, 250); return }
         offered = true
@@ -1164,7 +1204,7 @@ class ReaderActivity : AppCompatActivity() {
         val quick = Drawer.Item(R.drawable.ic_check_box, getString(R.string.menu_quick_mark), "menu_quick_mark") { openProgress(ProgressScreen.Tab.MARK) }
         // always there, from the first moment (owner, 2026-10-20); while the boxes are read, without a percentage
         // still to come, in the owner's place: "share the file" (in More)
-        lastMenu = Drawer.show(this, ui, target?.name, page,
+        lastMenu = Drawer.show(this, Ui(this, themed = true), target?.name, page,
             top = listOfNotNull(quick.takeIf { target != null }, AppMenu.rotationLock(this), files, goTo.takeIf { pageCount > 0 }),
             more = listOfNotNull(marks.takeIf { pageCount > 0 }, info.takeIf { target != null }),
             pinned = listOf(AppMenu.settings(this)),

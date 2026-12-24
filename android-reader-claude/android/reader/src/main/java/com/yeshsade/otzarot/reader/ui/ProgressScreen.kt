@@ -7,7 +7,6 @@ import android.app.Dialog
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
@@ -29,7 +28,7 @@ import kotlin.random.Random
 /**
  * The progress screen (stage 2; owner's decisions 2026-10-14…19): one screen with two tabs, "marking" and
  * "progress". Marking shows, for the day, each chosen topic "like the printed page": its columns side by side,
- * three places under each, the places a column does not have greyed out (owner, 2026-10-19, "2"). Progress shows
+ * with their boxes inside a drawing of the page (owner, 2026-12-24; [PageDrawing]). Progress shows
  * a big gauge for the day and a small one for the week, and the details by day or by topic.
  *
  * The boxes' state lives only in the PDF: [ticked] is what the PDF holds now, and every change goes through
@@ -103,11 +102,11 @@ class ProgressScreen(
     private fun build() {
         dialog = Dialog(activity, if (ui.night) android.R.style.Theme_Material_NoActionBar else android.R.style.Theme_Material_Light_NoActionBar)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        val root = ui.column().apply { setBackgroundColor(colors.canvas); tag = "progress_screen" }
+        val root = ui.column().apply { background = ui.canvasBack(); tag = "progress_screen" }
         root.addView(header(), LinearLayout.LayoutParams(-1, -2))
         // "סימון" and "הספק" at the bottom: two soft raised buttons, the chosen one deep navy (owner, 2026-10-21, ג1)
         tabs = ui.row().apply {
-            setBackgroundColor(if (ui.night) colors.canvas else BAR)
+            setBackgroundColor(if (ui.look != null) 0 else if (ui.night) colors.canvas else BAR)
             setPadding(ui.dp(10), ui.dp(12), ui.dp(10), ui.dp(18))
             tag = "progress_bottom_bar"
         }
@@ -145,18 +144,14 @@ class ProgressScreen(
      */
     private fun header(): View {
         val head = ui.column().apply {
-            background = GradientDrawable().apply {
-                setColor(ui.colors.header)
-                val r = ui.dp(24).toFloat()
-                cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, r, r, r, r)
-            }
+            background = ui.rounded(colors.header, 24f, bottomOnly = true)
             setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(16))
         }
         val top = ui.row().apply { gravity = Gravity.TOP }
         val titles = ui.column()
-        titles.addView(ui.label(activity.getString(R.string.pr_title), 23f, Color.WHITE, true).apply { typeface = ui.heading; maxLines = 1 })
+        titles.addView(ui.label(activity.getString(R.string.pr_title), 23f, ui.headerInk, true).apply { typeface = ui.heading; maxLines = 1 })
         listOfNotNull(map.booklet.parsha, map.booklet.issue?.let { "גיליון $it" }).joinToString(" · ").takeIf { it.isNotEmpty() }?.let {
-            titles.addView(ui.label(it, 13f, 0xCCFFFFFF.toInt()))
+            titles.addView(ui.label(it, 13f, (ui.headerInk and 0xFFFFFF) or 0xCC000000.toInt()))
         }
         top.addView(titles, LinearLayout.LayoutParams(0, -2, 1f))
         top.addView(ui.headerButton(R.drawable.otzr_ic_close, activity.getString(R.string.pr_close)) { dialog.dismiss() }.apply { tag = "progress_close" })
@@ -186,12 +181,12 @@ class ProgressScreen(
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         button.addView(circle, LinearLayout.LayoutParams(ui.dp(32), ui.dp(32)))
-        button.addView(ui.label(activity.getString(R.string.pr_my_topics), 15.5f, colors.header, true).apply { setPadding(ui.dp(9), 0, ui.dp(9), 0) })
-        topicsBadge = ui.label("", 12.5f, colors.accent, true).apply {
+        button.addView(ui.label(activity.getString(R.string.pr_my_topics), 15.5f, if (ui.look == null) colors.header else MY_TOPICS, true).apply { setPadding(ui.dp(9), 0, ui.dp(9), 0) })
+        topicsBadge = ui.label("", 12.5f, if (ui.look == null) colors.accent else MY_TOPICS, true).apply {
             gravity = Gravity.CENTER
             minWidth = ui.dp(24)
             setPadding(ui.dp(6), ui.dp(1), ui.dp(6), ui.dp(1))
-            background = ui.rounded(colors.selection, 11f)
+            background = ui.rounded(if (ui.look == null) colors.selection else 0xFFEEEAF9.toInt(), 11f)
         }
         button.addView(topicsBadge)
         val line = ui.row().apply { setPadding(0, ui.dp(12), 0, 0) }
@@ -202,7 +197,7 @@ class ProgressScreen(
 
     private fun bottomItem(t: Tab, icon: Int, text: Int, tagName: String) {
         val on = t == tab
-        val ink = if (on) Color.WHITE else if (ui.night) colors.ink else OFF_INK
+        val ink = if (ui.look != null) (if (on) colors.buttonInk else colors.ink) else if (on) Color.WHITE else if (ui.night) colors.ink else OFF_INK
         val item = ui.row().apply {
             gravity = Gravity.CENTER
             tag = tagName
@@ -210,7 +205,7 @@ class ProgressScreen(
             contentDescription = activity.getString(text)
             minimumHeight = ui.dp(48)
             // the chosen one: deep navy, a little lighter at the top; the other: white, floating a little
-            background = if (on) GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(NAVY_TOP, NAVY, NAVY_BOTTOM))
+            background = if (on && ui.look != null) ui.rounded(colors.button, 16f) else if (on) GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(NAVY_TOP, NAVY, NAVY_BOTTOM))
                 .apply { cornerRadius = ui.dp(16).toFloat() } else ui.rounded(colors.card, 16f)
             elevation = ui.dp(if (on) 5 else 3).toFloat()
             if (android.os.Build.VERSION.SDK_INT >= 28) { outlineSpotShadowColor = SHADOW; outlineAmbientShadowColor = SHADOW }
@@ -243,7 +238,7 @@ class ProgressScreen(
         ++renders; counters.clear()
         body.removeAllViews()
         if (waiting) {
-            body.addView(ui.label(activity.getString(R.string.pr_reading), 16f, colors.muted).apply {
+            body.addView(ui.label(activity.getString(R.string.pr_reading), 16f, ui.onCanvasMuted).apply {
                 gravity = Gravity.CENTER; setPadding(0, ui.dp(60), 0, 0); tag = "progress_waiting"
             }, LinearLayout.LayoutParams(-1, -2))
             return
@@ -254,7 +249,7 @@ class ProgressScreen(
     /** A day as its letter in a circle (the full name is read out). */
     private fun letter(row: LinearLayout, d: ProgressMap.Day, on: Boolean, action: () -> Unit) {
         val cell = FrameLayout(activity)
-        cell.addView(ui.label(dayLetter(d), 17f, if (on) Color.WHITE else colors.ink, true).apply {
+        cell.addView(ui.label(dayLetter(d), 17f, if (on) ui.onAccent else colors.ink, true).apply {
             tag = "progress_day_${d.id}"
             gravity = Gravity.CENTER
             contentDescription = d.label
@@ -271,7 +266,7 @@ class ProgressScreen(
     private fun dayLetter(d: ProgressMap.Day) = DAY_LETTERS[d.id] ?: (shortDay(d.label).take(1) + "׳")
 
     private fun pill(text: String, on: Boolean, tagName: String, action: () -> Unit) =
-        ui.label(text, 14.5f, if (on) Color.WHITE else colors.ink, on).apply {
+        ui.label(text, 14.5f, if (on) ui.onAccent else colors.ink, on).apply {
             tag = tagName
             gravity = Gravity.CENTER
             setPadding(ui.dp(18), ui.dp(7), ui.dp(18), ui.dp(7))
@@ -284,10 +279,10 @@ class ProgressScreen(
     // ---------- marking ----------
 
     private fun renderMarking() {
-        body.addView(ui.label(activity.getString(R.string.pr_explain), 14f, colors.muted).apply { setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4)) })
+        body.addView(ui.label(activity.getString(R.string.pr_explain), 14f, ui.onCanvasMuted).apply { setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4)) })
         val topics = progress().topics.filter { it.id in chosen }
         if (topics.isEmpty()) {
-            body.addView(ui.label(activity.getString(R.string.pr_nothing_chosen), 15f, colors.ink).apply { setPadding(ui.dp(6), ui.dp(16), ui.dp(6), 0) })
+            body.addView(ui.label(activity.getString(R.string.pr_nothing_chosen), 15f, ui.onCanvas).apply { setPadding(ui.dp(6), ui.dp(16), ui.dp(6), 0) })
             return
         }
         // a card per turn of the main thread: a whole week has hundreds of boxes, and the first cards show at once
@@ -360,12 +355,12 @@ class ProgressScreen(
             tag = "progress_fold_$dayId"
             minimumHeight = ui.dp(44)
             setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6))
-            background = ui.rounded(if (open) colors.selection else if (ui.night) colors.canvas else BAR, 12f)
+            background = ui.rounded(if (open) colors.selection else if (ui.look != null) Looks.mix(colors.card, colors.selection, .5f) else if (ui.night) colors.canvas else BAR, 12f)
             isClickable = true; isFocusable = true
             contentDescription = label
             setOnClickListener { toggle() }
         }
-        bar.addView(ui.label(shortDay(label), 14.5f, if (ui.night) colors.ink else colors.header, true))
+        bar.addView(ui.label(shortDay(label), 14.5f, if (ui.night || ui.look != null) colors.ink else colors.header, true))
         val done = ui.label("✓", 15f, colors.accent, true).apply { setPadding(ui.dp(6), 0, 0, 0); tag = "progress_fold_done" }
         bar.addView(done)
         refresh += { done.visibility = if (ofDay.all { ticked[it.field] == true }) View.VISIBLE else View.GONE }
@@ -380,45 +375,56 @@ class ProgressScreen(
         when {
             labelled -> card.addView(namedBoxes(card, topic, checks, some))
             some.size == 1 -> card.addView(ui.row().apply { setPadding(0, ui.dp(10), 0, 0); addView(box(card, topic, checks, some[0])) })
-            else -> {
-                // a row for each page of the day, under its title ("עמוד 1"), the columns side by side as printed
-                for ((_, ofDay) in some.groupBy { it.dayId }) {
-                    val rows = ofDay.groupBy { it.pageInDay }.toSortedMap()
-                    for ((_, row) in rows) {
-                        row.firstOrNull()?.group?.let { g ->
-                            card.addView(ui.label(g, 13.5f, colors.muted, true).apply { setPadding(0, ui.dp(12), 0, 0) })
-                        }
-                        card.addView(columns(card, topic, checks, row))
-                    }
-                }
-            }
+            else -> for ((dayId, ofDay) in some.groupBy { it.dayId }) pages(card, topic, checks, dayId, ofDay)
         }
     }
 
-    private fun columns(card: LinearLayout, topic: ProgressMap.Topic, all: List<ProgressMap.Check>, row: List<ProgressMap.Check>): View {
-        val line = ui.row().apply { setPadding(0, ui.dp(10), 0, 0); gravity = Gravity.TOP }
-        val byColumn = row.groupBy { it.column }.toSortedMap()
-        val most = maxOf(3, byColumn.values.maxOf { it.size })
-        // column 1 is the rightmost, as on the page: in a right-to-left row the first child is on the right
-        for ((column, boxes) in byColumn) {
-            val col = ui.column().apply { gravity = Gravity.CENTER_HORIZONTAL }
-            col.addView(ui.label(activity.getString(R.string.pr_column, column), 12.5f, colors.muted).apply { gravity = Gravity.CENTER })
-            boxes.sortedBy { it.order }.forEach { col.addView(box(card, topic, all, it), boxParams()) }
-            repeat(most - boxes.size) { col.addView(Ghost(activity, ui), boxParams()) }
-            line.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
+    /** The day's pages of a topic, drawn as they are printed: a book, a page by itself, or a lying page. */
+    private fun pages(card: LinearLayout, topic: ProgressMap.Topic, all: List<ProgressMap.Check>, dayId: String?, ofDay: List<ProgressMap.Check>) {
+        val pages = ofDay.groupBy { it.pageInDay }.toSortedMap().values.toList()
+        // how the topic is printed, not only what this day has: a day may end in the middle of a page
+        val across = map.checks.filter { it.topicId == topic.id }.maxOf { it.column }
+        if (across == 1) {
+            val line = ui.row().apply { setPadding(0, ui.dp(10), 0, 0) }
+            pages.forEachIndexed { i, page -> page.sortedBy { it.order }.forEach { c -> line.addView(named(card, topic, all, c, activity.getString(R.string.pr_page_n, i + 1)), LinearLayout.LayoutParams(0, -2, 1f)) } }
+            card.addView(line)
+            return
         }
-        return line
+        val lying = across > 2
+        val drawn = pages.mapIndexed { i, page ->
+            val name = when {
+                pages.size == 1 -> map.day(dayId)?.label?.let { activity.getString(R.string.pr_page_of, it) } ?: activity.getString(R.string.pr_page_n, 1)
+                page[0].group != null -> page[0].group!!
+                !lying && pages.size == 2 -> activity.getString(if (i == 0) R.string.pr_page_a else R.string.pr_page_b)
+                else -> activity.getString(R.string.pr_page_n, i + 1)
+            }
+            PageDrawing.Page(name, (1..across).map { column ->
+                page.filter { it.column == column }.sortedBy { it.order }.mapIndexed { n, c ->
+                    PageDrawing.Part(ticked[c.field] == true, activity.getString(R.string.pr_part_name, topic.label, i + 1, column, n + 1)) { view ->
+                        val now = !view.checked
+                        change(mapOf(c.field to now))
+                        view.checked = now
+                        counters[card]?.forEach { it() }
+                    }
+                }
+            })
+        }
+        fun put(view: View) = card.addView(view, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(12); bottomMargin = ui.dp(4) })
+        card.clipChildren = false; card.clipToPadding = false
+        if (lying) drawn.forEach { put(PageDrawing.lying(activity, ui, it)) }
+        else drawn.chunked(2).forEach { two -> put(if (two.size == 2) PageDrawing.book(activity, ui, two[0], two[1]) else PageDrawing.upright(activity, ui, two[0])) }
     }
 
     private fun namedBoxes(card: LinearLayout, topic: ProgressMap.Topic, checks: List<ProgressMap.Check>, some: List<ProgressMap.Check>): View {
         val line = ui.row().apply { setPadding(0, ui.dp(10), 0, 0) }
-        for (c in some.sortedBy { it.order }) {
-            val item = ui.column().apply { gravity = Gravity.CENTER_HORIZONTAL }
-            item.addView(box(card, topic, checks, c), boxParams())
-            item.addView(ui.label(shownLabel(c.label), 13f, colors.ink).apply { gravity = Gravity.CENTER })
-            line.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
-        }
+        for (c in some.sortedBy { it.order }) line.addView(named(card, topic, checks, c, shownLabel(c.label)), LinearLayout.LayoutParams(0, -2, 1f))
         return line
+    }
+
+    private fun named(card: LinearLayout, topic: ProgressMap.Topic, checks: List<ProgressMap.Check>, c: ProgressMap.Check, name: String) = ui.column().apply {
+        gravity = Gravity.CENTER_HORIZONTAL
+        addView(box(card, topic, checks, c), boxParams())
+        addView(ui.label(name, 13f, colors.ink).apply { gravity = Gravity.CENTER })
     }
 
     /**
@@ -456,7 +462,7 @@ class ProgressScreen(
             if (checked) {
                 paint.style = Paint.Style.FILL; paint.color = ui.colors.accent
                 canvas.drawRoundRect(0f, 0f, w, h, r, r, paint)
-                paint.style = Paint.Style.STROKE; paint.color = Color.WHITE; paint.strokeWidth = line * 1.4f
+                paint.style = Paint.Style.STROKE; paint.color = ui.onAccent; paint.strokeWidth = line * 1.4f
                 tick.reset(); tick.moveTo(w * .27f, h * .52f); tick.lineTo(w * .44f, h * .68f); tick.lineTo(w * .74f, h * .35f)
                 canvas.drawPath(tick, paint)
             } else {
@@ -552,12 +558,12 @@ class ProgressScreen(
         val topics = Progress(map, emptySet()) { false }.topics
         val selected = chosen.intersect(topics.map { it.id }.toSet()).toMutableSet()
         val d = Dialog(activity, if (ui.night) android.R.style.Theme_Material_NoActionBar else android.R.style.Theme_Material_Light_NoActionBar)
-        val root = ui.column().apply { setBackgroundColor(colors.canvas); setPadding(ui.dp(18), ui.dp(26), ui.dp(18), ui.dp(18)); tag = "study_topics" }
-        root.addView(ui.label(activity.getString(R.string.pr_study_title), 30f, colors.ink, true).apply { typeface = ui.heading })
-        root.addView(ui.label(activity.getString(R.string.pr_study_note), 14f, colors.muted).apply { setPadding(0, ui.dp(4), 0, ui.dp(12)) })
+        val root = ui.column().apply { background = ui.canvasBack(); setPadding(ui.dp(18), ui.dp(26), ui.dp(18), ui.dp(18)); tag = "study_topics" }
+        root.addView(ui.label(activity.getString(R.string.pr_study_title), 30f, ui.onCanvas, true).apply { typeface = ui.heading })
+        root.addView(ui.label(activity.getString(R.string.pr_study_note), 14f, ui.onCanvasMuted).apply { setPadding(0, ui.dp(4), 0, ui.dp(12)) })
         val group = ui.column().apply { background = ui.rounded(colors.card, 16f) }
         val switches = mutableListOf<Toggle>()
-        val all = textButton(activity.getString(R.string.pr_select_all), colors.accent, "study_all") {
+        val all = textButton(activity.getString(R.string.pr_select_all), ui.onCanvasAccent, "study_all") {
             switches.forEach { it.isChecked = true }
         }
         root.addView(ui.row().apply { gravity = Gravity.END; addView(all) })
@@ -638,21 +644,6 @@ class ProgressScreen(
         }
     }
 
-    /** A place a column does not have: greyed out, not tappable, not counted. */
-    private class Ghost(context: Context, private val ui: Ui) : View(context) {
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE; strokeWidth = ui.dp(2).toFloat(); color = ui.colors.border
-            pathEffect = DashPathEffect(floatArrayOf(ui.dp(4).toFloat(), ui.dp(3).toFloat()), 0f)
-        }
-        private val fill = Paint().apply { color = ui.colors.canvas }
-        init { tag = "progress_ghost"; importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
-        override fun onDraw(canvas: Canvas) {
-            val r = ui.dp(9).toFloat(); val i = paint.strokeWidth / 2
-            canvas.drawRoundRect(i, i, width - i, height - i, r, r, fill)
-            canvas.drawRoundRect(i, i, width - i, height - i, r, r, paint)
-        }
-    }
-
     private fun confetti() {
         val view = Confetti(activity, ui)
         overlay.addView(view, FrameLayout.LayoutParams(-1, -1))
@@ -694,6 +685,8 @@ class ProgressScreen(
         private val NAVY_TOP = Color.parseColor("#544BA3")
         private val NAVY = Color.parseColor("#4A4196")
         private val NAVY_BOTTOM = Color.parseColor("#352E73")
+        /** The white "הנושאים שלי" button keeps its own ink in every theme. */
+        private val MY_TOPICS = Color.parseColor("#342C69")
         private val SHADOW = Color.parseColor("#1E1446")
         private val DAY_LETTERS = mapOf("sunday" to "א׳", "monday" to "ב׳", "tuesday" to "ג׳", "wednesday" to "ד׳",
             "thursday" to "ה׳", "friday" to "ו׳", "saturday" to "ש׳")

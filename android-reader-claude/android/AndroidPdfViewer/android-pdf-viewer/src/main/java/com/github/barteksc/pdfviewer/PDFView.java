@@ -1112,9 +1112,40 @@ public class PDFView extends RelativeLayout {
         this.zoomDisabled = zoomDisabled;
     }
 
+    /** The page's colours in the dark (Otzarot reader): black and white by default. Set before the night mode. */
+    private int nightPaper = Color.BLACK;
+    private int nightInk = Color.WHITE;
+
+    public void setNightColors(int paper, int ink) {
+        nightPaper = paper;
+        nightInk = ink;
+    }
+
+    /**
+     * White paper becomes nightPaper and black text nightInk. The brightness is turned over but the colours keep
+     * their hue (a red button stays red), so a booklet's coloured buttons can still be told apart.
+     */
+    private ColorMatrix softNightMatrix() {
+        float[] hue = {-0.574f, 1.430f, 0.144f, 0.426f, 0.430f, 0.144f, 0.426f, 1.430f, -0.856f};
+        int[] paperRgb = {Color.red(nightPaper), Color.green(nightPaper), Color.blue(nightPaper)};
+        int[] inkRgb = {Color.red(nightInk), Color.green(nightInk), Color.blue(nightInk)};
+        float[] m = new float[20];
+        for (int row = 0; row < 3; row++) {
+            float range = (inkRgb[row] - paperRgb[row]) / 255f;
+            for (int col = 0; col < 3; col++) {
+                m[row * 5 + col] = -range * hue[row * 3 + col];
+            }
+            m[row * 5 + 4] = inkRgb[row];
+        }
+        m[18] = 1f;
+        return new ColorMatrix(m);
+    }
+
     public void setNightMode(boolean nightMode) {
         this.nightMode = nightMode;
-        if (nightMode) {
+        if (nightMode && (nightPaper != Color.BLACK || nightInk != Color.WHITE)) {
+            paint.setColorFilter(new ColorMatrixColorFilter(softNightMatrix()));
+        } else if (nightMode) {
             ColorMatrix colorMatrixInverted =
                 new ColorMatrix(new float[]{
                     -1, 0, 0, 0, 255,
@@ -1468,7 +1499,7 @@ public class PDFView extends RelativeLayout {
 
         Drawable bg = getBackground();
         if (bg == null) {
-            canvas.drawColor(nightMode ? Color.BLACK : Color.WHITE);
+            canvas.drawColor(nightMode ? nightPaper : Color.WHITE);
         } else {
             bg.draw(canvas);
         }
@@ -3359,6 +3390,10 @@ public class PDFView extends RelativeLayout {
             pendingTickPaint.setStrokeCap(Paint.Cap.ROUND);
             pendingTickPaint.setStrokeJoin(Paint.Join.ROUND);
         }
+        // in the dark the box is dark too, like the page it is on
+        pendingBoxPaint.setColor(nightMode ? nightPaper : Color.WHITE);
+        pendingBorderPaint.setColor(nightMode ? nightInk : Color.BLACK);
+        pendingTickPaint.setColor(nightMode ? nightInk : Color.BLACK);
         long now = SystemClock.uptimeMillis();
         boolean waiting = false;
         java.util.Iterator<PendingCheck> it = pendingChecks.values().iterator();

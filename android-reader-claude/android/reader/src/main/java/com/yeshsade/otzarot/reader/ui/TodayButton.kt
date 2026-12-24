@@ -16,9 +16,9 @@ import com.yeshsade.otzarot.reader.R
 import com.yeshsade.otzarot.reader.data.DayTopics
 
 /**
- * The target button of a booklet (owner, 2026-12-22): almost see-through but noticeable, with an arrow that hit the
- * target. It shows for a few seconds while the reader skips through the booklet, at the start of a day and on the
- * first opening of the day; a tap rolls out of it the list of the day's topics. The layer lets every other touch
+ * The target button of a booklet (owner, 2026-12-22): an arrow that hit the target. In a booklet it is always there
+ * (owner, 2026-12-23), really see-through; it stands out for a few seconds while the reader skips through the booklet,
+ * at the start of a day and on the first opening of the day, and then fades back. A tap rolls out of it the list of the day's topics. The layer lets every other touch
  * through to the page; while the list is open, a touch outside only closes it.
  */
 @SuppressLint("ViewConstructor")
@@ -48,9 +48,12 @@ class TodayButton(context: Context, private val ui: Ui, private val onLeft: Bool
         visibility = View.GONE
     }
     private var panel: View? = null
-    private val hideLater = Runnable { hide() }
+    private val restLater = Runnable { rest() }
     val open get() = panel != null
     val shown get() = button.visibility == View.VISIBLE
+    /** Standing out now, or on its way to it (for tests). */
+    var bright = false
+        private set
 
     init { addView(button, LayoutParams(ui.dp(SIZE), ui.dp(SIZE))); paint() }
 
@@ -61,26 +64,37 @@ class TodayButton(context: Context, private val ui: Ui, private val onLeft: Bool
         icon.alpha = if (open) 1f else .65f
     }
 
-    /** Shows the button for [millis] more. */
+    /** Stands out for [millis] more. */
     fun show(millis: Long) {
         if (open || listener.topics() == null) return
-        removeCallbacks(hideLater)
-        place()
-        if (!shown || button.alpha < 1f) {
-            if (!shown) button.alpha = 0f
-            button.visibility = View.VISIBLE
-            button.animate().cancel()
-            button.animate().alpha(1f).setDuration(200).start()
-        }
-        postDelayed(hideLater, millis)
+        removeCallbacks(restLater)
+        turn(true)
+        postDelayed(restLater, millis)
     }
 
-    fun hide() {
-        removeCallbacks(hideLater)
-        close()
-        if (!shown) return
+    /** Back to see-through, where it always is; a file that is no booklet has no button at all. */
+    fun rest() {
+        removeCallbacks(restLater)
+        close(); removeCallbacks(restLater)
+        if (listener.topics() == null) { gone(); return }
+        turn(false)
+    }
+
+    private fun turn(on: Boolean) {
+        place()
+        if (shown && bright == on && button.alpha == (if (on) 1f else REST_ALPHA)) return
+        if (!shown) { button.alpha = 0f; button.visibility = View.VISIBLE }
+        bright = on
         button.animate().cancel()
-        button.animate().alpha(0f).setDuration(350).withEndAction { button.visibility = View.GONE }.start()
+        button.animate().alpha(if (on) 1f else REST_ALPHA).setDuration(if (on) 200 else 600).start()
+    }
+
+    /** Another file is opening. */
+    fun gone() {
+        close(); removeCallbacks(restLater)
+        button.animate().cancel()
+        bright = false
+        button.visibility = View.GONE
     }
 
     private fun side() = if (onLeft) Gravity.LEFT else Gravity.RIGHT
@@ -95,10 +109,9 @@ class TodayButton(context: Context, private val ui: Ui, private val onLeft: Bool
 
     private fun openList() {
         val (day, topics) = listener.topics() ?: return
-        removeCallbacks(hideLater)
-        // tapped while already fading: it stays, in full
+        removeCallbacks(restLater)
         button.animate().cancel()
-        button.alpha = 1f; button.visibility = View.VISIBLE
+        button.alpha = 1f; button.visibility = View.VISIBLE; bright = true
         val now = listener.current()
         val rows = ui.column().apply { setPadding(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(8)) }
         topics.forEach { entry ->
@@ -111,7 +124,7 @@ class TodayButton(context: Context, private val ui: Ui, private val onLeft: Bool
                 tag = "today_" + entry.topicId
                 background = RippleDrawable(ColorStateList.valueOf(0x22888888),
                     if (here) ui.rounded(ui.colors.selection, 13f) else null, ui.rounded(-1, 13f))
-                setOnClickListener { close(); hide(); listener.go(entry) }
+                setOnClickListener { close(); rest(); listener.go(entry) }
             }, android.widget.LinearLayout.LayoutParams(-1, -2))
         }
         val box = ui.column().apply {
@@ -149,7 +162,7 @@ class TodayButton(context: Context, private val ui: Ui, private val onLeft: Bool
         panel = null
         paint()
         box.animate().scaleY(.05f).scaleX(.4f).alpha(0f).setDuration(160).withEndAction { (box.parent as? ViewGroup)?.removeView(box) }.start()
-        postDelayed(hideLater, AFTER_CLOSE_MS)
+        postDelayed(restLater, AFTER_CLOSE_MS)
         listener.closed()
         return true
     }
@@ -168,11 +181,13 @@ class TodayButton(context: Context, private val ui: Ui, private val onLeft: Bool
         event.x >= it.left && event.x < it.right && event.y >= it.top && event.y < it.bottom
     }
 
-    override fun onDetachedFromWindow() { removeCallbacks(hideLater); super.onDetachedFromWindow() }
+    override fun onDetachedFromWindow() { removeCallbacks(restLater); super.onDetachedFromWindow() }
 
     companion object {
         const val SIZE = 60
         const val EDGE = 18
+        /** While it only waits: over its own see-through colours, about a quarter of full. */
+        const val REST_ALPHA = .45f
         /** How long it stays after the reader stops skipping, at a day's start, and on the first opening of the day. */
         const val SKIP_MS = 4_000L
         const val DAY_START_MS = 6_000L

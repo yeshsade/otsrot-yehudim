@@ -41,7 +41,7 @@ object Drawer {
         val dialog = Dialog(context)
         val panel = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(ui.colors.card)
+            background = if (ui.look == null) android.graphics.drawable.ColorDrawable(ui.colors.card) else ui.rounded(ui.colors.card, 0f)
             tag = "drawer"
         }
         val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(0, ui.dp(8), 0, ui.dp(8)) }

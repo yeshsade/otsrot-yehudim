@@ -127,7 +127,6 @@
     <string name="pr_explain">סמנו את הנלמד</string>
     <string name="pr_mark_all">✓ סמן הכול</string>
     <string name="pr_undo">ביטול</string>
-    <string name="pr_column">טור %1$d</string>
     <string name="pr_count">%1$d מתוך %2$d תיבות</string>
     <string name="pr_count_short">%1$d/%2$d</string>
     <string name="pr_week">השבוע</string>
@@ -164,8 +163,35 @@
     <string name="folder_whatsapp">הורדות WhatsApp</string>
     <string name="folder_download">הורדות</string>
     <string name="folder_documents">מסמכים</string>
-    <string name="folder_other">מאפליקציות אחרות</string>
     <string name="folder_files_one">קובץ אחד</string>
     <string name="folder_files">%1$d קבצים</string>
     <string name="today_topics">נושאי היום</string>
+    <!-- 2026-12-24: the arrow, the page modes, the themes and the page drawing. Approved: all that is written on the screen;
+         DRAFT: view_options, zoom_in, zoom_out, pr_part_name (only read out for the blind) -->
+    <string name="view_options">אפשרויות תצוגה</string>
+    <string name="view_night">לילה</string>
+    <string name="look_title">ערכת נושא</string>
+    <string name="look_default">ברירת מחדל</string>
+    <string name="look_blacks">שחור</string>
+    <string name="look_black">שחור רגיל</string>
+    <string name="look_sapphire">שחור ספיר</string>
+    <string name="look_crimson">שחור ארגמן</string>
+    <string name="look_gray">אפור</string>
+    <string name="look_cream">שמנת</string>
+    <string name="look_vanilla">וניל</string>
+    <string name="look_evening">ערב</string>
+    <string name="look_sunset">שקיעה</string>
+    <string name="mode_letter">א</string>
+    <string name="mode_white">לבן</string>
+    <string name="mode_cream">צהבהב</string>
+    <string name="mode_sepia">ספיה</string>
+    <string name="mode_green">ירקרק</string>
+    <string name="mode_gray">אפור כהה</string>
+    <string name="mode_night">לילה</string>
+    <string name="zoom_in">הגדלה</string>
+    <string name="zoom_out">הקטנה</string>
+    <string name="pr_page_a">עמוד א׳</string>
+    <string name="pr_page_b">עמוד ב׳</string>
+    <string name="pr_page_of">עמוד %1$s</string>
+    <string name="pr_part_name">%1$s, עמוד %2$d, טור %3$d, חלק %4$d</string>
 </resources>

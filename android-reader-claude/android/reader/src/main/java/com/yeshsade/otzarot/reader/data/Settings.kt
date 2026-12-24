@@ -52,6 +52,19 @@ class Settings(context: Context) {
     var night: Boolean
         get() = prefs.getString(THEME, "day") == "night"
         set(v) = prefs.edit().putString(THEME, if (v) "night" else "day").apply()
+    /** The colours of the app's own screens ("ערכת נושא", 2026-12-24): a [com.yeshsade.otzarot.reader.ui.Look]'s id, or "default". */
+    var look: String
+        get() = prefs.getString(LOOK, "default")!!
+        set(v) = prefs.edit().putString(LOOK, v).apply()
+    /** The page by day. Before there were six, there was "רקע צהבהב" on or off: that choice is kept. */
+    var dayPageMode: PageMode
+        get() = PageMode.of(prefs.getString(PAGE_MODE, null))?.takeIf { it != PageMode.NIGHT }
+            ?: if (warmPaper) PageMode.CREAM else PageMode.WHITE
+        set(v) { if (v != PageMode.NIGHT) prefs.edit().putString(PAGE_MODE, v.key).apply() }
+    /** The page as it is shown now; choosing "לילה" is the same night as the moon's, and any other one ends it. */
+    var readingMode: PageMode
+        get() = if (night) PageMode.NIGHT else dayPageMode
+        set(v) { night = v == PageMode.NIGHT; dayPageMode = v }
     var language: String?
         get() = prefs.getString(LANGUAGE, null)
         set(v) = prefs.edit().putString(LANGUAGE, v).apply()
@@ -217,6 +230,8 @@ class Settings(context: Context) {
         const val DAY_NAME_PLACE = "day_name_place"
         const val DAY_NAME_WHEN = "day_name_when"
         const val WARM_PAPER = "warm_paper"
+        const val LOOK = "look"
+        const val PAGE_MODE = "page_mode"
         const val BM_HORIZONTAL = "bookmark_horizontal"
         const val SORT_REVERSED = "sort_reversed"
         const val LIBRARY_FOLDERS = "library_folders"
