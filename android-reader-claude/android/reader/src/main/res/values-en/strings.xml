@@ -189,6 +189,7 @@
     <string name="first_look_title">Choose a look</string>
     <string name="first_look_hint">You can change it later with the arrow at the top</string>
     <string name="first_look_go">Continue</string>
+    <string name="column_none">Column view is not available in this study</string>
     <string name="column_next">Next column</string>
     <string name="column_next_page">Next page</string>
 </resources>

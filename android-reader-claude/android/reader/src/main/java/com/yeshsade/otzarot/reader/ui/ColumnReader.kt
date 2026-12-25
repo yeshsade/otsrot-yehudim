@@ -34,7 +34,12 @@ class ColumnReader(context: Context, private val ui: Ui, private val pdfView: PD
         /** The pages are about to move by themselves / have moved to this page. */
         fun moving()
         fun moved(page: Int)
+        /** The study after this one in the booklet, on the same day (owner, 2026-12-25): its name and where it starts. */
+        fun onward(topicId: String, dayId: String?): Onward?
     }
+    /** The next study: its name, its first page, and its first column when its columns are known. */
+    class Onward(val name: String, val topicId: String, val page: Int, val column: Columns.Column?)
+    private var onward: Onward? = null
 
     var columns: Columns? = null
         set(v) { field = v; leave() }
@@ -58,7 +63,16 @@ class ColumnReader(context: Context, private val ui: Ui, private val pdfView: PD
         addView(words)
         addView(ImageView(context).apply { setImageResource(R.drawable.ic_next_left); imageTintList = ColorStateList.valueOf(ui.colors.buttonInk) },
             LinearLayout.LayoutParams(ui.dp(20), ui.dp(20)).apply { marginStart = ui.dp(9) })
-        setOnClickListener { current?.let { columns?.next(it) }?.let { fit(it.column) } }
+        setOnClickListener {
+            val here = current ?: return@setOnClickListener
+            columns?.next(here)?.let { fit(it.column); return@setOnClickListener }
+            // the study is done: on to the next one, in its first column, or at the size chosen for it
+            val o = onward ?: return@setOnClickListener
+            if (o.column != null) { fit(o.column); return@setOnClickListener }
+            leave()
+            val size = settings.studySize(o.topicId, wide())
+            if (size != null) restore(size, o.page) else { pdfView.resetZoom(); pdfView.jumpTo(o.page, false) }
+        }
     }
     val buttonParams = FrameLayout.LayoutParams(-2, ui.dp(52), Gravity.TOP or Gravity.CENTER_HORIZONTAL)
     /** The button is at the top of the screen now (for tests). */
@@ -178,7 +192,7 @@ class ColumnReader(context: Context, private val ui: Ui, private val pdfView: PD
             val end = pdfView.frameRectToView(column.page, RectF(column.left, column.top, column.right, column.bottom))?.bottom ?: 0f
             place(top = point.page == column.page && point.y >= column.middle && (atTop && end > pdfView.height * .5f || end > bottomPlace()))
         }
-        show(columns?.next(column))
+        show(columns?.next(column), column)
     }
 
     private fun place(top: Boolean) {
@@ -190,8 +204,16 @@ class ColumnReader(context: Context, private val ui: Ui, private val pdfView: PD
     private fun bottomPlace() = pdfView.height - host.bottomInset() - ui.dp(52)
     private var target = -1
 
-    private fun show(next: Columns.Next?) {
-        if (next == null) { button.visibility = View.GONE; return }
+    private fun show(next: Columns.Next?, from: Columns.Column? = null) {
+        if (next == null) {
+            // the last column of the study: the button takes the next study's name (owner, 2026-12-25)
+            onward = from?.let { host.onward(it.topicId, it.dayId) }
+            val o = onward ?: run { button.visibility = View.GONE; return }
+            if (words.text != o.name) { words.text = o.name; button.contentDescription = o.name }
+            button.visibility = View.VISIBLE
+            return
+        }
+        onward = null
         val text = button.context.getString(if (next.newPage) R.string.column_next_page else R.string.column_next)
         if (words.text != text) { words.text = text; button.contentDescription = text }
         button.visibility = View.VISIBLE

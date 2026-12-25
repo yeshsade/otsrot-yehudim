@@ -7,6 +7,7 @@ import android.app.Dialog
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.RectF
 import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
@@ -44,6 +45,10 @@ class ProgressScreen(
     waiting: Boolean = false,
     /** The day of the page the reader is on: the screen opens there (owner, 2026-10-27: "לפי המיקום הנוכחי שלי בקובץ, לא לפי התאריך"). */
     private val startDay: String? = null,
+    /** The study the reader is in: the marking opens on its card (owner, 2026-12-25). */
+    private val startTopic: String? = null,
+    /** A study's name was tapped: back to it in the booklet, on this day. */
+    private val goTo: ((topicId: String, dayId: String?) -> Unit)? = null,
     private val write: (Map<String, Boolean>) -> Unit,
 ) {
     var waiting = waiting
@@ -300,12 +305,15 @@ class ProgressScreen(
             }
             fillCard(card, topic, checks)
             body.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(10) })
+            // the study the reader came from: straight to its card
+            if (topic.id == startTopic && !atTopic) { atTopic = true; card.post { if (card.isAttachedToWindow) scroll.scrollTo(0, (card.top - ui.dp(8)).coerceAtLeast(0)) } }
             body.post { next() }
         }
         next()
     }
 
     private var renders = 0
+    private var atTopic = false
     /** Each card's counters, refreshed when one box changes (without building the card again). */
     private val counters = HashMap<LinearLayout, MutableList<() -> Unit>>()
 
@@ -316,7 +324,14 @@ class ProgressScreen(
         card.removeAllViews()
         val refresh = mutableListOf<() -> Unit>().also { counters[card] = it }
         val head = ui.row()
-        head.addView(ui.label(topic.label, 17f, colors.ink, true).apply { typeface = ui.heading })
+        head.addView(ui.label(topic.label, 17f, colors.ink, true).apply {
+            typeface = ui.heading
+            // the study's name leads back to it in the booklet (owner, 2026-12-25)
+            if (goTo != null) {
+                tag = "progress_go_${topic.id}"; isClickable = true; isFocusable = true
+                setOnClickListener { val d = day ?: firstDay; dialog.dismiss(); goTo.invoke(topic.id, d) }
+            }
+        })
         head.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
         if (undo != null) {
             head.addView(textButton(activity.getString(R.string.pr_undo), colors.accent, "progress_undo") {
@@ -409,21 +424,54 @@ class ProgressScreen(
                 val top = rects.minOf { it.top }
                 ((rects.maxOf { it.bottom } - top) / (height - top - PAGE_FOOT)).coerceIn(.2f, 1f)
             }
-            PageDrawing.Page(name, study = study, columns = (1..across).map { column ->
+            val columns = (1..across).map { column ->
                 page.filter { it.column == column }.sortedBy { it.order }.mapIndexed { n, c ->
-                    PageDrawing.Part(ticked[c.field] == true, activity.getString(R.string.pr_part_name, topic.label, i + 1, column, n + 1)) { view ->
+                    c to PageDrawing.Part(ticked[c.field] == true, activity.getString(R.string.pr_part_name, topic.label, i + 1, column, n + 1)) { view ->
                         val now = !view.checked
                         change(mapOf(c.field to now))
                         view.checked = now
                         counters[card]?.forEach { it() }
                     }
                 }
-            })
+            }
+            // as printed (owner, 2026-12-25): each part where it is, so the parts follow on without a gap; other text pale
+            val printed = printedPage(page.firstOrNull()?.pages?.singleOrNull(), lying, columns.flatten())
+            PageDrawing.Page(name, study = study, columns = columns.map { col -> col.map { it.second } },
+                width = printed?.first?.first ?: 0f, height = printed?.first?.second ?: 0f,
+                placed = printed?.second ?: emptyList(), texts = printed?.third?.first ?: emptyList(), commentary = printed?.third?.second)
         }
         fun put(view: View) = card.addView(view, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = ui.dp(12); bottomMargin = ui.dp(4) })
         card.clipChildren = false; card.clipToPadding = false
         if (lying) drawn.forEach { put(PageDrawing.lying(activity, ui, it)) }
         else drawn.chunked(2).forEach { two -> put(if (two.size == 2) PageDrawing.book(activity, ui, two[0], two[1]) else PageDrawing.upright(activity, ui, two[0])) }
+    }
+
+    /**
+     * Where everything is on a printed page: its size, today's parts (a column's parts share its rectangle, one under
+     * the other), the columns' text of other days and studies, and the commentary under the text. Null: not known.
+     */
+    private fun printedPage(number: Int?, lying: Boolean, parts: List<Pair<ProgressMap.Check, PageDrawing.Part>>):
+        Triple<Pair<Float, Float>, List<PageDrawing.Placed>, Pair<List<RectF>, RectF?>>? {
+        if (number == null || parts.isEmpty() || parts.any { it.first.rect == null }) return null
+        val w = if (lying) UPRIGHT_HEIGHT else UPRIGHT_WIDTH_EXACT
+        val h = if (lying) UPRIGHT_WIDTH_EXACT else UPRIGHT_HEIGHT
+        val placed = parts.groupBy { it.first.rect!! }.flatMap { (r, some) ->
+            val n = some.size; val step = (r.bottom - r.top) / n
+            some.sortedBy { it.first.order }.mapIndexed { k, (c, part) ->
+                PageDrawing.Placed(part, RectF(r.left - 4f, r.top + k * step, r.right + 4f, r.top + (k + 1) * step), c.column % 2 == 1)
+            }
+        }
+        // every column printed on this page, whatever its study or day: its whole height is text
+        val all = map.checks.filter { it.pages.singleOrNull() == number }.mapNotNull { it.rect }
+        val columns = mutableListOf<RectF>()
+        for (r in all.sortedBy { it.left }) {
+            val same = columns.firstOrNull { r.left < it.right - 6f && r.right > it.left + 6f }
+            if (same == null) columns += RectF(r.left, r.top, r.right, r.bottom) else same.union(r.left, r.top, r.right, r.bottom)
+        }
+        val bottom = all.maxOfOrNull { it.bottom } ?: return null
+        val left = all.minOf { it.left }; val right = all.maxOf { it.right }
+        val commentary = if (h - PAGE_FOOT - bottom > h * .12f) RectF(left, bottom + 10f, right, h - PAGE_FOOT) else null
+        return Triple(w to h, placed, columns to commentary)
     }
 
     /** The day's amudim of gemara, each drawn as its printed page, two of them an open book. */
@@ -713,6 +761,7 @@ class ProgressScreen(
         /** The booklet's page in points: 467.7 wide, 680.3 tall when upright; the margin under the text. */
         private const val UPRIGHT_WIDTH = 470f
         private const val UPRIGHT_HEIGHT = 680.3f
+        private const val UPRIGHT_WIDTH_EXACT = 467.7f
         private const val PAGE_FOOT = 28f
         const val UNDO_MS = 6000L
         private val BAR = Color.parseColor("#F7F5FC")

@@ -318,6 +318,16 @@ class ReaderActivity : AppCompatActivity() {
             override fun topInset() = if (hides && chrome.shown) header.height else if (hides) maxOf(statusInset, infoLine.bottom) else 0
             override fun moving() { scroll.reset(); selfMoving = true }
             override fun moved(page: Int) { todayPage = page; skip.reset(page); scroll.reset(); selfMoving = false }
+            override fun onward(topicId: String, dayId: String?): ColumnReader.Onward? {
+                val m = parsedMap ?: return null
+                val order = m.topics.sortedBy { it.order }
+                val at = order.indexOfFirst { it.id == topicId }.takeIf { it >= 0 } ?: return null
+                for (t in order.drop(at + 1)) {
+                    val first = m.pages.filter { it.topicId == t.id && it.dayId == dayId && it.weekOffset == 0 }.minByOrNull { it.page } ?: continue
+                    return ColumnReader.Onward(t.label, t.id, first.page, reading.columns?.first(t.id, dayId))
+                }
+                return null
+            }
         })
         body.addView(reading.button, reading.buttonParams)
         pdfView.addOnLayoutChangeListener { _, l, _, r, _, ol, _, or, _ -> if (or > ol && r - l != or - ol) pdfView.post { if (!isDestroyed) reading.resized() } }
@@ -382,7 +392,10 @@ class ReaderActivity : AppCompatActivity() {
         }
         root.addOnLayoutChangeListener { _, l, _, r, _, ol, _, or, _ -> if (r - l != or - ol) root.post { placeInfoLine() } }
         setContentView(root)
-        WindowCompat.getInsetsController(window, root).isAppearanceLightStatusBars = false
+        // the phone's own top line in the theme's colour too, never the old purple (owner, 2026-12-25, "ברור")
+        @Suppress("DEPRECATION")
+        window.statusBarColor = ui.look?.header?.colors?.let { it[it.size / 2] } ?: ui.colors.header
+        WindowCompat.getInsetsController(window, root).isAppearanceLightStatusBars = ui.headerInk != android.graphics.Color.WHITE
         WindowCompat.getInsetsController(window, root).isAppearanceLightNavigationBars = !ui.night
         ViewCompat.requestApplyInsets(root)
     }
@@ -527,7 +540,8 @@ class ReaderActivity : AppCompatActivity() {
             override val now get() = pdfView.zoom
             override val max get() = pdfView.maxZoom
             override fun to(zoom: Float) = pdfView.zoomWithAnimation(zoom)
-        }, reading.offer(), closed = { chrome.used() }, rebuild = { saveNow(); recreate() }) { mode -> choosePage(mode) }
+        }, reading.offer(), closed = { chrome.used() }, rebuild = { saveNow(); recreate() },
+            refused = { showOffer(getString(R.string.column_none), emptyList(), SOON_MS, "offer_column_none") }) { mode -> choosePage(mode) }
     }
     private var viewWaits = 0
 
@@ -947,7 +961,13 @@ class ReaderActivity : AppCompatActivity() {
         }
         val m = map ?: parsedMap ?: return
         chrome.hold()
-        lastProgress = ProgressScreen(this, Ui(this, themed = true), app.settings, m, ticked, waiting = mapState != MapState.READY, startDay = readingDay) { changes ->
+        lastProgress = ProgressScreen(this, Ui(this, themed = true), app.settings, m, ticked, waiting = mapState != MapState.READY, startDay = readingDay,
+            startTopic = m.pageInfo(pdfView.currentPage)?.topicId,
+            goTo = { topic, day ->
+                m.pages.firstOrNull { it.topicId == topic && it.dayId == day && it.weekOffset == 0 }?.let { p ->
+                    reading.leave(); pdfView.jumpTo(p.page, false)
+                }
+            }) { changes ->
             for ((name, on) in changes) widgets[name]?.forEach { (page, annotation) -> mark(page, annotation, on) }
         }.show(tab)
         lastProgress?.shown?.setOnDismissListener { chrome.used(); pdfView.invalidate(); refreshProgressViews() }

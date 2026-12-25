@@ -30,7 +30,12 @@ object PageDrawing {
      * page's height the study takes; under it is a commentary in smaller letters (owner, 2026-12-24: "פסים דקים יותר
      * לפירוש"). [vilna]: a page of gemara, the gemara in the middle and Rashi and Tosafot on its sides (2026-12-25).
      */
-    class Page(val name: String, val columns: List<List<Part>>, val study: Float = 1f, val vilna: Boolean = false)
+    class Page(val name: String, val columns: List<List<Part>>, val study: Float = 1f, val vilna: Boolean = false,
+               /** Drawn as printed (owner, 2026-12-25): the page's size in points, each part where it is, the text of other days. */
+               val width: Float = 0f, val height: Float = 0f, val placed: List<Placed> = emptyList(),
+               val texts: List<RectF> = emptyList(), val commentary: RectF? = null)
+    /** A part where it is printed, in points of the page; its box on the right or the left of it. */
+    class Placed(val part: Part, val rect: RectF, val boxRight: Boolean)
 
     private class Ink(val paper: Int, val strip: Int, val stripInk: Int, val cover: Int, val fold: Int, val foldMid: Int,
                       val line: Int, val lineOn: Int, val partOn: Int, val box: Int, val tick: Int, val edge: Int)
@@ -84,7 +89,7 @@ object PageDrawing {
     }
 
     /** The page under its name: as tall as the printed page for its width (467.7 × 680.3 points, upright or lying). */
-    private class Proportional(context: Context, private val ratio: Float) : LinearLayout(context) {
+    private class Proportional(context: Context, var ratio: Float) : LinearLayout(context) {
         override fun onMeasure(widthSpec: Int, heightSpec: Int) {
             val w = View.MeasureSpec.getSize(widthSpec)
             super.onMeasure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec((w * ratio).toInt(), View.MeasureSpec.EXACTLY))
@@ -115,7 +120,12 @@ object PageDrawing {
                 orientation = LinearLayout.VERTICAL
                 setPadding(ui.dp(4), ui.dp(7), ui.dp(4), ui.dp(7))
             }
-            if (page.vilna) {
+            if (page.placed.isNotEmpty() && page.width > 0f) {
+                // as printed: a page of the real proportions, every part in its place
+                (body as Proportional).ratio = page.height / page.width
+                body.setPadding(0, 0, 0, 0)
+                body.addView(Printed(context, ui, colors, page), LinearLayout.LayoutParams(-1, 0, 1f))
+            } else if (page.vilna) {
                 val p = page.columns.firstOrNull()?.firstOrNull()
                 if (p != null) body.addView(PartView(context, ui, colors, p, boxRight = false, place = 1f, vilna = true), LinearLayout.LayoutParams(-1, 0, 1f))
             } else {
@@ -142,6 +152,55 @@ object PageDrawing {
                 if (study < .85f) body.addView(Commentary(context, ui, ink.line, page.columns.size), LinearLayout.LayoutParams(-1, 0, 1f - study).apply { topMargin = ui.dp(5) })
             }
             addView(body, LinearLayout.LayoutParams(-1, -2))
+        }
+    }
+
+    /**
+     * A page drawn as printed: pale lines where other text is (another day, another study), thin lines for the
+     * commentary under the study, and the parts of today's study on top of them, each in its place.
+     */
+    @SuppressLint("ViewConstructor")
+    private class Printed(context: Context, private val ui: Ui, colors: IntArray, private val page: Page) : android.widget.FrameLayout(context) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val pale = Looks.mix(colors[0], colors[5], .15f)
+        private val thin = colors[0]
+        private val views = page.placed.map { PartView(context, ui, colors, it.part, boxRight = it.boxRight, place = .5f).also { v -> addView(v) } }
+        init { setWillNotDraw(false); clipChildren = false; clipToPadding = false }
+
+        private fun sx() = width / page.width
+        private fun sy() = height / page.height
+
+        override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+            super.onMeasure(widthSpec, heightSpec)
+            val w = measuredWidth; val h = measuredHeight
+            page.placed.forEachIndexed { i, p ->
+                val pw = (p.rect.width() * w / page.width).toInt(); val ph = (p.rect.height() * h / page.height).toInt()
+                views[i].measure(MeasureSpec.makeMeasureSpec(pw, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(ph, MeasureSpec.EXACTLY))
+            }
+        }
+
+        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+            page.placed.forEachIndexed { i, p ->
+                val x = (p.rect.left * sx()).toInt(); val y = (p.rect.top * sy()).toInt()
+                views[i].layout(x, y, x + views[i].measuredWidth, y + views[i].measuredHeight)
+            }
+        }
+
+        private fun lines(area: RectF, color: Int, thick: Float, step: Float) {
+            paint.color = color
+            val l = area.left * sx(); val r = area.right * sx()
+            var y = area.top * sy() + thick
+            val end = area.bottom * sy()
+            while (y + thick <= end) { canvasNow?.drawRoundRect(l, y, r, y + thick, thick / 2, thick / 2, paint); y += step }
+        }
+        private var canvasNow: Canvas? = null
+
+        override fun onDraw(canvas: Canvas) {
+            canvasNow = canvas
+            val u = ui.dp(1f).toFloat()
+            page.texts.forEach { lines(it, pale, 3f * u, 7f * u) }
+            page.commentary?.let { lines(it, thin, 2f * u, 5f * u) }
+            canvasNow = null
         }
     }
 

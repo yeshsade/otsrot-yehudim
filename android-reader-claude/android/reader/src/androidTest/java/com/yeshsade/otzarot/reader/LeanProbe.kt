@@ -2374,7 +2374,7 @@ class LeanProbe : Instrumentation() {
             // a study without columns remembers its size
             val gemara = page("gemara"); go(gemara)
             onMainChecked { tag<View>("arrow_button")!!.performClick() }; settle(700)
-            onMainChecked { check(!tag<View>("column_fit")!!.isEnabled) { "offered though no size is known" }
+            onMainChecked { check(reader.reading.offer()?.can == false) { "offered though no size is known" }
                 repeat(7) { tag<View>("zoom_in")!!.performClick() } }; settle(2500)
             onMainChecked { reader.viewPanel!!.close() }; settle(700)
             go(gemara); panelTap("column_fit"); settle(800)

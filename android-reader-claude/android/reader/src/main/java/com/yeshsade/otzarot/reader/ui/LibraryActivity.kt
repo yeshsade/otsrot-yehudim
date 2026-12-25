@@ -64,7 +64,8 @@ class LibraryActivity : AppCompatActivity() {
         if (savedInstanceState == null && !intent.getBooleanExtra(EXTRA_STAY, false) && app.settings.startScreen == "last") {
             app.library.lastRead()?.let { ReaderActivity.open(this, it) }
         }
-        if (savedInstanceState == null) maybeAskForAllFiles()
+        // the first time, "בחר מראה" comes first and the request for all files right after it (owner, 2026-12-25)
+        if (savedInstanceState == null && app.settings.lookAsked || FirstLook.askNext) { FirstLook.askNext = false; maybeAskForAllFiles() }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -107,7 +108,7 @@ class LibraryActivity : AppCompatActivity() {
         left.addView(arrow)
         if (ViewPanel.wasOpen(this)) arrow.post { if (!isDestroyed) arrow.performClick() }
         // "בחר מראה": once, the first time the app is opened (owner, 2026-12-25)
-        if (!app.settings.lookAsked) root.post { if (!isDestroyed && !app.settings.lookAsked) FirstLook.show(this, ui) }
+        if (!app.settings.lookAsked) root.post { if (!isDestroyed && !app.settings.lookAsked) FirstLook.show(this) { maybeAskForAllFiles() } }
         searchBar = buildSearchBar(header)
         root.addView(android.widget.FrameLayout(this).apply {
             addView(header, android.widget.FrameLayout.LayoutParams(-1, -2))

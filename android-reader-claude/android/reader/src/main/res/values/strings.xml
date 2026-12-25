@@ -200,6 +200,7 @@
     <string name="first_look_title">בחר מראה</string>
     <string name="first_look_hint">אפשר לשנות אחר כך בחץ למעלה</string>
     <string name="first_look_go">המשך</string>
+    <string name="column_none">מצב טור לא פעיל בנושא זה</string>
     <string name="column_next">הטור הבא</string>
     <string name="column_next_page">העמוד הבא</string>
 </resources>

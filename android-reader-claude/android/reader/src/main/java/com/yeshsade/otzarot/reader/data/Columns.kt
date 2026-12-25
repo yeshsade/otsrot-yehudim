@@ -38,6 +38,9 @@ class Columns(map: ProgressMap) {
         val next = study.getOrNull(at + 1)?.takeIf { at >= 0 } ?: return null
         return Next(next, next.page != column.page)
     }
+
+    /** The first column of a study on a day, if its columns are known. */
+    fun first(topicId: String, dayId: String?): Column? = all.firstOrNull { it.topicId == topicId && it.dayId == dayId }
 }
 
 /** The size a reader chose for a study whose columns are not known (Gemara): remembered, so one tap brings it back. */
