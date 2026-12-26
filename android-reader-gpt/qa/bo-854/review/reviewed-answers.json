@@ -27,7 +27,8 @@
     "gemara_sunday": "Owner replied א  ב in this chat to the question for Sunday, interior source pages2–9, confirming that both A and B are duplicated. Agrees with independently discovered A copies3/5 and B copies6/8. Preserve all source2–9 including commentary, with one shared field per repeated amud.",
     "gemara_monday": "Owner replied א ב in this chat to the question for Monday, interior source pages10–17, confirming that both A and B are duplicated. Agrees with independently discovered A copies11/13 and B copies14/16. Preserve all source10–17 including commentary, with one shared field per repeated amud.",
     "gemara_tuesday": "Owner replied א in this chat to the question for Tuesday, interior source pages18–23, confirming duplicated amud A. Agrees with independently discovered A copies19/21. Preserve all source18–23 including commentary, with one shared field for repeated amud A.",
-    "gemara_wednesday": "Owner replied א in this chat to the question for Wednesday, interior source pages24–29, confirming duplicated amud A. Agrees with independently discovered A copies25/27. Preserve all source24–29 including commentary, with one shared field for repeated amud A."
+    "gemara_wednesday": "Owner replied א in this chat to the question for Wednesday, interior source pages24–29, confirming duplicated amud A. Agrees with independently discovered A copies25/27. Preserve all source24–29 including commentary, with one shared field for repeated amud A.",
+    "gemara_thursday": "Owner replied ב in this chat to the question for Thursday, interior source pages30–35, confirming duplicated amud B. Agrees with independently discovered B copies32/34. Preserve all source30–35 including commentary, with one shared field for repeated amud B."
   },
   "gemara_owner_confirmations": {
     "sunday": {
@@ -81,6 +82,18 @@
       ],
       "duplicate_amud": "a",
       "owner_reply": "א"
+    },
+    "thursday": {
+      "source_pages": [
+        30,
+        31,
+        32,
+        33,
+        34,
+        35
+      ],
+      "duplicate_amud": "b",
+      "owner_reply": "ב"
     }
   }
 }
