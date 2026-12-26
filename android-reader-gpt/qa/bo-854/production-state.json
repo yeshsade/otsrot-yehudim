@@ -8,13 +8,12 @@
   ],
   "delivery_ready": false,
   "pending_question": {
-    "topic": "likutey_halakhot",
-    "interior_source_page": 126,
-    "printed_page": 128,
-    "question": "האם מקור126 (מודפס128) הוא השלמת ליקוטי הלכות מהשבוע הקודם?"
+    "topic": "gemara",
+    "interior_source_page": 171,
+    "printed_page": 173,
+    "question": "האם מקור171 (מודפס173) הוא השלמת הגמרא מהשבוע הקודם?"
   },
   "remaining_source_classifications": [
-    "likutey_halakhot",
     "gemara"
   ],
   "gemara_duplication_days_pending": [

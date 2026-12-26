@@ -10,7 +10,7 @@
   "previous_week": {
     "mishnah_berurah": 88,
     "likutey_moharan": 172,
-    "likutey_halakhot": "ASK_OWNER_SOURCE_PAGE_OR_EXPLICIT_NULL",
+    "likutey_halakhot": 126,
     "gemara": "ASK_OWNER_SOURCE_PAGE_OR_EXPLICIT_NULL"
   },
   "gemara_review": null,
@@ -21,6 +21,7 @@
   },
   "owner_answers_provenance": {
     "mishnah_berurah": "Owner replied כן in this chat to the explicit question whether interior source88 (printed90) is the previous-week Mishnah Berurah completion. Preserve source ink and navigation without progress widgets.",
-    "likutey_moharan": "Owner replied כן in this chat to the explicit question whether interior source172 (printed174) is the previous-week Likutey Moharan completion. Preserve source ink and navigation without progress widgets."
+    "likutey_moharan": "Owner replied כן in this chat to the explicit question whether interior source172 (printed174) is the previous-week Likutey Moharan completion. Preserve source ink and navigation without progress widgets.",
+    "likutey_halakhot": "Owner replied כן in this chat to the explicit question whether interior source126 (printed128) is the previous-week Likutey Halakhot completion. Preserve source ink and navigation without progress widgets."
   }
 }
