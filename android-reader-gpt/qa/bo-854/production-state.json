@@ -8,14 +8,15 @@
   ],
   "delivery_ready": false,
   "pending_question": {
-    "topic": "gemara",
-    "interior_source_page": 171,
-    "printed_page": 173,
-    "question": "האם מקור171 (מודפס173) הוא השלמת הגמרא מהשבוע הקודם?"
+    "topic": "gemara_duplication",
+    "day_id": "sunday",
+    "interior_source_range": [
+      2,
+      9
+    ],
+    "question": "יום ראשון — עמודי מקור2–9 בקובץ הפנים. איזה עמוד כפול: א׳, ב׳ או שניהם?"
   },
-  "remaining_source_classifications": [
-    "gemara"
-  ],
+  "remaining_source_classifications": [],
   "gemara_duplication_days_pending": [
     "sunday",
     "monday",
