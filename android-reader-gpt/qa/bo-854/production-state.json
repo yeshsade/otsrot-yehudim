@@ -1,0 +1,36 @@
+{
+  "status": "source_review_in_progress",
+  "production_branch": "gpt/skill7-implementation",
+  "base_commit": "ee41896",
+  "editions": [
+    "days",
+    "topics"
+  ],
+  "delivery_ready": false,
+  "pending_question": {
+    "topic": "mishnah_berurah",
+    "interior_source_page": 88,
+    "printed_page": 90,
+    "question": "האם מקור88 (מודפס90) הוא השלמת משנה ברורה מהשבוע הקודם?"
+  },
+  "remaining_source_classifications": [
+    "mishnah_berurah",
+    "likutey_moharan",
+    "likutey_halakhot",
+    "gemara"
+  ],
+  "gemara_duplication_days_pending": [
+    "sunday",
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "saturday"
+  ],
+  "drive_workspace": "drive-workspace.json",
+  "source_hashes_verified_in_drive": true,
+  "font_readiness_passed": true,
+  "halakhot_preflight_passed": true,
+  "tehillim_review_completed": true,
+  "builds_started": false
+}

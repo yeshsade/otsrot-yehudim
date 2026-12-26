@@ -1,0 +1,6 @@
+{
+  "branch": "claude/android-reader",
+  "commit": "cb2bb1c88f7f5cb7e4744fe30251677867ec1763",
+  "path": "android-reader-claude/tools/check_booklet.py",
+  "sha256": "8b88335f57631fb69f91ab708035abe7622d4b47c1eba7dbd85ce33759b68001"
+}

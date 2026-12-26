@@ -1,0 +1,14 @@
+{
+  "account": "036186699a@gmail.com",
+  "folder_id": "1qIaXzVujuPJ3FQ6Lkw13_rK_qsGpxAOe",
+  "cover": {
+    "id": "1Y_rxoFnLywy7Yt6Tlv5w3R1D-RgVH1iV",
+    "sha256": "9be6625c340e37b6b6553675a3f44859e8c15b08e59a4d85fbbea4f83b23d864"
+  },
+  "interior": {
+    "id": "1ER1X5fmz7TzVAhX0xWYG2A9RC6N-N6O5",
+    "sha256": "819b58b5139fa83723ee94a18511bb56702f753ed947de5786e6f70ab6acc60c"
+  },
+  "verified_parent_and_hash": true,
+  "owner_upload_approval": "Owner explicitly authorized source and both final-edition uploads in this chat."
+}

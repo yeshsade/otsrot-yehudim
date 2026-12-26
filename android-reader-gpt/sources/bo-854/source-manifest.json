@@ -1,0 +1,21 @@
+{
+  "issue": 854,
+  "parsha": "בא",
+  "status": "preparation_pending_owner_source_review",
+  "files": [
+    {
+      "file": "854_בא_כריכה.pdf",
+      "role": "cover",
+      "size_bytes": 2044486,
+      "page_count": 4,
+      "sha256": "9be6625c340e37b6b6553675a3f44859e8c15b08e59a4d85fbbea4f83b23d864"
+    },
+    {
+      "file": "854_בא_פנים.pdf",
+      "role": "interior",
+      "size_bytes": 21288224,
+      "page_count": 176,
+      "sha256": "819b58b5139fa83723ee94a18511bb56702f753ed947de5786e6f70ab6acc60c"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "source_sha256": "819b58b5139fa83723ee94a18511bb56702f753ed947de5786e6f70ab6acc60c",
+  "cover_sha256": "9be6625c340e37b6b6553675a3f44859e8c15b08e59a4d85fbbea4f83b23d864",
+  "booklet": {
+    "issue": "ASK_OWNER_OR_READ_COVER",
+    "parsha": "ASK_OWNER_OR_READ_COVER",
+    "week_start": "YYYY-MM-DD",
+    "date_label": "EXACT_COVER_DATE_LABEL"
+  },
+  "previous_week": {
+    "mishnah_berurah": "ASK_OWNER_SOURCE_PAGE_OR_EXPLICIT_NULL",
+    "likutey_moharan": "ASK_OWNER_SOURCE_PAGE_OR_EXPLICIT_NULL",
+    "likutey_halakhot": "ASK_OWNER_SOURCE_PAGE_OR_EXPLICIT_NULL",
+    "gemara": "ASK_OWNER_SOURCE_PAGE_OR_EXPLICIT_NULL"
+  },
+  "gemara_review": null,
+  "tehillim": {
+    "boundaries_reviewed": false,
+    "exclude_after_psalms": [],
+    "review_provenance": "Inspect the seven black weekly tabs and the last Psalm150 verse; exclude helpers/prayers and future gray reading."
+  },
+  "owner_answers_provenance": {}
+}
