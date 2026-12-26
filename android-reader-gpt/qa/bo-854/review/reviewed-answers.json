@@ -24,7 +24,8 @@
     "likutey_moharan": "Owner replied כן in this chat to the explicit question whether interior source172 (printed174) is the previous-week Likutey Moharan completion. Preserve source ink and navigation without progress widgets.",
     "likutey_halakhot": "Owner replied כן in this chat to the explicit question whether interior source126 (printed128) is the previous-week Likutey Halakhot completion. Preserve source ink and navigation without progress widgets.",
     "gemara": "Owner replied כן in this chat to the explicit question whether interior source171 (printed173) is the previous-week Gemara completion. Preserve source ink and navigation without progress widgets.",
-    "gemara_sunday": "Owner replied א  ב in this chat to the question for Sunday, interior source pages2–9, confirming that both A and B are duplicated. Agrees with independently discovered A copies3/5 and B copies6/8. Preserve all source2–9 including commentary, with one shared field per repeated amud."
+    "gemara_sunday": "Owner replied א  ב in this chat to the question for Sunday, interior source pages2–9, confirming that both A and B are duplicated. Agrees with independently discovered A copies3/5 and B copies6/8. Preserve all source2–9 including commentary, with one shared field per repeated amud.",
+    "gemara_monday": "Owner replied א ב in this chat to the question for Monday, interior source pages10–17, confirming that both A and B are duplicated. Agrees with independently discovered A copies11/13 and B copies14/16. Preserve all source10–17 including commentary, with one shared field per repeated amud."
   },
   "gemara_owner_confirmations": {
     "sunday": {
@@ -40,6 +41,20 @@
       ],
       "duplicate_amud": "both",
       "owner_reply": "א  ב"
+    },
+    "monday": {
+      "source_pages": [
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "duplicate_amud": "both",
+      "owner_reply": "א ב"
     }
   }
 }
