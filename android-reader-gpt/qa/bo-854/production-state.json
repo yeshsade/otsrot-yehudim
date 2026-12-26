@@ -9,16 +9,15 @@
   "delivery_ready": false,
   "pending_question": {
     "topic": "gemara_duplication",
-    "day_id": "tuesday",
+    "day_id": "wednesday",
     "interior_source_range": [
-      18,
-      23
+      24,
+      29
     ],
-    "question": "יום שלישי — עמודי מקור18–23 בקובץ הפנים. איזה עמוד כפול: א׳, ב׳ או שניהם?"
+    "question": "יום רביעי — עמודי מקור24–29 בקובץ הפנים. איזה עמוד כפול: א׳, ב׳ או שניהם?"
   },
   "remaining_source_classifications": [],
   "gemara_duplication_days_pending": [
-    "tuesday",
     "wednesday",
     "thursday",
     "saturday"
