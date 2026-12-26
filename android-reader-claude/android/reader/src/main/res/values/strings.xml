@@ -203,4 +203,7 @@
     <string name="column_none">מצב טור לא פעיל בנושא זה</string>
     <string name="column_next">הטור הבא</string>
     <string name="column_next_page">העמוד הבא</string>
+    <!-- heard only with a screen reader; not yet approved by the owner -->
+    <string name="column_unlock">פתיחת הנעילה לצדדים</string>
+    <string name="column_lock">נעילה לצדדים</string>
 </resources>

@@ -392,9 +392,10 @@ class ReaderActivity : AppCompatActivity() {
         }
         root.addOnLayoutChangeListener { _, l, _, r, _, ol, _, or, _ -> if (r - l != or - ol) root.post { placeInfoLine() } }
         setContentView(root)
-        // the phone's own top line in the theme's colour too, never the old purple (owner, 2026-12-25, "ברור")
+        // the phone's own top line shows the header's own colours, gradient and all, never one flat colour over it
+        // (owner, 2026-12-25 "ברור"; 2026-12-27: a band showed in every look)
         @Suppress("DEPRECATION")
-        window.statusBarColor = ui.look?.header?.colors?.let { it[it.size / 2] } ?: ui.colors.header
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
         WindowCompat.getInsetsController(window, root).isAppearanceLightStatusBars = ui.headerInk != android.graphics.Color.WHITE
         WindowCompat.getInsetsController(window, root).isAppearanceLightNavigationBars = !ui.night
         ViewCompat.requestApplyInsets(root)
@@ -965,12 +966,12 @@ class ReaderActivity : AppCompatActivity() {
             startTopic = m.pageInfo(pdfView.currentPage)?.topicId,
             goTo = { topic, day ->
                 m.pages.firstOrNull { it.topicId == topic && it.dayId == day && it.weekOffset == 0 }?.let { p ->
-                    reading.leave(); pdfView.jumpTo(p.page, false)
+                    reading.goTo(topic, day, p.page)
                 }
             }) { changes ->
             for ((name, on) in changes) widgets[name]?.forEach { (page, annotation) -> mark(page, annotation, on) }
         }.show(tab)
-        lastProgress?.shown?.setOnDismissListener { chrome.used(); pdfView.invalidate(); refreshProgressViews() }
+        lastProgress?.shown?.setOnDismissListener { chrome.used(); pdfView.invalidate(); refreshProgressViews(); reading.resume() }
     }
 
     /** Today's part of the booklet that is done, for the small gauge in the toolbar; null while not known. */

@@ -192,4 +192,6 @@
     <string name="column_none">Column view is not available in this study</string>
     <string name="column_next">Next column</string>
     <string name="column_next_page">Next page</string>
+    <string name="column_unlock">Let the page move sideways</string>
+    <string name="column_lock">Hold the page sideways</string>
 </resources>

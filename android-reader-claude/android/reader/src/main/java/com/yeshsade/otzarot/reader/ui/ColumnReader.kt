@@ -51,24 +51,64 @@ class ColumnReader(context: Context, private val ui: Ui, private val pdfView: PD
 
     private val words = ui.label("", 18f, ui.colors.buttonInk, true)
     /** "הטור הבא" / "העמוד הבא". */
-    val button: LinearLayout = ui.row().apply {
-        tag = "column_next"
+    private val pill: LinearLayout = ui.row().apply {
         layoutDirection = View.LAYOUT_DIRECTION_RTL
         gravity = Gravity.CENTER
         background = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), ui.rounded(ui.colors.button, 26f), null)
         elevation = ui.dp(7).toFloat()
         setPadding(ui.dp(24), 0, ui.dp(20), 0)
         isClickable = true; isFocusable = true
-        visibility = View.GONE
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         addView(words)
         addView(ImageView(context).apply { setImageResource(R.drawable.ic_next_left); imageTintList = ColorStateList.valueOf(ui.colors.buttonInk) },
             LinearLayout.LayoutParams(ui.dp(20), ui.dp(20)).apply { marginStart = ui.dp(9) })
-        setOnClickListener {
-            val here = current ?: return@setOnClickListener
-            columns?.next(here)?.let { fit(it.column); return@setOnClickListener }
+        setOnClickListener { onNext() }
+    }
+
+    /**
+     * Column mode holds the page still sideways (owner, 2026-12-27): only up and down. The key, always beside
+     * "הטור הבא", lets it move freely; the next column, or column mode anew, holds it again ("ב").
+     */
+    private var unlocked = false
+    private val key: ImageView = ImageView(context).apply {
+        tag = "column_key"
+        setImageResource(R.drawable.ic_key)
+        scaleType = ImageView.ScaleType.CENTER
+        isClickable = true; isFocusable = true
+        elevation = ui.dp(7).toFloat()
+        setOnClickListener { unlocked = !unlocked; applyLock() }
+    }
+    private fun applyLock() {
+        val locked = current != null && !unlocked
+        pdfView.setHorizontalSwipeDisabled(locked)
+        // held: the button's own colours; free: the colours turned round, so it shows the page can move sideways
+        key.background = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), ui.rounded(if (locked) ui.colors.button else ui.colors.buttonInk, 26f,
+            border = if (locked) null else ui.colors.button), null)
+        key.imageTintList = ColorStateList.valueOf(if (locked) ui.colors.buttonInk else ui.colors.button)
+        key.contentDescription = key.context.getString(if (locked) R.string.column_unlock else R.string.column_lock)
+    }
+
+    /** The key and "הטור הבא" side by side. */
+    val button: LinearLayout = ui.row().apply {
+        tag = "column_next"
+        layoutDirection = View.LAYOUT_DIRECTION_RTL
+        gravity = Gravity.CENTER_VERTICAL
+        isClickable = true; isFocusable = true
+        visibility = View.GONE
+        addView(pill, LinearLayout.LayoutParams(-2, -1))
+        addView(key, LinearLayout.LayoutParams(ui.dp(52), ui.dp(52)).apply { marginStart = ui.dp(8) })
+        setOnClickListener { onNext() }
+    }
+
+    init { applyLock() }
+
+    private fun onNext() {
+        run {
+            val here = current ?: return@run
+            columns?.next(here)?.let { fit(it.column); return@run }
             // the study is done: on to the next one, in its first column, or at the size chosen for it
-            val o = onward ?: return@setOnClickListener
-            if (o.column != null) { fit(o.column); return@setOnClickListener }
+            val o = onward ?: return@run
+            if (o.column != null) { fit(o.column); return@run }
             leave()
             val size = settings.studySize(o.topicId, wide())
             if (size != null) restore(size, o.page) else { pdfView.resetZoom(); pdfView.jumpTo(o.page, false) }
@@ -94,6 +134,7 @@ class ColumnReader(context: Context, private val ui: Ui, private val pdfView: PD
         val (l, r) = column.framed().let { it[0] to it[1] }
         val there = pdfView.frameRectAtZoom(column.page, RectF(l, at, r, column.bottom), zoom) ?: return
         current = column; atTop = false
+        sticky = true; unlocked = false; applyLock()
         go(zoom, pdfView.width / 2f - there.centerX(), host.topInset() + ui.dp(10) - there.top, animate, column.page)
     }
 
@@ -134,13 +175,37 @@ class ColumnReader(context: Context, private val ui: Ui, private val pdfView: PD
         go(size.zoom, pdfView.width / 2f - there.centerX(), host.topInset() - there.top, true, page)
     }
 
+    /**
+     * Column mode stays on until the reader asks for the whole page (owner, 2026-12-27): back from the progress
+     * screen the page opens in its column again, with "הטור הבא".
+     */
+    var sticky = false
+        private set
+
+    /** Back on the pages (from the progress screen): in column mode, the column where the reader is. */
+    fun resume() {
+        if (!sticky) return
+        if (current != null) { follow(); return }
+        here()?.let { fit(it, animate = false) }
+    }
+
+    /** To a study's day from the progress screen: in column mode, its first column, or the size chosen for it. */
+    fun goTo(topicId: String, dayId: String?, page: Int) {
+        if (sticky) {
+            columns?.first(topicId, dayId)?.let { fit(it, animate = false); return }
+            settings.studySize(topicId, wide())?.let { leave(); restore(it, page); return }
+        }
+        leave(); pdfView.jumpTo(page, false)
+    }
+
     fun wholePage() {
+        sticky = false
         leave()
         pdfView.resetZoomToFitPageWithAnimation()
     }
 
     /** No column is spread any more; the page stays as it is. */
-    fun leave() { stop(); current = null; refit = null; show(null) }
+    fun leave() { stop(); current = null; refit = null; show(null); applyLock() }
 
     /** The reader's finger takes over. */
     fun stop() { animator?.let { animator = null; it.cancel(); pdfView.loadPages() } }
@@ -178,7 +243,8 @@ class ColumnReader(context: Context, private val ui: Ui, private val pdfView: PD
         if (placing) return
         var column = current ?: return
         val fit = zoomFor(column) ?: return
-        if (pdfView.zoom < fit * .7f) { leave(); return }
+        // pinched out to the page: the reader left column mode
+        if (pdfView.zoom < fit * .7f) { sticky = false; leave(); return }
         val point = pdfView.viewToFrame(pdfView.width / 2f, pdfView.height / 2f)
         if (point != null) {
             val now = columns?.at(point.page, point.x)
