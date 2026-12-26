@@ -8,13 +8,12 @@
   ],
   "delivery_ready": false,
   "pending_question": {
-    "topic": "likutey_moharan",
-    "interior_source_page": 172,
-    "printed_page": 174,
-    "question": "האם מקור172 (מודפס174) הוא השלמת ליקוטי מוהר״ן מהשבוע הקודם?"
+    "topic": "likutey_halakhot",
+    "interior_source_page": 126,
+    "printed_page": 128,
+    "question": "האם מקור126 (מודפס128) הוא השלמת ליקוטי הלכות מהשבוע הקודם?"
   },
   "remaining_source_classifications": [
-    "likutey_moharan",
     "likutey_halakhot",
     "gemara"
   ],
