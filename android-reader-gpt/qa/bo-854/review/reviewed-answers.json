@@ -8,7 +8,7 @@
     "date_label": "ב׳ שבט – ח׳ שבט תשפ״ז"
   },
   "previous_week": {
-    "mishnah_berurah": "ASK_OWNER_SOURCE_PAGE_OR_EXPLICIT_NULL",
+    "mishnah_berurah": 88,
     "likutey_moharan": "ASK_OWNER_SOURCE_PAGE_OR_EXPLICIT_NULL",
     "likutey_halakhot": "ASK_OWNER_SOURCE_PAGE_OR_EXPLICIT_NULL",
     "gemara": "ASK_OWNER_SOURCE_PAGE_OR_EXPLICIT_NULL"
@@ -19,5 +19,7 @@
     "exclude_after_psalms": [],
     "review_provenance": "Visually reviewed upright interior110–118, all seven black weekly day tabs, and gray prior/future portions. Sunday Psalms10–17 (110–111); Monday18–22 (111–113); Tuesday23–28 (113–114); Wednesday29–34 (114–115); Thursday35–38 (115–116); Friday39–43 (116–117); Saturday44–48 (117–118). No Psalm150 or post-Psalm150 prayer interval occurs in these sources. Gray prior Psalms before Sunday and future Psalm49 onward at source118 remain visible without current study boxes."
   },
-  "owner_answers_provenance": {}
+  "owner_answers_provenance": {
+    "mishnah_berurah": "Owner replied כן in this chat to the explicit question whether interior source88 (printed90) is the previous-week Mishnah Berurah completion. Preserve source ink and navigation without progress widgets."
+  }
 }
