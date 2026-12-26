@@ -1,0 +1,94 @@
+{
+  "account": "036186699a@gmail.com",
+  "owner_authorization": "Owner explicitly authorized source uploads to temporary folder and both final editions to archive תשפ״ז in this chat.",
+  "verified": true,
+  "verification": "Read back ID, exact name, PDF MIME, byte size, parent and SHA-256 after upload; match local final delivery files.",
+  "days": {
+    "id": "1Pd8wSLes7XiWMbcOKceHw936gSbXEaJx",
+    "title": "854 בא — לפי ימים.pdf",
+    "mime_type": "application/pdf",
+    "size": "16445534",
+    "url": "https://drive.google.com/file/d/1Pd8wSLes7XiWMbcOKceHw936gSbXEaJx/view?usp=drivesdk",
+    "display_url": "https://drive.google.com/file/d/1Pd8wSLes7XiWMbcOKceHw936gSbXEaJx/view?usp=drivesdk",
+    "file_or_folder": "file",
+    "created_time": null,
+    "modified_time": null,
+    "parent_ids": [
+      "1Ov0eLEXjT4Q6uSaXF9dUKZ_Lwm1bf7B1"
+    ],
+    "drive_id": null,
+    "current_user_can_share": null,
+    "has_augmented_permissions": null,
+    "shared": null,
+    "permissions": null,
+    "source_visibility_status": "access_not_verified",
+    "sha256_checksum": "0e5d1c769c276fdd249d820cf80258739fb36f32c25443b54aea229a6c89a582"
+  },
+  "topics": {
+    "id": "1GoirOvyZaLKd6NPgEiFicq7Hq_YWwxGH",
+    "title": "854 בא — לפי נושאים.pdf",
+    "mime_type": "application/pdf",
+    "size": "17931240",
+    "url": "https://drive.google.com/file/d/1GoirOvyZaLKd6NPgEiFicq7Hq_YWwxGH/view?usp=drivesdk",
+    "display_url": "https://drive.google.com/file/d/1GoirOvyZaLKd6NPgEiFicq7Hq_YWwxGH/view?usp=drivesdk",
+    "file_or_folder": "file",
+    "created_time": null,
+    "modified_time": null,
+    "parent_ids": [
+      "1OzLVd0UwqpkST2td_SGMh-6ghhgFh5a1"
+    ],
+    "drive_id": null,
+    "current_user_can_share": null,
+    "has_augmented_permissions": null,
+    "shared": null,
+    "permissions": null,
+    "source_visibility_status": "access_not_verified",
+    "sha256_checksum": "bdcebc3a033bcbdf8771353cb6d1c84d44144be667b9240ab6c06a9265361b57"
+  },
+  "archive_hierarchy": [
+    "1SkAKg5tYbnOnoWoaFMQ692_4ojd8GyGB",
+    "1r-08C5sVzq-FJy3qIG00QQ0GNHbji_9U"
+  ],
+  "folders": [
+    {
+      "id": "1Ov0eLEXjT4Q6uSaXF9dUKZ_Lwm1bf7B1",
+      "title": "לפי ימים",
+      "mime_type": "application/vnd.google-apps.folder",
+      "size": null,
+      "url": "https://drive.google.com/drive/folders/1Ov0eLEXjT4Q6uSaXF9dUKZ_Lwm1bf7B1",
+      "display_url": "https://drive.google.com/drive/folders/1Ov0eLEXjT4Q6uSaXF9dUKZ_Lwm1bf7B1",
+      "file_or_folder": "folder",
+      "created_time": null,
+      "modified_time": null,
+      "parent_ids": [
+        "1r-08C5sVzq-FJy3qIG00QQ0GNHbji_9U"
+      ],
+      "drive_id": null,
+      "current_user_can_share": null,
+      "has_augmented_permissions": null,
+      "shared": null,
+      "permissions": null,
+      "source_visibility_status": "access_not_verified"
+    },
+    {
+      "id": "1OzLVd0UwqpkST2td_SGMh-6ghhgFh5a1",
+      "title": "לפי נושאים",
+      "mime_type": "application/vnd.google-apps.folder",
+      "size": null,
+      "url": "https://drive.google.com/drive/folders/1OzLVd0UwqpkST2td_SGMh-6ghhgFh5a1",
+      "display_url": "https://drive.google.com/drive/folders/1OzLVd0UwqpkST2td_SGMh-6ghhgFh5a1",
+      "file_or_folder": "folder",
+      "created_time": null,
+      "modified_time": null,
+      "parent_ids": [
+        "1r-08C5sVzq-FJy3qIG00QQ0GNHbji_9U"
+      ],
+      "drive_id": null,
+      "current_user_can_share": null,
+      "has_augmented_permissions": null,
+      "shared": null,
+      "permissions": null,
+      "source_visibility_status": "access_not_verified"
+    }
+  ]
+}

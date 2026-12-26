@@ -1,0 +1,18 @@
+{
+  "temporary_source_copies_trashed": true,
+  "source_copy_ids": [
+    "1Y_rxoFnLywy7Yt6Tlv5w3R1D-RgVH1iV",
+    "1ER1X5fmz7TzVAhX0xWYG2A9RC6N-N6O5"
+  ],
+  "temporary_folder_id": "1qIaXzVujuPJ3FQ6Lkw13_rK_qsGpxAOe",
+  "temporary_folder_url": "https://drive.google.com/drive/folders/1qIaXzVujuPJ3FQ6Lkw13_rK_qsGpxAOe",
+  "temporary_folder_verified_empty": true,
+  "temporary_folder_removed": false,
+  "folder_removal_blocker": "Automatic approval review rejected permanent deletion without specific owner authorization. Connector trash action rejects folders (individual files only). Empty folder retained pending explicit approval. No further permanent-delete retry without owner approval.",
+  "local_work_removed": "work/bo-854",
+  "preserved": [
+    "pristine repository sources",
+    "both final local PDFs",
+    "all JSON QA, checker, logs, visual contact sheets and source confirmations"
+  ]
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "edition": "days",
+    "path": "/workspace/otsrot-yehudim/output/bo-854/854 בא — לפי ימים.pdf",
+    "sha256": "0e5d1c769c276fdd249d820cf80258739fb36f32c25443b54aea229a6c89a582",
+    "size_bytes": 16445534
+  },
+  {
+    "edition": "topics",
+    "path": "/workspace/otsrot-yehudim/output/bo-854/854 בא — לפי נושאים.pdf",
+    "sha256": "bdcebc3a033bcbdf8771353cb6d1c84d44144be667b9240ab6c06a9265361b57",
+    "size_bytes": 17931240
+  }
+]

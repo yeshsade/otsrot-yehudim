@@ -1,0 +1,149 @@
+{
+  "interior_pages": 176,
+  "appended_cover_pages": {},
+  "tikkun_replacement": {
+    "omitted_interior_pages": [
+      169,
+      170
+    ],
+    "page_size_pt": [
+      467.7170104980469,
+      680.3150024414062
+    ],
+    "sha256": "01fa5a9c7a11df48ad45416147b31768d1895d9b23028982fd70ea3ce2ec1676",
+    "appended_pages": {
+      "177": {
+        "input": "tikkun",
+        "page": 1
+      },
+      "178": {
+        "input": "tikkun",
+        "page": 2
+      },
+      "179": {
+        "input": "tikkun",
+        "page": 3
+      },
+      "180": {
+        "input": "tikkun",
+        "page": 4
+      },
+      "181": {
+        "input": "tikkun",
+        "page": 5
+      },
+      "182": {
+        "input": "tikkun",
+        "page": 6
+      },
+      "183": {
+        "input": "tikkun",
+        "page": 7
+      },
+      "184": {
+        "input": "tikkun",
+        "page": 8
+      },
+      "185": {
+        "input": "tikkun",
+        "page": 9
+      },
+      "186": {
+        "input": "tikkun",
+        "page": 10
+      },
+      "187": {
+        "input": "tikkun",
+        "page": 11
+      },
+      "188": {
+        "input": "tikkun",
+        "page": 12
+      },
+      "189": {
+        "input": "tikkun",
+        "page": 13
+      },
+      "190": {
+        "input": "tikkun",
+        "page": 14
+      },
+      "191": {
+        "input": "tikkun",
+        "page": 15
+      },
+      "192": {
+        "input": "tikkun",
+        "page": 16
+      },
+      "193": {
+        "input": "tikkun",
+        "page": 17
+      },
+      "194": {
+        "input": "tikkun",
+        "page": 18
+      },
+      "195": {
+        "input": "tikkun",
+        "page": 19
+      },
+      "196": {
+        "input": "tikkun",
+        "page": 20
+      },
+      "197": {
+        "input": "tikkun",
+        "page": 21
+      },
+      "198": {
+        "input": "tikkun",
+        "page": 22
+      },
+      "199": {
+        "input": "tikkun",
+        "page": 23
+      },
+      "200": {
+        "input": "tikkun",
+        "page": 24
+      },
+      "201": {
+        "input": "tikkun",
+        "page": 25
+      },
+      "202": {
+        "input": "tikkun",
+        "page": 26
+      },
+      "203": {
+        "input": "tikkun",
+        "page": 27
+      },
+      "204": {
+        "input": "tikkun",
+        "page": 28
+      },
+      "205": {
+        "input": "tikkun",
+        "page": 29
+      },
+      "206": {
+        "input": "tikkun",
+        "page": 30
+      },
+      "207": {
+        "input": "tikkun",
+        "page": 31
+      },
+      "208": {
+        "input": "tikkun",
+        "page": 32
+      },
+      "209": {
+        "input": "tikkun",
+        "page": 33
+      }
+    }
+  }
+}

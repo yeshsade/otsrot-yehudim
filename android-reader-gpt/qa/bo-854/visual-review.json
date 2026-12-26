@@ -1,0 +1,37 @@
+{
+  "passed": true,
+  "pdf_sha256": {
+    "days": "0e5d1c769c276fdd249d820cf80258739fb36f32c25443b54aea229a6c89a582",
+    "topics": "bdcebc3a033bcbdf8771353cb6d1c84d44144be667b9240ab6c06a9265361b57"
+  },
+  "reviewed_contact_sheets": {
+    "days-representative-04.png": "d67e9e683766f931331c9844c0cf6c813aa12aca42a8f84f5ac5624cc78b201d",
+    "days-representative-01.png": "ad092d37af4855ddab3f762be3932e23706d11a3efe7e810e4fdb642fcc7bcf0",
+    "days-tehillim-03.png": "e9c2acc229f6175996062176967a1e0b6d9633a5449609b29e8c11a5a89dc5ef",
+    "days-tehillim-02.png": "a52c07eb75845eb2b08b23e179d214b0710949246c0368907f351fe525d4d864",
+    "days-representative-06.png": "b7ee02f4cce3414527e23b38edfb7f1ef6f9f7809f4a244d5a6db35dcaab6a28",
+    "topics-tehillim-01.png": "4383cf5aba3491f557c5b86a6d72746c0b4dba7ade74326737a90c9d41ee3673",
+    "topics-tehillim-02.png": "8ae01983287bcee3ff79e588ab8291eb2b2a33c61bcb6990dd28a574b2394409",
+    "days-representative-02.png": "8d5ee4a05b3bd4bdd907f18fd1ad76639fe1313a6e815a2fd063f9957e17e15a",
+    "topics-representative-01.png": "679f136a46a90b1d31a2abd6f9b2a1458a17a8d256d05e3504ea975866624b8b",
+    "days-representative-03.png": "6b6a7b0135636450767c9386d7088afda259261660017cff20ba6fd2d539bf88",
+    "topics-representative-02.png": "f7d2390f3747196ac797083d426cd7c563187240c13a7277687d435fd17c41f6",
+    "topics-representative-06.png": "f8686ddcd6ad6d5520aa5d73bc188b8316132aee54fdf11dd71f729e14f8e0c6",
+    "gemara-headers.png": "5bbd4059f22846bede6839b87577c7dc51da1299cdae78ceedc2859114d2e462",
+    "topics-representative-04.png": "ecd9dd666050af1e8ea40ac1f8bd79f0eb6586c740fc1f979f345e14b96e8fca",
+    "topics-representative-03.png": "bf036d3edc4e52cb1ff1cad24a7a2b80361c496f2ca758777bee9b8eb677ea19",
+    "days-representative-05.png": "6834c33c74f576117ee37ca97f81a7cc52de9b60d140d14254e5de4771244d28",
+    "topics-representative-05.png": "9a5774fccee24c00194e3ad6b6ee6ff79a481e75582fef6e8112be76863dedbb",
+    "days-tehillim-01.png": "508871f0c9c3941f47fb259dabc38d47f334820bd9ae5f86177f8f3f0aba22b2"
+  },
+  "scope": "All 15 daily Tehillim occurrences in days and all9 topic Tehillim pages; front/back covers and edition badge; both contents; representative first/last pages of study subjects, four completions, Tikkun first/last pages; all nine duplicated Gemara header pairs.",
+  "findings": [
+    "Cover and edition labels are upright and clear.",
+    "Gray prior/future study remains visible without progress boxes.",
+    "Previous-week completion pages contain no study boxes.",
+    "Study boxes are legible and clear of source ink in reviewed pages.",
+    "Navigation controls retain the approved anchors and translucent source-text overlap.",
+    "Tikkun uses the approved replacement without progress boxes."
+  ],
+  "limitations": "Visual sample plus automated saved-PDF validation; Android and other PDF-viewer UI were not manually tested."
+}

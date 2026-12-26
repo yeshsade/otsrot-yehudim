@@ -1,0 +1,189 @@
+{
+  "days": {
+    "pdf": "/workspace/otsrot-yehudim/output/bo-854/854 בא — לפי ימים.pdf",
+    "sha256": "0e5d1c769c276fdd249d820cf80258739fb36f32c25443b54aea229a6c89a582",
+    "size_bytes": 16445534,
+    "pages": 219,
+    "widgets": 863,
+    "logical_units": 854,
+    "units_by_topic": {
+      "gemara": 14,
+      "nach": 28,
+      "mishnah": 46,
+      "shulchan_aruch": 81,
+      "mishnah_berurah": 7,
+      "zohar": 110,
+      "tehillim": 108,
+      "likutey_moharan": 42,
+      "likutey_halakhot": 84,
+      "sifrei_rabeinu": 166,
+      "sefer_hamidot": 42,
+      "shemot_tzadikim": 42,
+      "likutey_tefilot": 84
+    },
+    "completion_pages": [
+      {
+        "page": 215,
+        "day_id": null,
+        "week_offset": -1,
+        "source_page": 88,
+        "topic_id": "mishnah_berurah",
+        "source_input": "interior",
+        "source_input_page": 88
+      },
+      {
+        "page": 216,
+        "day_id": null,
+        "week_offset": -1,
+        "source_page": 126,
+        "topic_id": "likutey_halakhot",
+        "source_input": "interior",
+        "source_input_page": 126
+      },
+      {
+        "page": 217,
+        "day_id": null,
+        "week_offset": -1,
+        "source_page": 171,
+        "topic_id": "gemara",
+        "source_input": "interior",
+        "source_input_page": 171
+      },
+      {
+        "page": 218,
+        "day_id": null,
+        "week_offset": -1,
+        "source_page": 172,
+        "topic_id": "likutey_moharan",
+        "source_input": "interior",
+        "source_input_page": 172
+      }
+    ],
+    "gemara_units": 14,
+    "shared_gemara_pairs": 9,
+    "shared_parent_and_child_states_roundtrip": true,
+    "all_delivered_fields_initially_off": true,
+    "preview_files": [
+      "previews/days-tehillim-01.png",
+      "previews/days-tehillim-02.png",
+      "previews/days-tehillim-03.png",
+      "previews/days-representative-01.png",
+      "previews/days-representative-02.png",
+      "previews/days-representative-03.png",
+      "previews/days-representative-04.png",
+      "previews/days-representative-05.png",
+      "previews/days-representative-06.png"
+    ],
+    "tehillim_rendered_pages": [
+      32,
+      33,
+      57,
+      58,
+      59,
+      81,
+      82,
+      104,
+      105,
+      127,
+      128,
+      148,
+      149,
+      173,
+      174
+    ],
+    "visual_review_pending": false,
+    "delivered_local_path": "/workspace/otsrot-yehudim/output/bo-854/854 בא — לפי ימים.pdf",
+    "build_pdf": "work/bo-854/days-run01/854 בא — לפי ימים.pdf"
+  },
+  "topics": {
+    "pdf": "/workspace/otsrot-yehudim/output/bo-854/854 בא — לפי נושאים.pdf",
+    "sha256": "bdcebc3a033bcbdf8771353cb6d1c84d44144be667b9240ab6c06a9265361b57",
+    "size_bytes": 17931240,
+    "pages": 206,
+    "widgets": 863,
+    "logical_units": 854,
+    "units_by_topic": {
+      "gemara": 14,
+      "nach": 28,
+      "mishnah": 46,
+      "shulchan_aruch": 81,
+      "mishnah_berurah": 7,
+      "zohar": 110,
+      "tehillim": 108,
+      "likutey_moharan": 42,
+      "likutey_halakhot": 84,
+      "sifrei_rabeinu": 166,
+      "sefer_hamidot": 42,
+      "shemot_tzadikim": 42,
+      "likutey_tefilot": 84
+    },
+    "completion_pages": [
+      {
+        "page": 4,
+        "day_id": null,
+        "week_offset": -1,
+        "source_page": 171,
+        "topic_id": "gemara",
+        "source_input": "interior",
+        "source_input_page": 171
+      },
+      {
+        "page": 91,
+        "day_id": null,
+        "week_offset": -1,
+        "source_page": 88,
+        "topic_id": "mishnah_berurah",
+        "source_input": "interior",
+        "source_input_page": 88
+      },
+      {
+        "page": 122,
+        "day_id": null,
+        "week_offset": -1,
+        "source_page": 172,
+        "topic_id": "likutey_moharan",
+        "source_input": "interior",
+        "source_input_page": 172
+      },
+      {
+        "page": 130,
+        "day_id": null,
+        "week_offset": -1,
+        "source_page": 126,
+        "topic_id": "likutey_halakhot",
+        "source_input": "interior",
+        "source_input_page": 126
+      }
+    ],
+    "gemara_units": 14,
+    "shared_gemara_pairs": 9,
+    "shared_parent_and_child_states_roundtrip": true,
+    "all_delivered_fields_initially_off": true,
+    "preview_files": [
+      "previews/topics-tehillim-01.png",
+      "previews/topics-tehillim-02.png",
+      "previews/topics-representative-01.png",
+      "previews/topics-representative-02.png",
+      "previews/topics-representative-03.png",
+      "previews/topics-representative-04.png",
+      "previews/topics-representative-05.png",
+      "previews/topics-representative-06.png"
+    ],
+    "tehillim_rendered_pages": [
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121
+    ],
+    "visual_review_pending": false,
+    "delivered_local_path": "/workspace/otsrot-yehudim/output/bo-854/854 בא — לפי נושאים.pdf",
+    "build_pdf": "work/bo-854/topics-run01/854 בא — לפי נושאים.pdf"
+  },
+  "same_logical_units_across_editions": true,
+  "scope": "PDF structure and scripted field-state roundtrip; Android/viewer UI not tested."
+}

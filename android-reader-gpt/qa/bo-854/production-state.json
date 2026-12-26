@@ -1,13 +1,17 @@
 {
-  "status": "ready_to_build",
+  "status": "delivered_pending_empty_folder_cleanup_approval",
   "production_branch": "gpt/skill7-implementation",
   "base_commit": "ee41896",
   "editions": [
     "days",
     "topics"
   ],
-  "delivery_ready": false,
-  "pending_question": null,
+  "delivery_ready": true,
+  "pending_question": {
+    "topic": "temporary_folder_permanent_deletion",
+    "folder_id": "1qIaXzVujuPJ3FQ6Lkw13_rK_qsGpxAOe",
+    "folder_verified_empty": true
+  },
   "remaining_source_classifications": [],
   "gemara_duplication_days_pending": [],
   "drive_workspace": "drive-workspace.json",
@@ -15,6 +19,21 @@
   "font_readiness_passed": true,
   "halakhot_preflight_passed": true,
   "tehillim_review_completed": true,
-  "builds_started": false,
-  "source_review_completed": true
+  "builds_started": true,
+  "source_review_completed": true,
+  "current_runs": {
+    "days": "days-run01",
+    "topics": "topics-run01"
+  },
+  "completed_runs": {
+    "days": "days-run01",
+    "topics": "topics-run01"
+  },
+  "internal_checks_passed": true,
+  "independent_checker_passed": true,
+  "visual_review_passed": true,
+  "logical_units_match_between_editions": true,
+  "drive_delivery": "drive-delivery.json",
+  "cleanup": "cleanup.json",
+  "code_changes_to_production_skill": false
 }
