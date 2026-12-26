@@ -23,6 +23,23 @@
     "mishnah_berurah": "Owner replied כן in this chat to the explicit question whether interior source88 (printed90) is the previous-week Mishnah Berurah completion. Preserve source ink and navigation without progress widgets.",
     "likutey_moharan": "Owner replied כן in this chat to the explicit question whether interior source172 (printed174) is the previous-week Likutey Moharan completion. Preserve source ink and navigation without progress widgets.",
     "likutey_halakhot": "Owner replied כן in this chat to the explicit question whether interior source126 (printed128) is the previous-week Likutey Halakhot completion. Preserve source ink and navigation without progress widgets.",
-    "gemara": "Owner replied כן in this chat to the explicit question whether interior source171 (printed173) is the previous-week Gemara completion. Preserve source ink and navigation without progress widgets."
+    "gemara": "Owner replied כן in this chat to the explicit question whether interior source171 (printed173) is the previous-week Gemara completion. Preserve source ink and navigation without progress widgets.",
+    "gemara_sunday": "Owner replied א  ב in this chat to the question for Sunday, interior source pages2–9, confirming that both A and B are duplicated. Agrees with independently discovered A copies3/5 and B copies6/8. Preserve all source2–9 including commentary, with one shared field per repeated amud."
+  },
+  "gemara_owner_confirmations": {
+    "sunday": {
+      "source_pages": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "duplicate_amud": "both",
+      "owner_reply": "א  ב"
+    }
   }
 }
