@@ -1,5 +1,5 @@
 {
-  "status": "source_review_in_progress",
+  "status": "ready_to_build",
   "production_branch": "gpt/skill7-implementation",
   "base_commit": "ee41896",
   "editions": [
@@ -7,23 +7,14 @@
     "topics"
   ],
   "delivery_ready": false,
-  "pending_question": {
-    "topic": "gemara_duplication",
-    "day_id": "saturday",
-    "interior_source_range": [
-      40,
-      47
-    ],
-    "question": "שבת — עמודי מקור40–47 בקובץ הפנים. איזה עמוד כפול: א׳, ב׳ או שניהם?"
-  },
+  "pending_question": null,
   "remaining_source_classifications": [],
-  "gemara_duplication_days_pending": [
-    "saturday"
-  ],
+  "gemara_duplication_days_pending": [],
   "drive_workspace": "drive-workspace.json",
   "source_hashes_verified_in_drive": true,
   "font_readiness_passed": true,
   "halakhot_preflight_passed": true,
   "tehillim_review_completed": true,
-  "builds_started": false
+  "builds_started": false,
+  "source_review_completed": true
 }

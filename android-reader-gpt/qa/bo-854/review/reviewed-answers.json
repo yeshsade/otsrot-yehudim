@@ -13,7 +13,99 @@
     "likutey_halakhot": 126,
     "gemara": 171
   },
-  "gemara_review": null,
+  "gemara_review": {
+    "confirmed_by_owner": true,
+    "day_runs": [
+      {
+        "day_id": "sunday",
+        "source_pages": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "duplicate_amud": "both"
+      },
+      {
+        "day_id": "monday",
+        "source_pages": [
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17
+        ],
+        "duplicate_amud": "both"
+      },
+      {
+        "day_id": "tuesday",
+        "source_pages": [
+          18,
+          19,
+          20,
+          21,
+          22,
+          23
+        ],
+        "duplicate_amud": "a"
+      },
+      {
+        "day_id": "wednesday",
+        "source_pages": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29
+        ],
+        "duplicate_amud": "a"
+      },
+      {
+        "day_id": "thursday",
+        "source_pages": [
+          30,
+          31,
+          32,
+          33,
+          34,
+          35
+        ],
+        "duplicate_amud": "b"
+      },
+      {
+        "day_id": "friday",
+        "source_pages": [
+          36,
+          37,
+          38,
+          39
+        ],
+        "duplicate_amud": null
+      },
+      {
+        "day_id": "saturday",
+        "source_pages": [
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47
+        ],
+        "duplicate_amud": "both"
+      }
+    ]
+  },
   "tehillim": {
     "boundaries_reviewed": true,
     "exclude_after_psalms": [],
@@ -28,7 +120,9 @@
     "gemara_monday": "Owner replied א ב in this chat to the question for Monday, interior source pages10–17, confirming that both A and B are duplicated. Agrees with independently discovered A copies11/13 and B copies14/16. Preserve all source10–17 including commentary, with one shared field per repeated amud.",
     "gemara_tuesday": "Owner replied א in this chat to the question for Tuesday, interior source pages18–23, confirming duplicated amud A. Agrees with independently discovered A copies19/21. Preserve all source18–23 including commentary, with one shared field for repeated amud A.",
     "gemara_wednesday": "Owner replied א in this chat to the question for Wednesday, interior source pages24–29, confirming duplicated amud A. Agrees with independently discovered A copies25/27. Preserve all source24–29 including commentary, with one shared field for repeated amud A.",
-    "gemara_thursday": "Owner replied ב in this chat to the question for Thursday, interior source pages30–35, confirming duplicated amud B. Agrees with independently discovered B copies32/34. Preserve all source30–35 including commentary, with one shared field for repeated amud B."
+    "gemara_thursday": "Owner replied ב in this chat to the question for Thursday, interior source pages30–35, confirming duplicated amud B. Agrees with independently discovered B copies32/34. Preserve all source30–35 including commentary, with one shared field for repeated amud B.",
+    "gemara_saturday": "Owner replied א ב in this chat to the question for Saturday, interior source pages40–47, confirming that both A and B are duplicated. Agrees with independently discovered A copies41/43 and B copies44/46. Preserve all source40–47 including commentary, with one shared field per repeated amud.",
+    "gemara_friday": "Internal source identity review finds a normal four-page Friday run36–39 without duplicated amud; no manual duplication question required."
   },
   "gemara_owner_confirmations": {
     "sunday": {
@@ -94,6 +188,20 @@
       ],
       "duplicate_amud": "b",
       "owner_reply": "ב"
+    },
+    "saturday": {
+      "source_pages": [
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47
+      ],
+      "duplicate_amud": "both",
+      "owner_reply": "א ב"
     }
   }
 }
