@@ -1,5 +1,5 @@
 {
-  "status": "delivered_pending_empty_folder_cleanup_approval",
+  "status": "delivered_and_cleaned",
   "production_branch": "gpt/skill7-implementation",
   "base_commit": "ee41896",
   "editions": [
@@ -7,11 +7,7 @@
     "topics"
   ],
   "delivery_ready": true,
-  "pending_question": {
-    "topic": "temporary_folder_permanent_deletion",
-    "folder_id": "1qIaXzVujuPJ3FQ6Lkw13_rK_qsGpxAOe",
-    "folder_verified_empty": true
-  },
+  "pending_question": null,
   "remaining_source_classifications": [],
   "gemara_duplication_days_pending": [],
   "drive_workspace": "drive-workspace.json",
@@ -35,5 +31,6 @@
   "logical_units_match_between_editions": true,
   "drive_delivery": "drive-delivery.json",
   "cleanup": "cleanup.json",
-  "code_changes_to_production_skill": false
+  "code_changes_to_production_skill": false,
+  "cleanup_completed": true
 }
