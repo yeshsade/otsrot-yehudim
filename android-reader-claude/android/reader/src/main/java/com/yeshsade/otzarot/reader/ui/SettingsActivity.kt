@@ -101,6 +101,8 @@ class SettingsActivity : AppCompatActivity() {
         val tenth = JSONObject(assets.open("settings-copy-2026-12-15.json").bufferedReader().use { it.readText() })
         require(tenth.getString("status") == "approved")
         val rotationWording = tenth.getJSONArray("entries")
+        // "הטור הבא" (2026-12-27): words still going to the owner, so no "approved" check here
+        val columnWording = JSONObject(assets.open("settings-copy-2026-12-27.json").bufferedReader().use { it.readText() }).getJSONArray("entries")
         wording = ((0 until entries.length()).map { entries.getJSONObject(it) } + (0 until extra.length()).map { extra.getJSONObject(it) } +
             (0 until more.length()).map { more.getJSONObject(it) } + (0 until latest.length()).map { latest.getJSONObject(it) } +
             (0 until newest.length()).map { newest.getJSONObject(it) } +
@@ -109,6 +111,7 @@ class SettingsActivity : AppCompatActivity() {
             (0 until dayWording2.length()).map { dayWording2.getJSONObject(it) } +
             (0 until warmWording.length()).map { warmWording.getJSONObject(it) } +
             (0 until rotationWording.length()).map { rotationWording.getJSONObject(it) } +
+            (0 until columnWording.length()).map { columnWording.getJSONObject(it) } +
             (0 until folderWording.length()).map { folderWording.getJSONObject(it) })
             .associateBy { it.getString("id") }
         font = Fonts.regular(this)
@@ -149,6 +152,7 @@ class SettingsActivity : AppCompatActivity() {
                 Choice("bubble_bottom", R.id.otzr_dayplace_bubble_bottom), Choice("off", R.id.otzr_dayplace_off))),
             Setting("daywhen", R.id.otzr_daywhen_label, R.id.otzr_daywhen_desc, listOf(Choice("touch", R.id.otzr_daywhen_touch),
                 Choice("tap", R.id.otzr_daywhen_tap), Choice("day", R.id.otzr_daywhen_day)), enabled = settings.dayNamePlace != "off"),
+            Setting("colnext", R.id.otzr_colnext_label, R.id.otzr_colnext_desc, listOf(Choice("end", R.id.otzr_colnext_end), Choice("faint", R.id.otzr_colnext_faint))),
             // Repeat marking requires the forthcoming inline pen/highlighter tools; do not offer a no-op control.
             Setting("marks", R.id.otzr_marks_label, R.id.otzr_marks_desc, listOf(Choice("once", R.id.otzr_marks_once), Choice("repeat", R.id.otzr_marks_repeat)), enabled = false),
         ), subgroups = listOf(Group("paging", R.id.otzr_group_paging, listOf(
@@ -199,6 +203,7 @@ class SettingsActivity : AppCompatActivity() {
         "frame" -> settings.frameMode
         "dayplace" -> settings.dayNamePlace
         "daywhen" -> settings.dayNameWhen
+        "colnext" -> settings.columnNext
         else -> error("Unknown setting")
     }
 
@@ -224,6 +229,7 @@ class SettingsActivity : AppCompatActivity() {
             "frame" -> settings.frameMode = value
                 "dayplace" -> settings.dayNamePlace = value
             "daywhen" -> settings.dayNameWhen = value
+            "colnext" -> settings.columnNext = value
         }
         scrollPosition = scroll.scrollY
         sheet?.dismiss()

@@ -1,0 +1,11 @@
+{
+  "version": "2026-12-27",
+  "status": "waiting",
+  "note": "Not approved yet: the row for 'הטור הבא' (owner chose the behaviour on 2026-12-27, not the words). English is Claude's translation.",
+  "entries": [
+    {"id": "colnext_label", "he": "„הטור הבא” – מתי", "en": "“Next column” – when"},
+    {"id": "colnext_desc", "he": "", "en": ""},
+    {"id": "colnext_end", "he": "בסוף הטור", "en": "At the end of the column"},
+    {"id": "colnext_faint", "he": "שקוף מאוד", "en": "Always, hardly seen"}
+  ]
+}

@@ -80,6 +80,10 @@
   <item type="id" name="otzr_daywhen_touch" />
   <item type="id" name="otzr_daywhen_tap" />
   <item type="id" name="otzr_daywhen_day" />
+  <item type="id" name="otzr_colnext_label" />
+  <item type="id" name="otzr_colnext_desc" />
+  <item type="id" name="otzr_colnext_end" />
+  <item type="id" name="otzr_colnext_faint" />
   <item type="id" name="otzr_warm_label" />
   <item type="id" name="otzr_warm_desc" />
   <item type="id" name="otzr_warm_on" />

@@ -37,12 +37,17 @@ import com.yeshsade.otzarot.reader.data.ZoomSteps
 /**
  * What the arrow in the top bar opens (owner, 2026-12-24: "במקום הירח יהיה חץ ללמטה. לחיצה פותחת אפשרויות"; 2026-12-25:
  * "חץ שלוחצים עליו ונופל רשימה של כדורים וליד כל אחד כתוב השם"): balls falling from the arrow, each with its name
- * written in the air beside it; a tap on a ball opens its choices under the name. While reading: the distance (minus,
- * plus), the background colour, the column, and the theme. On the other screens: night, and the theme. A touch beside
- * them only closes them.
+ * written in the air beside it; a tap on a ball opens its choices under the name. On the reading screen the arrow holds
+ * only the theme, and what belongs to studying rises from the target button (owner, 2026-12-27): the day's topics, the
+ * column, the distance (minus, plus) and the background colour. On the other screens: night, and the theme. A touch
+ * beside them only closes them.
  */
 @SuppressLint("ViewConstructor", "RtlHardcoded")
 class ViewPanel private constructor(private val activity: Activity, private val ui: Ui, private val arrow: View,
+                                    /** The balls rise from the button, at the bottom of the screen, instead of falling. */
+                                    private val rising: Boolean = false,
+                                    /** The button is at the right edge: the balls at the right, their names left of them. */
+                                    private val atRight: Boolean = false,
                                     private val closed: () -> Unit) : FrameLayout(activity) {
     /** "התאם טור למסך": one column on the whole screen, and back to the whole page. [can] false: this study's size is not known yet. */
     class Fit(val on: Boolean, val can: Boolean, val tap: () -> Unit)
@@ -67,18 +72,40 @@ class ViewPanel private constructor(private val activity: Activity, private val 
         val home = IntArray(2); content.getLocationInWindow(home)
         val below = at[1] - home[1] + arrow.height
         clipChildren = false
+        if (rising) {
+            addView(shade, LayoutParams(-1, -1))
+            // a low screen (a phone lying down) has no room for all of them: they scroll
+            val roll = object : ScrollView(activity) {
+                @SuppressLint("ClickableViewAccessibility")
+                override fun onTouchEvent(event: MotionEvent): Boolean {
+                    if (canScrollVertically(1) || canScrollVertically(-1)) return super.onTouchEvent(event)
+                    if (event.actionMasked == MotionEvent.ACTION_DOWN) close()
+                    return true
+                }
+            }.apply { isVerticalScrollBarEnabled = false; clipToPadding = false; clipChildren = false; overScrollMode = OVER_SCROLL_NEVER; isFillViewport = false }
+            box.setPadding(ui.dp(8), ui.dp(8), ui.dp(8), 0)
+            roll.addView(box, FrameLayout.LayoutParams(-2, -2))
+            val edge = if (atRight) content.width - (at[0] - home[0]) - arrow.width / 2 else at[0] - home[0] + arrow.width / 2
+            addView(roll, LayoutParams(-2, -2, Gravity.BOTTOM or if (atRight) Gravity.RIGHT else Gravity.LEFT).apply {
+                val side = (edge - ui.dp(BALL / 2) - ui.dp(8)).coerceAtLeast(0)
+                if (atRight) rightMargin = side else leftMargin = side
+                bottomMargin = content.height - (at[1] - home[1]); topMargin = ui.dp(34)
+            })
+        } else {
         addView(shade, LayoutParams(-1, -1, Gravity.TOP or Gravity.LEFT).apply { topMargin = below + ui.dp(6) })
         addView(box, LayoutParams(-2, -2, Gravity.TOP or Gravity.LEFT).apply {
             leftMargin = (at[0] - home[0] + arrow.width / 2 - ui.dp(BALL / 2)).coerceAtLeast(ui.dp(8)); topMargin = below + ui.dp(14)
         })
+        }
         // above everything on the screen, whatever its height
         elevation = ui.dp(20).toFloat(); outlineProvider = null
         content.addView(this, LayoutParams(-1, -1))
-        arrow.animate().rotation(180f).setDuration(160).start()
+        if (!rising) arrow.animate().rotation(180f).setDuration(160).start()
         shade.alpha = 0f; shade.animate().alpha(1f).setDuration(180).start()
         items.forEachIndexed { i, row ->
-            row.translationY = -ui.dp(40f).toFloat() * (i + 1); row.alpha = 0f
-            row.animate().translationY(0f).alpha(1f).setStartDelay(30L * i).setDuration(220)
+            val turn = if (rising) items.size - 1 - i else i
+            row.translationY = ui.dp(40f).toFloat() * (turn + 1) * (if (rising) 1 else -1); row.alpha = 0f
+            row.animate().translationY(0f).alpha(1f).setStartDelay(30L * turn).setDuration(220)
                 .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
         }
     }
@@ -86,7 +113,7 @@ class ViewPanel private constructor(private val activity: Activity, private val 
     fun close() {
         if (parent == null || !open) return
         open = false
-        arrow.animate().rotation(0f).setDuration(160).start()
+        if (!rising) arrow.animate().rotation(0f).setDuration(160).start()
         animate().alpha(0f).setDuration(140).withEndAction { (parent as? ViewGroup)?.removeView(this) }.start()
         closed()
     }
@@ -132,7 +159,7 @@ class ViewPanel private constructor(private val activity: Activity, private val 
     private fun item(name: String, words: String, inside: View, on: Boolean = false, enabled: Boolean = true,
                      options: View? = null, tap: (() -> Unit)? = null): LinearLayout {
         val row = ui.row().apply {
-            layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.TOP
+            layoutDirection = if (atRight) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR; gravity = Gravity.TOP
             clipChildren = false; clipToPadding = false
             setPadding(0, 0, 0, ui.dp(14))
         }
@@ -141,7 +168,7 @@ class ViewPanel private constructor(private val activity: Activity, private val 
             isEnabled = enabled; alpha = if (enabled) 1f else .45f
         }
         // labels start right beside the circle, on the left, in every language
-        val side = ui.column().apply { layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.LEFT; clipChildren = false; clipToPadding = false; setPadding(ui.dp(12), ui.dp(9), ui.dp(8), ui.dp(4)) }
+        val side = ui.column().apply { layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = if (atRight) Gravity.RIGHT else Gravity.LEFT; clipChildren = false; clipToPadding = false; setPadding(ui.dp(if (atRight) 8 else 12), ui.dp(9), ui.dp(if (atRight) 12 else 8), ui.dp(4)) }
         val label = chip(air(words, 16f)).apply { isClickable = enabled; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
         side.addView(label, LinearLayout.LayoutParams(-2, -2))
         options?.let { chip(it, 22f, 10, 8); it.visibility = View.GONE; side.addView(it, LinearLayout.LayoutParams(-2, -2).apply { topMargin = ui.dp(10) }) }
@@ -158,7 +185,7 @@ class ViewPanel private constructor(private val activity: Activity, private val 
         row.addView(ballView)
         row.addView(side, LinearLayout.LayoutParams(-2, -2))
         items += row
-        box.addView(row, LinearLayout.LayoutParams(-2, -2))
+        box.addView(row, LinearLayout.LayoutParams(-2, -2).apply { gravity = if (atRight) Gravity.RIGHT else Gravity.LEFT })
         return row
     }
 
@@ -226,8 +253,14 @@ class ViewPanel private constructor(private val activity: Activity, private val 
     private lateinit var plus: View
     private var wanted = 1f
 
-    /** The reading screen: the distance, the background colour, the column, and the theme. */
-    private fun fillReader(zoom: Zoom, fit: Fit?, choose: (PageMode) -> Unit, rebuild: () -> Unit) {
+    /** What belongs to studying: the day's topics and the column (in a booklet), the distance and the background colour. */
+    private fun fillStudy(topics: (() -> Unit)?, zoom: Zoom, fit: Fit?, choose: (PageMode) -> Unit) {
+        if (topics != null) item("study_topics", activity.getString(R.string.today_topics), icon(R.drawable.ic_list, 24)) { close(); topics() }
+        // the column: at once, no choices under it
+        // never greyed out (owner, 2026-12-25): where the study's columns and size are not known, a bubble says so
+        if (fit != null) item("column_fit", activity.getString(R.string.column_fit), icon(R.drawable.ic_column, 24), on = fit.on) {
+            close(); if (fit.can) fit.tap() else refused()
+        }
         // the distance: a small ball of minus and one of plus, the size between them; it stays open while they are tapped
         val size = ui.row().apply { layoutDirection = View.LAYOUT_DIRECTION_LTR; gravity = Gravity.CENTER_VERTICAL }
         fun sign(text: String, words: Int, up: Boolean) = ball(40, false, ui.label(text, 24f, Color.WHITE, true)).apply {
@@ -278,12 +311,6 @@ class ViewPanel private constructor(private val activity: Activity, private val 
         painters += { val now = activity.app.settings.readingMode; letter.setTextColor(now.ink); letter.background = Ring(now.paper, 0, ui.dp(1).toFloat(), small = true) }
         item("ball_mode", activity.getString(R.string.view_background), letter, options = papers)
 
-        // the column: at once, no choices under it
-        // never greyed out (owner, 2026-12-25): where the study's columns and size are not known, a bubble says so
-        if (fit != null) item("column_fit", activity.getString(R.string.column_fit), icon(R.drawable.ic_column, 24), on = fit.on) {
-            close(); if (fit.can) fit.tap() else refused()
-        }
-        lookItem(rebuild)
         wanted = zoom.now
         showSize(zoom)
     }
@@ -332,17 +359,26 @@ class ViewPanel private constructor(private val activity: Activity, private val 
         private val INK = 0xFF252438.toInt()
         /** A choice rebuilt this screen: the balls open again on it, so the reader goes on from where he was. */
         private var again: Class<out Activity>? = null
+        private var againStudy = false
 
         fun forApp(activity: Activity, ui: Ui, arrow: View) = ViewPanel(activity, ui, arrow) {}.apply { fillApp(); open() }
 
-        fun forReader(activity: Activity, ui: Ui, arrow: View, zoom: Zoom, fit: Fit?, closed: () -> Unit, rebuild: () -> Unit,
-                      refused: () -> Unit, choose: (PageMode) -> Unit) =
-            ViewPanel(activity, ui, arrow, closed).apply { this.refused = refused; fillReader(zoom, fit, choose, rebuild); open() }
+        /** The arrow of the reading screen: the themes, at once. */
+        fun forReader(activity: Activity, ui: Ui, arrow: View, closed: () -> Unit, rebuild: () -> Unit) =
+            ViewPanel(activity, ui, arrow, closed = closed).apply {
+                lookItem(rebuild); items.first().getChildAt(0).performClick(); open()
+            }
 
-        fun keepOpen(activity: Activity) { again = activity.javaClass }
+        /** The target button of the reading screen. [topics] null: a file that is no booklet. */
+        fun forStudy(activity: Activity, ui: Ui, button: View, right: Boolean, topics: (() -> Unit)?, zoom: Zoom, fit: Fit?, closed: () -> Unit,
+                     refused: () -> Unit, choose: (PageMode) -> Unit) =
+            ViewPanel(activity, ui, button, rising = true, atRight = right, closed = closed).apply { this.refused = refused; fillStudy(topics, zoom, fit, choose); open() }
+
+        fun keepStudyOpen(activity: Activity) { again = activity.javaClass; againStudy = true }
 
         /** Whether the balls were open when this screen was built anew; asked once. */
-        fun wasOpen(activity: Activity): Boolean = (again == activity.javaClass).also { if (it) again = null }
+        fun wasOpen(activity: Activity): Boolean = (again == activity.javaClass && !againStudy).also { if (it) again = null }
+        fun studyWasOpen(activity: Activity): Boolean = (again == activity.javaClass && againStudy).also { if (it) { again = null; againStudy = false } }
     }
 }
 

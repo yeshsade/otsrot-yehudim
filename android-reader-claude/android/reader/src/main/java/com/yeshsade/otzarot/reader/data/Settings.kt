@@ -64,6 +64,10 @@ class Settings(context: Context) {
     /** The size last chosen for a study without known columns; [wide]: the phone lying down. */
     fun studySize(topic: String, wide: Boolean): StudySize? = StudySize.read(prefs.getString("$STUDY_SIZE$topic|$wide", null))
     fun keepStudySize(topic: String, wide: Boolean, size: StudySize) = prefs.edit().putString("$STUDY_SIZE$topic|$wide", size.write()).apply()
+    /** "הטור הבא" before the end of the column: end — not shown (default) · faint — hardly seen (owner, 2026-12-27). */
+    var columnNext: String
+        get() = if (prefs.getString(COLUMN_NEXT, "end") == "faint") "faint" else "end"
+        set(v) = prefs.edit().putString(COLUMN_NEXT, v).apply()
     /** The page as it is shown now; choosing "לילה" is the same night as the moon's, and any other one ends it. */
     var readingMode: PageMode
         get() = if (night) PageMode.NIGHT else dayPageMode
@@ -240,6 +244,7 @@ class Settings(context: Context) {
         const val LOOK = "look"
         const val STUDY_SIZE = "study_size_"
         const val PAGE_MODE = "page_mode"
+        const val COLUMN_NEXT = "column_next"
         const val BM_HORIZONTAL = "bookmark_horizontal"
         const val SORT_REVERSED = "sort_reversed"
         const val LIBRARY_FOLDERS = "library_folders"

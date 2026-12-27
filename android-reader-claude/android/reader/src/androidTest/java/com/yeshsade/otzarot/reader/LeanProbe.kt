@@ -49,6 +49,7 @@ class LeanProbe : Instrumentation() {
         if (mode == "bookmarks") { bookmarks(); return }
         if (mode == "bmshots") { bookmarkShots(); return }
         if (mode == "chrome") { chromeChecks(); return }
+        if (mode == "clean") { clean(); return }
         if (mode == "settingsshots") { settingsShots(); return }
         if (mode == "look") { look(); return }
         if (mode == "perf") { perf(); return }
@@ -792,14 +793,14 @@ class LeanProbe : Instrumentation() {
             }
             record("After the set time the frame, the handle and the phone's bars hide together; the page does not move; the thin line shows battery and time")
 
-            tapPage(reader)
+            tapPage(reader); SystemClock.sleep(900); tapPage(reader)
             waitFor("frame back", 10_000) { var ok = false; runOnMainSync { ok = header.visibility == View.VISIBLE && header.alpha > .99f && info.visibility != View.VISIBLE }; ok }
             tapPage(reader)
             waitFor("frame gone", 10_000) { var ok = false; runOnMainSync { ok = header.visibility != View.VISIBLE }; ok }
             record("A tap on the page shows the frame, another tap hides it")
 
             // the page handle: holding less than the set time does nothing; holding longer moves through the document
-            tapPage(reader)
+            onMainChecked { field<com.yeshsade.otzarot.reader.ui.Chrome>(reader, "chrome").show() }; SystemClock.sleep(500)
             val pages = v.pageCount
             val startPage = v.currentPage
             val c = scrubber.thumbCentre()
@@ -860,6 +861,7 @@ class LeanProbe : Instrumentation() {
             onMainChecked { reader.finish() }; waitFor("closed", 30_000) { reader.isDestroyed }
             s.frameMode = com.yeshsade.otzarot.reader.data.FramePolicy.TAP
             reader = openDoc(); waitLoaded(reader)
+            onMainChecked { field<com.yeshsade.otzarot.reader.ui.Chrome>(reader, "chrome").show() }
             SystemClock.sleep(5000)
             onMainChecked { check(field<View>(reader, "header").visibility == View.VISIBLE) { "tap mode hid by itself" } }
             tapPage(reader)
@@ -2054,12 +2056,13 @@ class LeanProbe : Instrumentation() {
             val v = pdfView(reader)
             fun <T : View> tag(t: String): T? = reader.window.decorView.findViewWithTag(t)
             fun shown(): Boolean { var out = false; onMain { out = tag<View>("today_button")?.let { it.visibility == View.VISIBLE && it.alpha > .9f } == true }; return out }
-            fun faint(): Boolean { var out = false; onMain { out = tag<View>("today_button")?.let { it.visibility == View.VISIBLE && it.alpha < .5f } == true }; return out }
+            fun away(): Boolean { var out = false; onMain { out = tag<View>("today_button")?.visibility != View.VISIBLE }; return out }
+            fun topics() { onMainChecked { tag<View>("today_button")!!.performClick() }; settle(700); onMainChecked { tag<View>("study_topics")!!.performClick() } }
             waitFor("shown on the first opening of the day", 40_000) { shown() }
             settle(1500)
             onMainChecked { snapshot(reader, "today-button.png") }
             record("The button shows on the first opening of the day")
-            onMainChecked { tag<View>("today_button")!!.performClick() }; settle(1200)
+            topics(); settle(1200)
             onMainChecked {
                 val list = tag<android.view.ViewGroup>("today_list") ?: error("no list")
                 val topics = field<Any?>(reader, "parsedMap")
@@ -2076,8 +2079,8 @@ class LeanProbe : Instrumentation() {
             check(at == arguments("expect")!!.toInt()) { "went to page $at, expected ${arguments("expect")}" }
             onMainChecked { snapshot(reader, "today-arrived.png") }
             record("ליקוטי הלכות goes to its page of today: $at")
-            waitFor("see-through after the jump", 10_000) { faint() }
-            record("Then it is always there, see-through")
+            waitFor("away after the jump", 10_000) { away() }
+            record("Then it is gone from the page")
             // reading on, page by page: the button stays away
             onMainChecked { v.jumpTo(at, false) }; settle(2500)
             check(!shown()) { "shown for one page forward" }
@@ -2118,13 +2121,13 @@ class LeanProbe : Instrumentation() {
             waitFor("shown at a day's start", 5_000) { shown() }
             record("The first page of a day (page ${start + 1}) brings it up")
             // open, then a touch beside the list: only closes it
-            onMainChecked { tag<View>("today_button")!!.performClick() }; settle(800)
+            topics(); settle(800)
             var page = -1; onMain { page = v.currentPage }
             touch(reader, MotionEvent.ACTION_DOWN, v.width * .8f, v.height * .5f); touch(reader, MotionEvent.ACTION_UP, v.width * .8f, v.height * .5f)
             settle(1000)
             onMainChecked { check(tag<View>("today_list") == null) { "a touch beside the list did not close it" }; check(v.currentPage == page) }
             record("A touch beside the list closes it")
-            onMainChecked { tag<View>("today_button")!!.performClick() }; settle(600)
+            topics(); settle(600)
             onMainChecked { reader.onBackPressedDispatcher.onBackPressed() }; settle(800)
             onMainChecked { check(tag<View>("today_list") == null && !reader.isFinishing) { "back did not just close the list" } }
             record("\"Back\" closes the list first")
@@ -2300,6 +2303,66 @@ class LeanProbe : Instrumentation() {
         }
     }
 
+    /** Owner, 2026-12-27: a clean screen while studying. "file": a booklet of this week with columns; the target, the taps, the end of a column. */
+    private fun clean() {
+        val result = Bundle()
+        try {
+            fresh()
+            val s = app.settings; s.columnNext = "end"; s.frameMode = "auto"; s.frameSeconds = 10
+            fun settle(ms: Long = 1200) { SystemClock.sleep(ms); waitForIdleSync() }
+            val reader = openDoc(); waitLoaded(reader)
+            val v = pdfView(reader)
+            fun <T : View> tag(t: String): T? = reader.window.decorView.findViewWithTag(t)
+            fun seen(t: String): Boolean { var out = false; onMain { out = tag<View>(t)?.let { it.isShown && it.alpha > .9f } == true }; return out }
+            val header = field<View>(reader, "header")
+            fun frame(): Boolean { var out = false; onMain { out = header.visibility == View.VISIBLE && header.alpha > .9f }; return out }
+            fun tap() { touch(reader, MotionEvent.ACTION_DOWN, v.width * .5f, v.height * .5f); touch(reader, MotionEvent.ACTION_UP, v.width * .5f, v.height * .5f); settle(1300) }
+            onMainChecked { check(header.visibility != View.VISIBLE) { "the frame is up at the opening" } }
+            waitFor("the map", 60_000) { reader.reading.columns != null }
+            s.prefs.edit().remove(com.yeshsade.otzarot.reader.data.Settings.OPENED_ON).commit(); settle(4000); waitFor("no target", 40_000) { !seen("today_button") }; settle()
+            onMainChecked { snapshot(reader, "clean-0.png") }
+            check(!frame() && !seen("today_button")) { "frame ${frame()}, target ${seen("today_button")}" }; record("Clean at the opening, once the target of the day's first opening went")
+            tap(); check(seen("today_button") && !frame()) { "first tap" }; onMainChecked { snapshot(reader, "clean-1.png") }
+            tap(); check(seen("today_button") && frame()) { "second tap" }; onMainChecked { snapshot(reader, "clean-2.png") }
+            tap(); check(!seen("today_button") && !frame()) { "third tap" }
+            record("Taps: the buttons, the frame too, nothing")
+            tap(); val y0 = v.height * .6f; touch(reader, MotionEvent.ACTION_DOWN, v.width * .5f, y0)
+            for (i in 1..12) { touch(reader, MotionEvent.ACTION_MOVE, v.width * .5f, y0 - v.height * .15f * i / 12); SystemClock.sleep(90) }
+            touch(reader, MotionEvent.ACTION_UP, v.width * .5f, y0 - v.height * .15f); settle(1500)
+            check(!seen("today_button")) { "reading on did not clear the buttons" }; record("Reading on clears the screen")
+            tap(); waitFor("gone by itself", 16_000) { !seen("today_button") }; record("Gone after ten seconds")
+            val page = columnsPage(reader); onMainChecked { v.jumpTo(page, false) }; settle(2500); waitFor("target rests", 20_000) { !seen("today_button") }
+            tap(); onMainChecked { tag<View>("today_button")!!.performClick() }; settle(1500)
+            onMainChecked { snapshot(reader, "clean-menu.png")
+                for (t in listOf("study_topics", "column_fit", "ball_size", "ball_mode")) check(tag<View>(t) != null) { "no $t" }; check(tag<View>("view_look") == null)
+                tag<View>("ball_mode")!!.performClick() }; settle(700)
+            onMainChecked { snapshot(reader, "clean-paper.png"); tag<View>("ball_size")!!.performClick() }; settle(500)
+            onMainChecked { tag<View>("zoom_in")!!.performClick() }; settle(1200)
+            onMainChecked { check(reader.viewPanel!!.open && v.zoom > 1.05f) { "zoom ${v.zoom}, open ${reader.viewPanel!!.open}" }; snapshot(reader, "clean-size.png"); tag<View>("study_topics")!!.performClick() }; settle(1300)
+            onMainChecked { check(tag<View>("today_list") != null) { "no topics" }; snapshot(reader, "clean-topics.png"); reader.onBackPressedDispatcher.onBackPressed() }; settle(900)
+            record("The target holds the topics, the column, the distance and the paper, and stays open while the size changes")
+            onMainChecked { if (!field<com.yeshsade.otzarot.reader.ui.Chrome>(reader, "chrome").buttons) field<com.yeshsade.otzarot.reader.ui.Chrome>(reader, "chrome").tapped(); }; settle(600); onMainChecked { tag<View>("today_button")!!.performClick() }; settle(700)
+            onMainChecked { tag<View>("column_fit")!!.performClick() }; settle(2200)
+            check(!seen("column_next") && !frame() && !seen("today_button")) { "not clean in a column" }; onMainChecked { snapshot(reader, "clean-column.png") }
+            val c = reader.reading.current ?: error("no column")
+            tap(); check(seen("column_next")) { "a tap did not bring the button" }; onMainChecked { snapshot(reader, "clean-column-tap.png"); field<com.yeshsade.otzarot.reader.ui.Chrome>(reader, "chrome").hide() }; settle(800); check(!seen("column_next"))
+            onMainChecked { val b = v.frameRectToView(c.page, android.graphics.RectF(c.left, c.top, c.right, c.bottom))!!; v.moveTo(v.currentXOffset, v.currentYOffset - (b.bottom - v.height * .7f)); v.loadPages(); reader.reading.follow() }; settle(1200)
+            check(seen("column_next")) { "not there at the end" }; onMainChecked { snapshot(reader, "clean-column-end.png"); tag<View>("column_next")!!.performClick() }; settle(2000)
+            onMainChecked { check(reader.reading.current.let { it != null && it != c }) }; check(!seen("column_next"))
+            record("In a column: nothing, then at its end the button, and on to the next one")
+            onMainChecked { reader.reading.wholePage(); field<com.yeshsade.otzarot.reader.ui.Chrome>(reader, "chrome").show() }; settle(900); onMainChecked { tag<View>("arrow_button")!!.performClick() }; settle(900)
+            onMainChecked { snapshot(reader, "clean-arrow.png"); check(tag<View>("look_sunset") != null || tag<View>("view_look") != null); check(tag<View>("ball_mode") == null); reader.viewPanel!!.close() }; settle(500)
+            record("The arrow holds only the themes")
+            onMainChecked { reader.finish() }
+            result.putString("stream", "Passed $passed checks.\n")
+            finish(Activity.RESULT_OK, result)
+        } catch (error: Throwable) {
+            result.putString("stream", "FAILED after $passed checks: ${error.stackTraceToString()}")
+            finish(Activity.RESULT_CANCELED, result)
+        }
+    }
+    private fun columnsPage(reader: ReaderActivity) = field<com.yeshsade.otzarot.reader.data.ProgressMap>(reader, "parsedMap").pages.first { reader.reading.columns!!.on(it.page).isNotEmpty() && it.dayId != null }.page
+
     /** Version 3: a column on the whole screen, the next-column button, three taps, and the size of a study without columns. "file": a booklet of this week. */
     private fun column() {
         val result = Bundle()
@@ -2308,33 +2371,35 @@ class LeanProbe : Instrumentation() {
             val s = app.settings
             fun settle(ms: Long = 1500) { SystemClock.sleep(ms); waitForIdleSync() }
             s.prefs.edit().apply { s.prefs.all.keys.filter { it.startsWith("study_size_") }.forEach { remove(it) } }.commit()
+            s.columnNext = "faint"
             val reader = openDoc(); waitLoaded(reader)
             val v = pdfView(reader)
             fun <T : View> tag(t: String): T? = reader.window.decorView.findViewWithTag(t)
+            fun study() { onMainChecked { field<com.yeshsade.otzarot.reader.ui.Chrome>(reader, "chrome").let { if (!it.buttons) it.tapped() } }; settle(500); onMainChecked { tag<View>("today_button")!!.performClick() } }
             waitFor("the map", 60_000) { reader.reading.columns != null }
             val columns = reader.reading.columns!!
             val info = field<com.yeshsade.otzarot.reader.data.ProgressMap>(reader, "parsedMap")
             fun page(topic: String) = info.pages.first { it.topicId == topic && it.dayId == "sunday" && it.weekOffset == 0 }.page
             fun go(page: Int) { onMainChecked { reader.reading.wholePage() }; settle(900); onMainChecked { v.jumpTo(page, false) }; settle(2000) }
-            fun panelTap(t: String) { onMainChecked { tag<View>("arrow_button")!!.performClick() }; settle(700); onMainChecked { check(tag<View>(t) != null) { "no $t in the panel" }; tag<View>(t)!!.performClick() }; settle(1500) }
+            fun panelTap(t: String) { study(); settle(700); onMainChecked { check(tag<View>(t) != null) { "no $t in the panel" }; tag<View>(t)!!.performClick() }; settle(1500) }
             fun next(): String? { var out: String? = null; onMain { out = tag<View>("column_next")?.takeIf { it.visibility == View.VISIBLE }?.contentDescription?.toString() }; return out }
             fun width(c: com.yeshsade.otzarot.reader.data.Columns.Column): Float { var w = 0f; onMain { val (l, r) = c.framed().let { it[0] to it[1] }; val b = v.frameRectToView(c.page, android.graphics.RectF(l, c.top, r, c.bottom))!!; w = b.width() / v.width; check(b.left > -v.width * .02f && b.right < v.width * 1.02f) { "column at ${b.left}..${b.right} of ${v.width}" } }; return w }
             // a lying page of four columns, from the arrow
             val tefilot = page("likutey_tefilot")
             go(tefilot)
-            onMainChecked { tag<View>("arrow_button")!!.performClick() }; settle(700)
+            study(); settle(700)
             onMainChecked { snapshot(reader, "column-panel.png"); tag<View>("column_fit")!!.performClick() }; settle(2000)
             var c = reader.reading.current ?: error("no column is spread")
             check(c.number == 1 && c.page == tefilot) { "column $c" }
             check(width(c) in .97f.rangeTo(1.03f)) { "the column takes ${width(c)} of the screen" }
-            check(next() == "הטור הבא" && !reader.reading.atTop) { "button: ${next()}, top ${reader.reading.atTop}" }
+            check(next() == "הטור הבא" && !reader.reading.ended) { "button: ${next()}, ended ${reader.reading.ended}" }
             onMainChecked { snapshot(reader, "column-1.png") }
             record("\"טור\" spreads the first column over the screen, with the button at the bottom")
-            // past the middle of the study: the button goes to the top
-            onMainChecked { val b = v.frameRectToView(c.page, android.graphics.RectF(c.left, c.middle, c.right, c.bottom))!!; v.moveTo(v.currentXOffset, v.currentYOffset - (b.top - v.height * .4f)); v.loadPages() }; settle(1200)
-            check(reader.reading.atTop) { "the button stayed at the bottom" }
-            onMainChecked { snapshot(reader, "column-middle.png") }
-            record("Past the middle of the column the button is at the top")
+            // the end of the column above the button: strong
+            onMainChecked { val b = v.frameRectToView(c.page, android.graphics.RectF(c.left, c.top, c.right, c.bottom))!!; v.moveTo(v.currentXOffset, v.currentYOffset - (b.bottom - v.height * .6f)); v.loadPages(); reader.reading.follow() }; settle(1200)
+            onMainChecked { check(reader.reading.ended && tag<View>("column_next")!!.alpha > .95f) { "not strong at the end: ${tag<View>("column_next")!!.alpha}" } }
+            onMainChecked { snapshot(reader, "column-end.png") }
+            record("At the end of the column the button is strong, at the bottom")
             for (n in 2..4) {
                 onMainChecked { tag<View>("column_next")!!.performClick() }; settle(1500)
                 c = reader.reading.current!!; check(c.number == n && c.page == tefilot) { "went to $c" }
@@ -2346,7 +2411,7 @@ class LeanProbe : Instrumentation() {
             // two pages of one study
             val zohar = page("zohar"); go(zohar); panelTap("column_fit")
             repeat(3) { onMainChecked { tag<View>("column_next")!!.performClick() }; settle(1300) }
-            check(next() == "העמוד הבא" && !reader.reading.atTop) { "button: ${next()}, top ${reader.reading.atTop}" }
+            check(next() == "העמוד הבא" && !reader.reading.ended) { "button: ${next()}, ended ${reader.reading.ended}" }
             onMainChecked { snapshot(reader, "column-next-page.png"); tag<View>("column_next")!!.performClick() }; settle(2000)
             check(reader.reading.current.let { it?.number == 1 && it.page != zohar }) { "went to ${reader.reading.current}" }
             record("After the last column of a page: \"העמוד הבא\", to the first column of the next one")
@@ -2373,7 +2438,7 @@ class LeanProbe : Instrumentation() {
             record("\"טור\" again goes back to the whole page")
             // a study without columns remembers its size
             val gemara = page("gemara"); go(gemara)
-            onMainChecked { tag<View>("arrow_button")!!.performClick() }; settle(700)
+            study(); settle(700)
             onMainChecked { check(reader.reading.offer()?.can == false) { "offered though no size is known" }
                 repeat(7) { tag<View>("zoom_in")!!.performClick() } }; settle(2500)
             onMainChecked { reader.viewPanel!!.close() }; settle(700)

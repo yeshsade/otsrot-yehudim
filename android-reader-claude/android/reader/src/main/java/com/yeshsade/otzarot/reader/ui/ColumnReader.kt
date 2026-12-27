@@ -21,9 +21,10 @@ import com.yeshsade.otzarot.reader.data.StudySize
 
 /**
  * Reading one column on the whole screen (version 3; owner, 2026-12-24). "טור" in the arrow's panel, or three taps on
- * a column, spread it over the screen's width. A floating button then leads from column to column: it waits at the
- * bottom, and once the middle of the study in this column was passed it moves to the top. After the last column it
- * leads to the next page of the same study, and when today's study is done it is gone.
+ * a column, spread it over the screen's width. A button at the bottom then leads from column to column. While studying
+ * it is not there (or, by the settings, hardly seen); it comes out strong when the end of the column is reached, and
+ * whenever a tap brings the buttons (owner, 2026-12-27). After the last column it leads to the next page of the same
+ * study, and after the last page of today to the next study.
  */
 class ColumnReader(context: Context, private val ui: Ui, private val pdfView: PDFView, private val settings: Settings, private val host: Host) {
     interface Host {
@@ -31,6 +32,10 @@ class ColumnReader(context: Context, private val ui: Ui, private val pdfView: PD
         fun topic(page: Int): String?
         fun bottomInset(): Int
         fun topInset(): Int
+        /** The reader brought the buttons up. */
+        fun buttons(): Boolean
+        /** The button was used: back to a clean screen. */
+        fun used()
         /** The pages are about to move by themselves / have moved to this page. */
         fun moving()
         fun moved(page: Int)
@@ -103,6 +108,7 @@ class ColumnReader(context: Context, private val ui: Ui, private val pdfView: PD
     init { applyLock() }
 
     private fun onNext() {
+        host.used()
         run {
             val here = current ?: return@run
             columns?.next(here)?.let { fit(it.column); return@run }
@@ -115,8 +121,8 @@ class ColumnReader(context: Context, private val ui: Ui, private val pdfView: PD
         }
     }
     val buttonParams = FrameLayout.LayoutParams(-2, ui.dp(52), Gravity.TOP or Gravity.CENTER_HORIZONTAL)
-    /** The button is at the top of the screen now (for tests). */
-    var atTop = false
+    /** The end of the study in this column is above the button's place. */
+    var ended = false
         private set
 
     // ---------- fitting ----------
@@ -133,7 +139,7 @@ class ColumnReader(context: Context, private val ui: Ui, private val pdfView: PD
         val zoom = zoomFor(column) ?: return
         val (l, r) = column.framed().let { it[0] to it[1] }
         val there = pdfView.frameRectAtZoom(column.page, RectF(l, at, r, column.bottom), zoom) ?: return
-        current = column; atTop = false
+        current = column; ended = false
         sticky = true; unlocked = false; applyLock()
         go(zoom, pdfView.width / 2f - there.centerX(), host.topInset() + ui.dp(10) - there.top, animate, column.page)
     }
@@ -254,16 +260,17 @@ class ColumnReader(context: Context, private val ui: Ui, private val pdfView: PD
                 if (now.topicId != column.topicId || now.dayId != column.dayId) refit = now
                 column = now; current = now
             }
-            // a short study that ends above the button leaves it at the bottom: at the top it would only hide the text
-            val end = pdfView.frameRectToView(column.page, RectF(column.left, column.top, column.right, column.bottom))?.bottom ?: 0f
-            place(top = point.page == column.page && point.y >= column.middle && (atTop && end > pdfView.height * .5f || end > bottomPlace()))
+            // strong once the last line is above the button, so it never covers what is still being read; at the very
+            // end of the file, or where a page is a screen, the page cannot go higher: once the last line is seen
+            val end = pdfView.frameRectToView(column.page, RectF(column.left, column.top, column.right, column.bottom))?.bottom ?: Float.MAX_VALUE
+            ended = end <= bottomPlace() || end <= pdfView.height + 1f && (settings.singlePage || !pdfView.canScrollVertically(1))
+            place()
         }
         show(columns?.next(column), column)
     }
 
-    private fun place(top: Boolean) {
-        atTop = top
-        val y = if (top) host.topInset() + ui.dp(10) else bottomPlace()
+    private fun place() {
+        val y = bottomPlace()
         if (button.visibility != View.VISIBLE) { button.translationY = y.toFloat(); target = y; return }
         if (y != target) { target = y; button.animate().translationY(y.toFloat()).setDuration(260).start() }
     }
@@ -274,15 +281,31 @@ class ColumnReader(context: Context, private val ui: Ui, private val pdfView: PD
         if (next == null) {
             // the last column of the study: the button takes the next study's name (owner, 2026-12-25)
             onward = from?.let { host.onward(it.topicId, it.dayId) }
-            val o = onward ?: run { button.visibility = View.GONE; return }
+            val o = onward ?: run { away(); return }
             if (words.text != o.name) { words.text = o.name; button.contentDescription = o.name }
-            button.visibility = View.VISIBLE
+            tone()
             return
         }
         onward = null
         val text = button.context.getString(if (next.newPage) R.string.column_next_page else R.string.column_next)
         if (words.text != text) { words.text = text; button.contentDescription = text }
-        button.visibility = View.VISIBLE
+        tone()
+    }
+
+    private var tone = 0f
+    private fun away() { button.animate().cancel(); tone = 0f; button.visibility = View.GONE }
+
+    /** How much of the button is seen: all of it at the end of the column or after a tap; before that, as chosen in the settings. */
+    private fun tone() {
+        val want = if (ended || host.buttons()) 1f else if (settings.columnNext == "faint") FAINT else 0f
+        if (want == tone && (want == 0f) == (button.visibility != View.VISIBLE)) return
+        tone = want
+        val from = if (button.visibility == View.VISIBLE) button.alpha else 0f
+        button.animate().cancel()
+        button.translationY = bottomPlace().toFloat(); target = bottomPlace()
+        if (want == 0f && from == 0f) { button.visibility = View.GONE; return }
+        button.alpha = from; button.visibility = View.VISIBLE
+        button.animate().alpha(want).setDuration(220).withEndAction { if (tone == 0f) button.visibility = View.GONE }.start()
     }
 
     /** The screen's width changed (the phone was turned): the same column again, from about the same line. */
@@ -352,4 +375,6 @@ class ColumnReader(context: Context, private val ui: Ui, private val pdfView: PD
     }
 
     fun fitTapped() { tapped?.let { fit(it) } }
+
+    private companion object { const val FAINT = .2f }
 }

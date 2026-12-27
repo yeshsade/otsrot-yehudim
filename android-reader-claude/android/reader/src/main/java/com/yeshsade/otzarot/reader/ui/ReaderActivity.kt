@@ -150,7 +150,8 @@ class ReaderActivity : AppCompatActivity() {
         super.onResume()
         if (layoutSettings() != builtWith) { recreate(); return }
         infoLine.listen(true)
-        chrome.show()
+        // back on the page: a clean screen
+        if (viewPanel?.open != true) chrome.start()
     }
 
     override fun onPause() {
@@ -159,7 +160,7 @@ class ReaderActivity : AppCompatActivity() {
         super.onPause()
     }
 
-    private fun layoutSettings() = app.settings.run { "$frameMode|$scrubberSide|$scrubberHoldMillis|$scrubberAlways|$scroll|$pages" }
+    private fun layoutSettings() = app.settings.run { "$frameMode|$scrubberSide|$scrubberHoldMillis|$scrubberAlways|$scroll|$pages|$columnNext" }
 
     override fun onStop() {
         if (::pageTurn.isInitialized) pageTurn.release()
@@ -290,8 +291,8 @@ class ReaderActivity : AppCompatActivity() {
                     val page = if (pageCount > 0) pdfView.currentPage else 0
                     return getString(R.string.reader_page, page + 1, pageCount)
                 }
-                override fun scrubStarted() { chrome.hold(); todayButton.show(TodayButton.SKIP_MS) }
-                override fun scrubEnded() = chrome.used()
+                override fun scrubStarted() { scrubbing = true; chrome.hold(); todayButton.show(TodayButton.SKIP_MS) }
+                override fun scrubEnded() { scrubbing = false; chrome.used() }
             })
         body.addView(scrubber, FrameLayout.LayoutParams(-1, -1))
         if (hides) body.addView(header, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
@@ -299,10 +300,13 @@ class ReaderActivity : AppCompatActivity() {
             bottomMargin = ui.dp(14)
         })
         // on the side the page handle is not on
-        todayButton = TodayButton(this, ui, onLeft = settings.scrollHorizontal || settings.scrubberSide != "left", listener = object : TodayButton.Listener {
+        val targetLeft = settings.scrollHorizontal || settings.scrubberSide != "left"
+        todayButton = TodayButton(this, ui, onLeft = targetLeft, listener = object : TodayButton.Listener {
             override fun topics() = todayTopics()
             override fun current() = parsedMap?.pageInfo(pdfView.currentPage)?.topicId
             override fun go(entry: com.yeshsade.otzarot.reader.data.DayTopics.Entry) = goToTopic(entry)
+            override fun menu(button: View) = openStudy(button, right = !targetLeft)
+            override fun held() = ::chrome.isInitialized && chrome.buttons
             override fun opened() = chrome.hold()
             override fun closed() = chrome.used()
             // above the reading bar, and above the bubbles that show over it
@@ -316,6 +320,8 @@ class ReaderActivity : AppCompatActivity() {
             override fun bottomInset() = (if (!::chrome.isInitialized || chrome.shown) navInset + toolbar.height + ui.dp(28) else navInset + ui.dp(28)) +
                 (offer?.let { ui.dp(66) } ?: 0)
             override fun topInset() = if (hides && chrome.shown) header.height else if (hides) maxOf(statusInset, infoLine.bottom) else 0
+            override fun buttons() = ::chrome.isInitialized && chrome.buttons
+            override fun used() = chrome.hide()
             override fun moving() { scroll.reset(); selfMoving = true }
             override fun moved(page: Int) { todayPage = page; skip.reset(page); scroll.reset(); selfMoving = false }
             override fun onward(topicId: String, dayId: String?): ColumnReader.Onward? {
@@ -338,10 +344,16 @@ class ReaderActivity : AppCompatActivity() {
         if (hides) installFloating(root, header, toolbar) else ui.install(this, root, header)
         chrome = Chrome(window, root, top = header, bottom = toolbar,
             faders = if (settings.scrubberAlways) emptyList() else listOf(scrubber), info = infoLine, settings = settings)
-        chrome.changed = { scrubber.invalidate(); reading.follow() }
+        chrome.changed = { readOn = 0f; readAt = Float.NaN; scrubber.invalidate(); reading.follow(); todayButton.follow() }
         scrubber.frameShown = { settings.scrubberAlways || chrome.shown }
         chrome.start()
+        // a dark page built the screen anew, chosen from the target button: its choices are open again
+        if (ViewPanel.studyWasOpen(this)) main.post { if (!isDestroyed) { chrome.tapped(); todayButton.findViewWithTag<View>("today_button")?.let { openStudy(it, right = !targetLeft) } } }
     }
+    private var scrubbing = false
+    /** How far the page moved since the buttons came up, in pixels. */
+    private var readOn = 0f
+    private var readAt = Float.NaN
 
     /**
      * Window insets when the frame can hide. Uses the phone's bars' size even while they are hidden, so the
@@ -436,7 +448,7 @@ class ReaderActivity : AppCompatActivity() {
                 val cancel = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_CANCEL }
                 super.dispatchTouchEvent(cancel)
                 cancel.recycle()
-                if (FramePolicy.canHide(app.settings.frameMode)) chrome.hide()
+                chrome.hide()
                 reading.fitTapped()
                 return true
             }
@@ -534,14 +546,29 @@ class ReaderActivity : AppCompatActivity() {
 
     private fun openView(arrow: View) {
         viewPanel?.takeIf { it.open }?.let { it.close(); return }
-        if (pageCount == 0 && viewWaits < 40) { viewWaits++; main.postDelayed({ if (!isDestroyed) openView(arrow) }, 100); return }
-        viewWaits = 0
         chrome.show(); chrome.hold()
-        viewPanel = ViewPanel.forReader(this, ui, arrow, object : ViewPanel.Zoom {
-            override val now get() = pdfView.zoom
-            override val max get() = pdfView.maxZoom
-            override fun to(zoom: Float) = pdfView.zoomWithAnimation(zoom)
-        }, reading.offer(), closed = { chrome.used() }, rebuild = { saveNow(); recreate() },
+        viewPanel = ViewPanel.forReader(this, ui, arrow, closed = { chrome.used() }, rebuild = { saveNow(); recreate() })
+    }
+
+    /** The target button: what belongs to studying (owner, 2026-12-27). In a file that is no booklet, only the size and the paper. */
+    private fun openStudy(button: View, right: Boolean) {
+        viewPanel?.takeIf { it.open }?.let { it.close(); return }
+        // the booklet's map is read a moment after its pages: wait for it, so its topics are not missing
+        if ((pageCount == 0 || mapState == MapState.LOADING && parsedMap == null) && viewWaits < 25) {
+            viewWaits++; main.postDelayed({ if (!isDestroyed) openStudy(button, right) }, 100); return
+        }
+        viewWaits = 0
+        chrome.hold(); todayButton.hold()
+        viewPanel = ViewPanel.forStudy(this, ui, button, right,
+            topics = if (todayTopics() == null) null else ({ todayButton.openList() }),
+            zoom = object : ViewPanel.Zoom {
+                override val now get() = pdfView.zoom
+                override val max get() = pdfView.maxZoom
+                override fun to(zoom: Float) = pdfView.zoomWithAnimation(zoom)
+            },
+            // to a clean screen first, so the column takes its place under nothing
+            fit = reading.offer()?.let { f -> ViewPanel.Fit(f.on, f.can) { chrome.hide(); f.tap() } },
+            closed = { chrome.used(); todayButton.letGo() },
             refused = { showOffer(getString(R.string.column_none), emptyList(), SOON_MS, "offer_column_none") }) { mode -> choosePage(mode) }
     }
     private var viewWaits = 0
@@ -555,7 +582,7 @@ class ReaderActivity : AppCompatActivity() {
         settings.readingMode = mode
         if (!mode.dark && !before.dark) { pdfView.invalidate(); return }
         saveNow()
-        ViewPanel.keepOpen(this)
+        ViewPanel.keepStudyOpen(this)
         if (settings.night != night) ReaderApp.applyTheme(settings) else recreate()
     }
 
@@ -759,6 +786,7 @@ class ReaderActivity : AppCompatActivity() {
             .onTap { event -> tap(event) }
             .onPageScroll { _, offset ->
                 scrubber.follow(offset); scrubber.pagesMoved()
+                readingOn()
                 pagesScrolled()
                 reading.follow()
                 main.removeCallbacks(sizeSettled); main.postDelayed(sizeSettled, 500)
@@ -1006,6 +1034,15 @@ class ReaderActivity : AppCompatActivity() {
         else if (tries < 40) main.postDelayed({ showTodayWhenReady(target, first, tries + 1) }, 250)
     }
 
+    /** Reading on clears the screen: whatever a tap brought up goes (owner, 2026-12-27). */
+    private fun readingOn() {
+        if (!chrome.buttons || scrubbing || selfMoving || viewPanel?.open == true || todayButton.open) { readAt = Float.NaN; return }
+        val at = if (app.settings.scrollHorizontal) pdfView.currentXOffset else pdfView.currentYOffset
+        if (!readAt.isNaN()) readOn += kotlin.math.abs(at - readAt)
+        readAt = at
+        if (readOn > ui.dp(24)) chrome.hide()
+    }
+
     /** Every scroll stronger than reading brings the button, while it still runs (owner, 2026-12-22). */
     private fun pagesScrolled() {
         if (app.settings.singlePage || parsedMap == null || selfMoving) return
@@ -1037,7 +1074,7 @@ class ReaderActivity : AppCompatActivity() {
         todayPage = entry.page
         skip.reset(entry.page); scroll.reset()
         pdfView.jumpTo(entry.page, false)
-        if (FramePolicy.canHide(app.settings.frameMode)) chrome.hide() else chrome.used()
+        chrome.hide()
     }
 
     private lateinit var frame: FrameLayout
@@ -1178,11 +1215,11 @@ class ReaderActivity : AppCompatActivity() {
                 if (linkTap.link.destPageIdx != null) offerBack(pdfView.positionOffset, pdfView.currentPage, dayName.currentDay(pdfView.currentPage))
                 // a booklet button: the page it opens starts at the top of the screen, not under the floating
                 // top bar (owner, 2026-10-20: the buttons felt like they landed "at the bottom of the page")
-                if (FramePolicy.canHide(app.settings.frameMode)) chrome.hide() else chrome.used()
+                chrome.hide()
                 return false
             }
             if (app.settings.dayNameWhen == "tap") dayName.touched()
-            chrome.toggle(); return true
+            chrome.tapped(); return true
         }
         if (field.readOnly) return false
         val checked = when (field.type) {

@@ -16,10 +16,11 @@ import com.yeshsade.otzarot.reader.R
 import com.yeshsade.otzarot.reader.data.DayTopics
 
 /**
- * The target button of a booklet (owner, 2026-12-22): an arrow that hit the target. In a booklet it is always there
- * (owner, 2026-12-23), really see-through; it stands out for a few seconds while the reader skips through the booklet,
- * at the start of a day and on the first opening of the day, and then fades back. A tap rolls out of it the list of the day's topics. The layer lets every other touch
- * through to the page; while the list is open, a touch outside only closes it.
+ * The target button (owner, 2026-12-22): an arrow that hit the target. While studying it is not there at all; a tap on
+ * the page brings it, in every file, and in a booklet it also comes for a few seconds while the reader skips through it,
+ * at the start of a day and on the first opening of the day (owner, 2026-12-27). It opens what belongs to studying
+ * ([Listener.menu]); from there the day's topics roll out of it. The layer lets every other touch through to the page;
+ * while the list is open, a touch outside only closes it.
  */
 @SuppressLint("ViewConstructor")
 class TodayButton(context: Context, private val ui: Ui, private val onLeft: Boolean, private val listener: Listener) : FrameLayout(context) {
@@ -29,6 +30,10 @@ class TodayButton(context: Context, private val ui: Ui, private val onLeft: Bool
         /** The topic of the page on the screen, if any (marked in the list). */
         fun current(): String?
         fun go(entry: DayTopics.Entry)
+        /** The button was tapped: what belongs to studying opens beside it. */
+        fun menu(button: View)
+        /** The reader brought the buttons up: this one stays with them. */
+        fun held(): Boolean
         fun opened()
         fun closed()
         /** Pixels taken at the bottom by the reading bar and the bubble above it, and at the top by the top bar. */
@@ -36,15 +41,13 @@ class TodayButton(context: Context, private val ui: Ui, private val onLeft: Bool
         fun topInset(): Int
     }
 
-    private val quietBack = if (ui.night) 0x8C443C64.toInt() else 0x8CEEEAF9.toInt()
-    private val quietLine = (ui.colors.accent and 0xFFFFFF) or 0x73000000
     private val icon = ImageView(context).apply { setImageResource(R.drawable.ic_target) }
     private val button = FrameLayout(context).apply {
         tag = "today_button"
-        contentDescription = context.getString(R.string.today_topics)
+        contentDescription = context.getString(R.string.study_options)
         isClickable = true; isFocusable = true
         addView(icon, LayoutParams(ui.dp(32), ui.dp(32), Gravity.CENTER))
-        setOnClickListener { if (open) close() else openList() }
+        setOnClickListener { if (open) close() else listener.menu(this) }
         visibility = View.GONE
     }
     private var panel: View? = null
@@ -58,35 +61,42 @@ class TodayButton(context: Context, private val ui: Ui, private val onLeft: Bool
     init { addView(button, LayoutParams(ui.dp(SIZE), ui.dp(SIZE))); paint() }
 
     private fun paint() {
-        button.background = RippleDrawable(ColorStateList.valueOf(0x33888888),
-            if (open) ui.rounded(ui.colors.button, SIZE / 2f) else ui.rounded(quietBack, SIZE / 2f, border = quietLine), null)
-        icon.imageTintList = ColorStateList.valueOf(if (open) ui.colors.buttonInk else ui.colors.accent)
-        icon.alpha = if (open) 1f else .65f
+        button.background = RippleDrawable(ColorStateList.valueOf(0x33888888), ui.rounded(ui.colors.button, SIZE / 2f), null)
+        button.elevation = ui.dp(5).toFloat()
+        icon.imageTintList = ColorStateList.valueOf(ui.colors.buttonInk)
     }
+
+    /** The buttons of the page came or went. */
+    fun follow() { if (listener.held()) { removeCallbacks(restLater); if (!open) turn(true) } else rest() }
+
+    /** What it opened is up: it stays. */
+    fun hold() = removeCallbacks(restLater)
+    fun letGo() { removeCallbacks(restLater); if (!listener.held()) postDelayed(restLater, AFTER_CLOSE_MS) }
 
     /** Stands out for [millis] more. */
     fun show(millis: Long) {
         if (open || listener.topics() == null) return
         removeCallbacks(restLater)
         turn(true)
-        postDelayed(restLater, millis)
+        if (!listener.held()) postDelayed(restLater, millis)
     }
 
-    /** Back to see-through, where it always is; a file that is no booklet has no button at all. */
+    /** Away from the page, unless the reader brought the buttons up. */
     fun rest() {
         removeCallbacks(restLater)
         close(); removeCallbacks(restLater)
-        if (listener.topics() == null) { gone(); return }
-        turn(false)
+        turn(listener.held())
     }
 
     private fun turn(on: Boolean) {
-        place()
-        if (shown && bright == on && button.alpha == (if (on) 1f else REST_ALPHA)) return
-        if (!shown) { button.alpha = 0f; button.visibility = View.VISIBLE }
+        if (on == bright && (on || !shown)) { if (on) place(); return }
         bright = on
         button.animate().cancel()
-        button.animate().alpha(if (on) 1f else REST_ALPHA).setDuration(if (on) 200 else 600).start()
+        if (on) {
+            place()
+            if (!shown) { button.alpha = 0f; button.visibility = View.VISIBLE }
+            button.animate().alpha(1f).setDuration(200).withEndAction(null).start()
+        } else button.animate().alpha(0f).setDuration(250).withEndAction { if (!bright) button.visibility = View.GONE }.start()
     }
 
     /** Another file is opening. */
@@ -107,10 +117,12 @@ class TodayButton(context: Context, private val ui: Ui, private val onLeft: Bool
         button.requestLayout()
     }
 
-    private fun openList() {
+    /** The day's topics roll out of the button. */
+    fun openList() {
         val (day, topics) = listener.topics() ?: return
         removeCallbacks(restLater)
         button.animate().cancel()
+        place()
         button.alpha = 1f; button.visibility = View.VISIBLE; bright = true
         val now = listener.current()
         val rows = ui.column().apply { setPadding(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(8)) }
@@ -147,7 +159,6 @@ class TodayButton(context: Context, private val ui: Ui, private val onLeft: Bool
         val tall = box.measuredHeight
         addView(box, LayoutParams(width, tall, Gravity.BOTTOM or side()).apply { setMargins(ui.dp(EDGE), 0, ui.dp(EDGE), bottom) })
         panel = box
-        paint()
         // it rolls out of the button
         box.pivotY = tall.toFloat()
         box.pivotX = if (onLeft) ui.dp(SIZE) / 2f else width - ui.dp(SIZE) / 2f
@@ -160,9 +171,8 @@ class TodayButton(context: Context, private val ui: Ui, private val onLeft: Bool
     fun close(): Boolean {
         val box = panel ?: return false
         panel = null
-        paint()
         box.animate().scaleY(.05f).scaleX(.4f).alpha(0f).setDuration(160).withEndAction { (box.parent as? ViewGroup)?.removeView(box) }.start()
-        postDelayed(restLater, AFTER_CLOSE_MS)
+        letGo()
         listener.closed()
         return true
     }
@@ -186,8 +196,6 @@ class TodayButton(context: Context, private val ui: Ui, private val onLeft: Bool
     companion object {
         const val SIZE = 60
         const val EDGE = 18
-        /** While it only waits: over its own see-through colours, about a quarter of full. */
-        const val REST_ALPHA = .45f
         /** How long it stays after the reader stops skipping, at a day's start, and on the first opening of the day. */
         const val SKIP_MS = 4_000L
         const val DAY_START_MS = 6_000L

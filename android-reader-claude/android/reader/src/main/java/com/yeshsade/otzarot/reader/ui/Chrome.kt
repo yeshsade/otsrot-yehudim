@@ -26,6 +26,9 @@ import com.yeshsade.otzarot.reader.data.Settings
  * The reading screen's frame: the top bar, the toolbar and the page handle, together with the phone's own
  * bars, shown and hidden as one (owner's decisions 2026-10-14, "like MX Player"). While hidden, a thin
  * [InfoLine] can show the page, the battery and the time.
+ *
+ * Owner, 2026-12-27 ("בזמן הלימוד לא יהיה כלום"): while studying the screen is clean. A tap brings the buttons, a second
+ * one the frame as well, and the next clears it all; so do reading on and the set time.
  */
 class Chrome(
     private val window: Window,
@@ -47,20 +50,35 @@ class Chrome(
     }
 
     val mode: String = settings.frameMode
+    /** The frame is up. */
     var shown = true
+        private set
+    /** The buttons over the page are up (they are, whenever the frame is). */
+    var buttons = false
         private set
 
     /** Called after the frame starts showing or hiding. */
     var changed: () -> Unit = {}
 
-    /** The frame starts shown, then follows the mode. */
-    fun start() = show()
+    /** A clean screen, without a flash of the frame first; where the frame never hides, only the buttons are away. */
+    fun start() {
+        if (!FramePolicy.canHide(mode)) { show(); buttons = false; stop(); changed(); return }
+        (listOf(top, bottom) + faders).forEach { it.alpha = 0f; it.visibility = View.INVISIBLE }
+        hide()
+    }
+
+    /** A tap on the page: the buttons, then the frame too, then nothing. */
+    fun tapped() = when {
+        !buttons -> { buttons = true; schedule(); changed() }
+        !shown -> show()
+        else -> hide()
+    }
 
     /** All parts that come and go (for tests). */
     val parts get() = listOf(top, bottom) + faders
 
     fun show() {
-        shown = true
+        shown = true; buttons = true
         // smooth, a quarter of a second (owner's decision): bars slide back in and the handle fades in
         top.animateIn(); bottom.animateIn(); faders.forEach { it.animateIn() }
         info.animate().cancel()
@@ -72,7 +90,8 @@ class Chrome(
 
     fun hide() {
         main.removeCallbacks(hideLater)
-        if (!FramePolicy.canHide(mode)) return
+        buttons = false
+        if (!FramePolicy.canHide(mode)) { changed(); return }
         shown = false
         top.animateOut(translateY = -(top.height.toFloat()))
         bottom.animateOut(translateY = bottom.height.toFloat() + ((bottom.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0))
@@ -102,12 +121,9 @@ class Chrome(
             .withEndAction { if (!shown) visibility = View.INVISIBLE }.start()
     }
 
-    /** A tap on the page. */
-    fun toggle() = if (shown) hide() else show()
-
     /** The reader used the frame (a button, the handle): give it the full time again. */
     fun used() {
-        if (shown) schedule()
+        if (buttons) schedule()
     }
 
     /** Keeps the frame up while something needs it (a dialog, dragging the handle). */
@@ -119,7 +135,8 @@ class Chrome(
 
     private fun schedule() {
         main.removeCallbacks(hideLater)
-        val delay = FramePolicy.hideAfterMillis(mode, settings.frameSeconds) ?: return
+        // where the frame always stays, the buttons still go by themselves
+        val delay = FramePolicy.hideAfterMillis(if (FramePolicy.canHide(mode)) mode else FramePolicy.AUTO, settings.frameSeconds) ?: return
         main.postDelayed(hideLater, delay)
     }
 }

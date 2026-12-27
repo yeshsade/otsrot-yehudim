@@ -156,6 +156,7 @@
     <string name="folder_documents">Documents</string>
     <string name="folder_files_one">One file</string>
     <string name="folder_files">%1$d files</string>
+    <string name="study_options">Study options</string>
     <string name="today_topics">Today\'s topics</string>
     <string name="view_options">View options</string>
     <string name="view_night">Night</string>

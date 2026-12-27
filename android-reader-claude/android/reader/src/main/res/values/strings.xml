@@ -165,6 +165,7 @@
     <string name="folder_documents">מסמכים</string>
     <string name="folder_files_one">קובץ אחד</string>
     <string name="folder_files">%1$d קבצים</string>
+    <string name="study_options">אפשרויות לימוד</string>
     <string name="today_topics">נושאי היום</string>
     <!-- 2026-12-24: the arrow, the page modes, the themes and the page drawing. Approved: all that is written on the screen;
          DRAFT: view_options, zoom_in, zoom_out, pr_part_name (only read out for the blind) -->
