@@ -800,7 +800,8 @@ class LeanProbe : Instrumentation() {
             record("A tap on the page shows the frame, another tap hides it")
 
             // the page handle: holding less than the set time does nothing; holding longer moves through the document
-            onMainChecked { field<com.yeshsade.otzarot.reader.ui.Chrome>(reader, "chrome").show() }; SystemClock.sleep(500)
+            // time enough for a slow test phone: the frame must not go in the middle of the drag
+            s.frameSeconds = 30; onMainChecked { field<com.yeshsade.otzarot.reader.ui.Chrome>(reader, "chrome").show() }; SystemClock.sleep(500)
             val pages = v.pageCount
             val startPage = v.currentPage
             val c = scrubber.thumbCentre()
@@ -820,13 +821,14 @@ class LeanProbe : Instrumentation() {
                 // the thumb is where the finger is, not where the engine got to a moment ago
                 val tc = scrubber.thumbCentre(); val sl = IntArray(2); scrubber.getLocationInWindow(sl)
                 val off = kotlin.math.abs(tc[1] + sl[1] - yTo)
-                check(off < reader.resources.displayMetrics.density * 3) { "the handle is ${off}px away from the finger" }
+                check(off < reader.resources.displayMetrics.density * 3) { "the handle is ${off}px away from the finger (at ${tc[1] + sl[1]}, finger $yTo from $y0, fraction ${scrubber.fraction}, frame ${field<com.yeshsade.otzarot.reader.ui.Chrome>(reader, "chrome").shown}, header ${header.height}, height ${scrubber.height})" }
                 snapshot(reader, "chrome-handle.png")
             }
             touch(reader, MotionEvent.ACTION_UP, x, yTo)
             waitForIdleSync(); SystemClock.sleep(500)
             check(pages < 3 || v.currentPage > startPage) { "holding and dragging the handle did not move (page ${v.currentPage})" }
             record("The page handle moves only after being held (0.5 s), then jumps through the document (now page ${v.currentPage + 1} of $pages)")
+            s.frameSeconds = 3; onMainChecked { field<com.yeshsade.otzarot.reader.ui.Chrome>(reader, "chrome").show() }
             record("While dragging, the handle stays under the finger")
 
             // the handle reaches the bottom of the screen at the end of the document, and while the frame is
@@ -2110,7 +2112,10 @@ class LeanProbe : Instrumentation() {
             check(!shown()) { "shown while reading slowly" }
             record("Moving a few lines slowly does not bring it")
             settle(1500)
+            var from = 0f; onMain { from = v.currentYOffset }
+            val began = SystemClock.uptimeMillis()
             drag(.6f, 6, 12)
+            onMain { android.util.Log.i("LeanProbe", "throw: ${from - v.currentYOffset} px of ${v.height} in ${SystemClock.uptimeMillis() - began} ms") }
             waitFor("shown by a throw", 3_000) { shown() }
             record("A throw of the page brings it up")
             waitFor("gone after the throw", 20_000) { !shown() }
@@ -2404,10 +2409,10 @@ class LeanProbe : Instrumentation() {
                 onMainChecked { tag<View>("column_next")!!.performClick() }; settle(1500)
                 c = reader.reading.current!!; check(c.number == n && c.page == tefilot) { "went to $c" }
                 check(width(c) in .97f.rangeTo(1.03f)) { "column $n takes ${width(c)}" }
-                check(next() == if (n < 4) "הטור הבא" else null) { "at column $n: ${next()}" }
+                check(next() == if (n < 4) "הטור הבא" else "זוהר") { "at column $n: ${next()}" }
             }
             onMainChecked { snapshot(reader, "column-last.png") }
-            record("The button goes column by column, and after the last one of today it is gone")
+            record("The button goes column by column, and after the last one of today it takes the name of the next study")
             // two pages of one study
             val zohar = page("zohar"); go(zohar); panelTap("column_fit")
             repeat(3) { onMainChecked { tag<View>("column_next")!!.performClick() }; settle(1300) }
