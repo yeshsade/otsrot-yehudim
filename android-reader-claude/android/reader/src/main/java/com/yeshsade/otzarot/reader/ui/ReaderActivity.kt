@@ -73,7 +73,7 @@ class ReaderActivity : AppCompatActivity() {
         private set
     /** The pages move by themselves to a column: that is not the reader skipping. */
     private var selfMoving = false
-    private val sizeSettled = Runnable { if (!isDestroyed && pageCount > 0) reading.remember() }
+    private val sizeSettled = Runnable { if (!isDestroyed && pageCount > 0) { reading.remember(); maybeExplainHold() } }
     private var skip = com.yeshsade.otzarot.reader.data.SkipWatch()
     private val scroll = com.yeshsade.otzarot.reader.data.ScrollWatch()
     private var scrollShown = 0L
@@ -155,6 +155,7 @@ class ReaderActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        reading.endWatch()
         infoLine.listen(false)
         chrome.stop()
         super.onPause()
@@ -170,6 +171,7 @@ class ReaderActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         main.removeCallbacks(saveRunnable)
+        main.removeCallbacks(tapHintLater)
         // After the marks still waiting for the engine: a mark made after the last capture must not be lost
         // when the screen closes. The capture runs on the document's thread, in the background (review finding 6:
         // waiting for it here froze the screen for a moment on "back" right after a mark in a big booklet), and
@@ -441,17 +443,19 @@ class ReaderActivity : AppCompatActivity() {
             return true
         }
         if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) edgeStart = null
-        // three taps on a column spread it over the screen; the third is not a tap on the page as well
-        if (::reading.isInitialized && pageCount > 0 && viewPanel?.open != true && !todayButton.open) {
-            val at = IntArray(2); pdfView.getLocationInWindow(at)
-            if (reading.thirdTap(event, floatArrayOf(event.x - at[0], event.y - at[1])) && onPage(event)) {
-                val cancel = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_CANCEL }
-                super.dispatchTouchEvent(cancel)
-                cancel.recycle()
-                chrome.hide()
-                reading.fitTapped()
-                return true
-            }
+        // a long touch on a column spreads it over the screen; three taps, which did it before, explain that
+        if (::reading.isInitialized) {
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) { swallow = false; hint?.leave() }
+            if (swallow) return true
+            if (pageCount > 0 && viewPanel?.open != true && !todayButton.open) {
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) { heldX = event.x; heldY = event.y }
+                reading.watch(event, allowed = { reading.columns != null && onPage(event) }) { heldAt(heldX, heldY) }
+                if (reading.thirdTap(event) && onPage(event) && reading.columns?.at(pdfView.currentPage, 0f) != null) {
+                    cancelTouch(event.x, event.y)
+                    explainHold()
+                    return true
+                }
+            } else reading.endWatch()
         }
         return super.dispatchTouchEvent(event)
     }
@@ -473,8 +477,73 @@ class ReaderActivity : AppCompatActivity() {
         return (atTop && event.y < edgeTop) || (atBottom && event.y > height - edgeBottom)
     }
 
-    /** Not on a bar, a button or a bubble. */
-    private fun onPage(event: MotionEvent) = listOfNotNull(if (chrome.shown) header else null, if (chrome.shown) toolbar else null, offer,
+    private var swallow = false
+    private var heldX = 0f
+    private var heldY = 0f
+
+    /** The finger's touch ends here for the views; what is left of it does nothing. */
+    private fun cancelTouch(x: Float, y: Float) {
+        val now = android.os.SystemClock.uptimeMillis()
+        val cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, x, y, 0)
+        super.dispatchTouchEvent(cancel)
+        cancel.recycle()
+    }
+
+    /** A long touch on the page: its column over the whole screen (owner, 2026-12-29). */
+    private fun heldAt(x: Float, y: Float) {
+        if (isDestroyed || edgeSwipe || viewPanel?.open == true || todayButton.open) return
+        val at = IntArray(2); pdfView.getLocationInWindow(at)
+        cancelTouch(x, y)
+        swallow = true
+        when (reading.held(x - at[0], y - at[1])) {
+            ColumnReader.Held.FITTED -> { app.settings.holdDone = true; pdfView.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS) }
+            ColumnReader.Held.ALREADY -> app.settings.holdDone = true
+            ColumnReader.Held.NO_COLUMNS -> showOffer(getString(R.string.column_none), emptyList(), SOON_MS, "offer_column_none")
+            ColumnReader.Held.NOTHING -> {}
+        }
+    }
+
+    // ---------- the two explanations on the page (owner, 2026-12-31) ----------
+
+    /** The explanation on the page now (also for tests). */
+    var hint: Hint? = null
+        private set
+    private var holdExplained = false
+    private val tapHintLater = Runnable { explainTap() }
+
+    private fun quiet() = !isDestroyed && pageCount > 0 && hint?.shown != true && viewPanel?.open != true && !todayButton.open &&
+        lastProgress?.shown?.isShowing != true && hasWindowFocus()
+
+    private fun explainHold() {
+        hint?.leave()
+        hint = Hint(this, ui, getString(R.string.hint_hold), long = true).also { it.tag = "hint_hold"; it.show(frame) }
+    }
+
+    /** At the opening of a booklet, on its first page that has columns, until the reader did it once (three times at the most). */
+    private fun maybeExplainHold() {
+        val s = app.settings
+        if (holdExplained || rebuilt || s.holdDone || s.holdHints >= 3 || !quiet() || chrome.buttons) return
+        if (reading.current != null || reading.columns?.on(pdfView.currentPage).isNullOrEmpty()) return
+        holdExplained = true
+        s.holdHints++
+        explainHold()
+    }
+
+    /** Once, when the target button that showed at the opening has gone and the reader has never tapped the page. */
+    private fun explainTap() {
+        val s = app.settings
+        if (isDestroyed || s.tapDone) return
+        if (!quiet() || chrome.buttons || todayButton.shown || parsedMap == null && mapState == MapState.LOADING) { main.postDelayed(tapHintLater, 1500); return }
+        s.tapDone = true
+        hint = Hint(this, ui, getString(R.string.hint_tap), long = false).also { it.tag = "hint_tap"; it.show(frame) }
+    }
+
+    /** Not on a bar, a button, the handle, a bookmark or a bubble. */
+    private fun onPage(event: MotionEvent) = IntArray(2).let { at ->
+        // both lie exactly over the pages
+        pdfView.getLocationInWindow(at); val x = event.x - at[0]; val y = event.y - at[1]
+        bookmarks.hit(x, y) == null && !scrubber.holds(x, y)
+    } && listOfNotNull(if (chrome.shown) header else null, if (chrome.shown) toolbar else null, offer,
         reading.button, todayButton.findViewWithTag("today_button")).none { inside(it, event) }
 
     private fun inside(view: View, event: MotionEvent): Boolean {
@@ -650,6 +719,7 @@ class ReaderActivity : AppCompatActivity() {
         offer?.let { frame.removeView(it) }; offer = null
         bookmarks.clear()
         reading.columns = null
+        hint?.leave(); holdExplained = false
         todayButton.gone(); dayStarts = emptySet(); todayPage = -1; scroll.reset()
         // where every swipe is a page, one page is reading and two at once are not
         skip = com.yeshsade.otzarot.reader.data.SkipWatch(pages = if (app.settings.singlePage) 2 else 3)
@@ -799,6 +869,8 @@ class ReaderActivity : AppCompatActivity() {
                 readMap(target)
                 showPage(pdfView.currentPage)
                 bookmarks.load(pages)
+                main.removeCallbacks(tapHintLater)
+                if (!app.settings.tapDone) main.postDelayed(tapHintLater, TAP_HINT_MS)
                 app.io.execute { app.library.update(target.id) { it.copy(pages = pages, lastOpened = System.currentTimeMillis()) } }
             }
             .onPageChange { page, pages ->
@@ -851,6 +923,10 @@ class ReaderActivity : AppCompatActivity() {
                     // once the place the reader stopped at is shown: offer today's day if that is elsewhere
                     main.postDelayed({ if (!isDestroyed && doc?.id == target.id) offerToday(read) }, OFFER_DELAY_MS)
                     refreshProgressViews()
+                    main.postDelayed({ if (!isDestroyed && doc?.id == target.id) maybeExplainHold() }, HOLD_HINT_MS)
+                    // the list knows from it when the booklet's week is over
+                    val week = read.booklet.weekStart ?: ""
+                    app.io.execute { app.library.setWeeks(mapOf(target.id to week)) }
                 }
                 // the same file as last time: what is known about its boxes is used as is
                 val cached = cacheKey?.let { com.yeshsade.otzarot.reader.data.ProgressCache.load(this, target.id) }
@@ -1219,6 +1295,7 @@ class ReaderActivity : AppCompatActivity() {
                 return false
             }
             if (app.settings.dayNameWhen == "tap") dayName.touched()
+            app.settings.tapDone = true
             chrome.tapped(); return true
         }
         if (field.readOnly) return false
@@ -1304,7 +1381,7 @@ class ReaderActivity : AppCompatActivity() {
         lastMenu = Drawer.show(this, Ui(this, themed = true), target?.name, page,
             top = listOfNotNull(quick.takeIf { target != null }, AppMenu.rotationLock(this), files, goTo.takeIf { pageCount > 0 }),
             more = listOfNotNull(marks.takeIf { pageCount > 0 }, info.takeIf { target != null }),
-            pinned = listOf(AppMenu.settings(this)),
+            pinned = listOf(AppMenu.faq(this), AppMenu.settings(this)),
             progress = if (target != null) Drawer.ProgressButton(weekFraction()) { openProgress(ProgressScreen.Tab.PROGRESS) } else null)
         lastMenu?.dialog?.setOnDismissListener { chrome.used() }
     }
@@ -1492,6 +1569,8 @@ class ReaderActivity : AppCompatActivity() {
         const val OFFER_MS = 30_000L
         const val UNDO_OFFER_MS = 10_000L
         const val SOON_MS = 2_500L
+        const val HOLD_HINT_MS = 1_500L
+        const val TAP_HINT_MS = 4_000L
         const val BACK_DELAY_MS = 700L
         private val OFFER_IGNORE = Color.parseColor("#D9D6E3")
         private val OFFER_BG = Color.parseColor("#2E2A3D")

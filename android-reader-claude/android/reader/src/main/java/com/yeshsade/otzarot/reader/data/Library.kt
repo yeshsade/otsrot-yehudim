@@ -29,6 +29,8 @@ data class Doc(
     /** The app the file was opened from (its package, and its name as the phone shows it), for the folders view. */
     val app: String? = null,
     val appName: String? = null,
+    /** The Sunday of the booklet's week, by its map; "" — no booklet; null — not looked at yet. */
+    val week: String? = null,
 ) {
     enum class Kind { SOURCE, COPY }
 
@@ -43,7 +45,7 @@ data class Doc(
         put("identity", identity); put("originIdentity", originIdentity); put("kind", kind.name)
         sourceUri?.let { put("sourceUri", it) }
         put("size", size)
-        app?.let { put("app", it) }; appName?.let { put("appName", it) }
+        app?.let { put("app", it) }; appName?.let { put("appName", it) }; week?.let { put("week", it) }
     }
 
     companion object {
@@ -57,6 +59,7 @@ data class Doc(
             size = o.optLong("size"),
             app = if (o.has("app")) o.getString("app") else null,
             appName = if (o.has("appName")) o.getString("appName") else null,
+            week = if (o.has("week")) o.getString("week") else null,
         )
     }
 }
@@ -107,6 +110,14 @@ class Library(private val file: File) {
         list[i] = change(list[i])
         persist(list)
         list[i]
+    }
+
+    /** The weeks of booklets just looked at (id → week), written once for all of them. */
+    fun setWeeks(weeks: Map<String, String>) = synchronized(lock) {
+        val list = load()
+        var changed = false
+        for (i in list.indices) weeks[list[i].id]?.let { if (list[i].week != it) { list[i] = list[i].copy(week = it); changed = true } }
+        if (changed) persist(list)
     }
 
     fun remove(id: String) = synchronized(lock) {

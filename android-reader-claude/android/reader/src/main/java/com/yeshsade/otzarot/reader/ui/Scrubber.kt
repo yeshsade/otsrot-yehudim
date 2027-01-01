@@ -116,6 +116,9 @@ class Scrubber(
         else RectF(crossPos, along, crossPos + thumbThick, along + thumbLong)
     }
 
+    /** Whether a touch at this place takes hold of the handle. */
+    fun holds(x: Float, y: Float) = visibility == VISIBLE && RectF(thumbRect()).apply { inset(-touchSlack, -touchSlack) }.contains(x, y)
+
     private fun fractionAt(x: Float, y: Float): Float =
         (((if (horizontal) x else y) - grabOffset - trackStart) / trackLength).coerceIn(0f, 1f)
 
@@ -158,9 +161,7 @@ class Scrubber(
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                if (visibility != VISIBLE) return false
-                val hit = RectF(thumbRect()).apply { inset(-touchSlack, -touchSlack) }
-                if (!hit.contains(event.x, event.y)) return false
+                if (!holds(event.x, event.y)) return false
                 pressed = true
                 val r = thumbRect()
                 grabOffset = if (horizontal) event.x - r.left else event.y - r.top

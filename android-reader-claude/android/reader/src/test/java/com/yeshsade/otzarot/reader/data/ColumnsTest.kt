@@ -46,4 +46,29 @@ class ColumnsTest {
         assertEquals(StudySize(1.8f, .4f), StudySize.read(StudySize(1.8f, .4f).write()))
         assertNull(StudySize.read(null)); assertNull(StudySize.read("x")); assertNull(StudySize.read("0.5|0.5"))
     }
+
+    /** A page whose study begins in the middle of its second column: everything before that is last week's, in grey. */
+    private val grey = Columns(ProgressMap(emptyList(), emptyList(), listOf(
+        check("z", "sun", 5, 2, 1, 358f, 200f, 491f, 430f), check("z", "sun", 5, 3, 1, 180f, 40f, 313f, 300f),
+        check("z", "mon", 6, 1, 1, 500f, 40f, 633f, 430f), check("z", "mon", 6, 2, 1, 358f, 40f, 491f, 430f), check("z", "mon", 6, 4, 1, 40f, 40f, 170f, 430f))))
+
+    @Test fun greyTextHasColumnsToo() {
+        val one = grey.at(5, 560f)!!
+        assertTrue(one.grey); assertEquals(1, one.number); assertEquals(40f, one.top); assertEquals("sun", one.dayId)
+        val two = grey.at(5, 400f)!!
+        assertFalse(two.grey); assertEquals(200f, two.top); assertEquals(40f, two.head)
+        // from the grey one on to the second; the week's study still begins at the second
+        assertEquals(two, grey.next(one)!!.column); assertEquals(two, grey.first("z", "sun")); assertEquals(listOf(2, 3), grey.on(5).map { it.number })
+        // after the study's last column today: no "next", though next week's grey stands there
+        assertNull(grey.next(grey.at(5, 250f)!!)); assertTrue(grey.at(5, 100f)!!.grey)
+    }
+
+    @Test fun goesBackAColumn() {
+        val two = grey.at(5, 400f)!!; val one = grey.at(5, 560f)!!
+        assertEquals(two, grey.previous(grey.at(5, 250f)!!)); assertEquals(one, grey.previous(two)); assertNull(grey.previous(one))
+        // to the page before, in the same study today
+        assertEquals(2, columns.previous(columns.on(6)[0])!!.number); assertEquals(5, columns.previous(columns.on(6)[0])!!.page)
+        // another study on the same page is not "before"
+        assertNull(columns.previous(columns.at(9, 250f)!!))
+    }
 }

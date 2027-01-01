@@ -207,4 +207,29 @@
     <!-- heard only with a screen reader; not yet approved by the owner -->
     <string name="column_unlock">פתיחת הנעילה לצדדים</string>
     <string name="column_lock">נעילה לצדדים</string>
+    <!-- heard only with a screen reader; not yet approved -->
+    <string name="column_previous">הטור הקודם</string>
+    <!-- 2026-12-31 and 2027-01-01: approved by the owner (the forms for a single file follow "קובץ אחד") -->
+    <string name="hint_hold">נגיעה ארוכה על טור מתאימה אותו למסך</string>
+    <string name="hint_tap">נגיעה על המסך מחזירה את הכפתורים</string>
+    <string name="old_delete_many">מחק %1$d קבצים משבועות קודמים</string>
+    <string name="old_delete_one">מחק קובץ אחד משבועות קודמים</string>
+    <string name="old_confirm_many">למחוק %1$d קבצים משבועות קודמים?</string>
+    <string name="old_confirm_one">למחוק קובץ אחד משבועות קודמים?</string>
+    <string name="old_confirm_note">הקבצים יימחקו לתמיד.</string>
+    <string name="drawer_faq">שאלות ותשובות</string>
+    <string name="faq_touch_q">תעשה לי סדר בנגיעות על המסך</string>
+    <string name="faq_touch_a"><b>נגיעה</b> – הכפתורים מופיעים.\n<b>עוד נגיעה</b> – מופיעה גם המסגרת.\n<b>נגיעה שלישית</b> – הכול נעלם.\n<b>נגיעה ארוכה על טור</b> – מתאימה אותו למסך.\n<b>נגיעה כפולה מהירה</b> – חוזרת לעמוד שלם.\n<b>שתי אצבעות</b> – הגדלה והקטנה.</string>
+    <string name="faq_bookmark_q">איך עובדת הסימנייה</string>
+    <string name="faq_bookmark_a"><b>נגיעה על סמל הסימנייה ◆ בסרגל בתחתית</b> – מוסיפה סימנייה לדף.\n<b>גרירת הסימנייה</b> – מזיזה אותה.\n<b>נגיעה ארוכה בסימנייה עצמה</b> – צבע, גודל והסרה.\n<b>נגיעה ארוכה על סמל הסימנייה ◆ בסרגל</b> – כל הסימניות.</string>
+    <string name="faq_grip_q">איך שולטים על ידית הגרירה</string>
+    <string name="faq_grip_a"><b>נגיעה ארוכה וגרירה</b> – מעבר מהיר בין עמודים.\n<b>לשנות צד, זמן לחיצה ומתי היא מופיעה</b> – הגדרות › מסך הקריאה › דפדוף › ידית הדפדוף.</string>
+    <string name="faq_handle_q">הידית בצד המסך זזה לי בלי כוונה</string>
+    <string name="faq_handle_a">אין בעיה. משנים בהגדרות.\nהמסלול המלא: הגדרות › מסך הקריאה › דפדוף › ידית הדפדוף › זמן לחיצה. אפשר להאריך את הזמן שצריך ללחוץ על הידית לפני שהיא זזה, למשל לשנייה.</string>
+    <string name="faq_awake_q">המסך נכבה לי באמצע הלימוד</string>
+    <string name="faq_awake_a">אין בעיה. משנים בהגדרות.\nהמסלול המלא: הגדרות › מסך ותצוגה › כיבוי המסך בזמן קריאה. אפשר לבחור „דולק עד יציאה מהאפליקציה”, ואז המסך לא ייכבה כל עוד האפליקציה פתוחה.</string>
+    <string name="faq_frame_q">הפסים למעלה ולמטה מציקים לי</string>
+    <string name="faq_frame_a">אין בעיה. משנים בהגדרות.\nהמסלול המלא: הגדרות › מסך ותצוגה › הסתרת מסגרת באופן אוטומטי. אפשר לבחור „נעלמת לבד אחרי” ולקצר את הזמן, למשל ל־3 שניות. אפשר גם לבחור „מופיעה ונעלמת בנגיעה”, ואז נגיעה בדף מסתירה אותם.</string>
+    <string name="faq_rotation_q">המסך מסתובב לי כשאני שוכב או מטה את הטלפון</string>
+    <string name="faq_rotation_a">אין בעיה. אפשר לנעול את הסיבוב.\nהדרך המהירה: ☰ › נעילת סיבוב המסך.\nאו בהגדרות. המסלול המלא: הגדרות › מסך ותצוגה › סיבוב המסך › „לנעול בכיוון הנוכחי”.</string>
 </resources>

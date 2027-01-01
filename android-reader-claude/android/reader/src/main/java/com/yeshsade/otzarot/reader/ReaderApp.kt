@@ -38,6 +38,8 @@ class ReaderApp : Application() {
     val readers = HashMap<String, com.yeshsade.otzarot.reader.ui.ReaderActivity>()
     /** Work that must not wait behind saves and scans: covers. */
     val quick: ExecutorService = Executors.newFixedThreadPool(2)
+    /** Looking in the files for the week of each booklet: slow, and never in the way of anything else. */
+    val weeks: ExecutorService = Executors.newSingleThreadExecutor()
     /** Small covers already decoded (doc id → bitmap), so returning to the list does not decode them again. */
     val covers = object : android.util.LruCache<String, android.graphics.Bitmap>(16 * 1024 * 1024) {
         override fun sizeOf(key: String, value: android.graphics.Bitmap) = value.byteCount

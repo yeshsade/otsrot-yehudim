@@ -195,4 +195,27 @@
     <string name="column_next_page">Next page</string>
     <string name="column_unlock">Let the page move sideways</string>
     <string name="column_lock">Hold the page sideways</string>
+    <string name="column_previous">Previous column</string>
+    <string name="hint_hold">A long touch on a column fits it to the screen</string>
+    <string name="hint_tap">A touch on the screen brings the buttons back</string>
+    <string name="old_delete_many">Delete %1$d files from past weeks</string>
+    <string name="old_delete_one">Delete one file from past weeks</string>
+    <string name="old_confirm_many">Delete %1$d files from past weeks?</string>
+    <string name="old_confirm_one">Delete one file from past weeks?</string>
+    <string name="old_confirm_note">The files will be deleted for good.</string>
+    <string name="drawer_faq">Questions and answers</string>
+    <string name="faq_touch_q">What does each touch on the screen do?</string>
+    <string name="faq_touch_a"><b>A touch</b> – the buttons appear.\n<b>Another touch</b> – the frame appears too.\n<b>A third touch</b> – everything goes away.\n<b>A long touch on a column</b> – fits it to the screen.\n<b>A quick double touch</b> – back to the whole page.\n<b>Two fingers</b> – larger and smaller.</string>
+    <string name="faq_bookmark_q">How does the bookmark work?</string>
+    <string name="faq_bookmark_a"><b>A touch on the bookmark symbol ◆ in the bottom bar</b> – adds a bookmark to the page.\n<b>Dragging the bookmark</b> – moves it.\n<b>A long touch on the bookmark itself</b> – colour, size and removal.\n<b>A long touch on the bookmark symbol ◆ in the bar</b> – all the bookmarks.</string>
+    <string name="faq_grip_q">How do I control the page handle?</string>
+    <string name="faq_grip_a"><b>A long touch and a drag</b> – moves quickly between pages.\n<b>Its side, its hold time and when it appears</b> – in the settings, under the page handle.</string>
+    <string name="faq_handle_q">The handle at the side moves by accident</string>
+    <string name="faq_handle_a">No problem. In the settings, under the page handle, the hold time can be made longer, for example one second.</string>
+    <string name="faq_awake_q">The screen turns off while I am learning</string>
+    <string name="faq_awake_a">No problem. In the settings, under the screen timeout while reading, choose to keep it on until leaving the app.</string>
+    <string name="faq_frame_q">The bars at the top and the bottom are in my way</string>
+    <string name="faq_frame_a">No problem. In the settings, under hiding the frame, the time can be made shorter, for example 3 seconds, or the frame can come and go with a touch.</string>
+    <string name="faq_rotation_q">The screen turns when I lie down or tilt the phone</string>
+    <string name="faq_rotation_a">No problem. The quick way: ☰ › lock screen rotation. It is in the settings too.</string>
 </resources>

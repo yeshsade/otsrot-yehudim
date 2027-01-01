@@ -74,6 +74,7 @@ class LeanProbe : Instrumentation() {
         if (mode == "looks") { looks(); return }
         if (mode == "pages") { pages(); return }
         if (mode == "column") { column(); return }
+        if (mode == "week") { week(); return }
         val result = Bundle()
         try {
             waitFor("app start", 60_000) { runCatching { app.settings; app.library; true }.getOrDefault(false) }
@@ -2415,8 +2416,9 @@ class LeanProbe : Instrumentation() {
             record("The button goes column by column, and after the last one of today it takes the name of the next study")
             // two pages of one study
             val zohar = page("zohar"); go(zohar); panelTap("column_fit")
-            repeat(3) { onMainChecked { tag<View>("column_next")!!.performClick() }; settle(1300) }
-            check(next() == "העמוד הבא" && !reader.reading.ended) { "button: ${next()}, ended ${reader.reading.ended}" }
+            // (this week's study may begin after a grey column)
+            repeat(3) { if (next() != "העמוד הבא") onMainChecked { tag<View>("column_next")!!.performClick() }; settle(1300) }
+            check(next() == "העמוד הבא") { "button: ${next()}, ended ${reader.reading.ended}" }
             onMainChecked { snapshot(reader, "column-next-page.png"); tag<View>("column_next")!!.performClick() }; settle(2000)
             check(reader.reading.current.let { it?.number == 1 && it.page != zohar }) { "went to ${reader.reading.current}" }
             record("After the last column of a page: \"העמוד הבא\", to the first column of the next one")
@@ -2426,13 +2428,43 @@ class LeanProbe : Instrumentation() {
             fun taps(n: Int) { var x = 0f; var y = 0f; onMain { val b = v.frameRectToView(halakhot, android.graphics.RectF(second.left, second.top, second.right, second.bottom))!!; x = b.centerX(); y = b.top + b.height() * .3f }
                 onMainChecked { val t = SystemClock.uptimeMillis(); val at = IntArray(2); v.getLocationInWindow(at)
                     for (i in 0 until n) for ((a, d) in listOf(MotionEvent.ACTION_DOWN to 0, MotionEvent.ACTION_UP to 30)) { val e = MotionEvent.obtain(t + i * 120, t + i * 120 + d, a, x + at[0], y + at[1], 0); reader.dispatchTouchEvent(e); e.recycle() } } }
+            fun hold(c: com.yeshsade.otzarot.reader.data.Columns.Column, y: Float) { var px = 0f; var py = 0f
+                onMainChecked { val b = v.frameRectToView(c.page, android.graphics.RectF(c.left, y, c.right, y + 1))!!; val at = IntArray(2); v.getLocationInWindow(at); px = b.centerX() + at[0]; py = b.top + at[1]
+                    val t = SystemClock.uptimeMillis(); val e = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, px, py, 0); reader.dispatchTouchEvent(e); e.recycle() }
+                SystemClock.sleep(1500)
+                onMainChecked { val t = SystemClock.uptimeMillis(); val e = MotionEvent.obtain(t - 1500, t, MotionEvent.ACTION_UP, px, py, 0); reader.dispatchTouchEvent(e); e.recycle() } }
             var ticks = 0; onMain { ticks = field<HashMap<String, Boolean>>(reader, "ticked").count { it.value } }
-            taps(3); settle(2000)
-            check(reader.reading.current == second) { "three taps gave ${reader.reading.current}" }
+            hold(second, second.top + 100); settle(1500)
+            check(reader.reading.current == second && s.holdDone) { "a long touch gave ${reader.reading.current}" }
             check(width(second) in .97f.rangeTo(1.03f))
-            onMain { check(field<HashMap<String, Boolean>>(reader, "ticked").count { it.value } == ticks) }
-            onMainChecked { snapshot(reader, "column-taps.png") }
-            record("Three taps spread the column under the finger")
+            onMain { check(field<HashMap<String, Boolean>>(reader, "ticked").count { it.value } == ticks && !field<com.yeshsade.otzarot.reader.ui.Chrome>(reader, "chrome").buttons) }
+            onMainChecked { snapshot(reader, "column-hold.png") }
+            record("A long touch spreads the column under the finger, marks nothing and brings no buttons")
+            var before = 0f; onMain { before = v.currentYOffset }
+            hold(second, second.top + 60); settle(800)
+            onMain { check(Math.abs(v.currentYOffset - before) < 2 && reader.reading.current == second) { "a second long touch moved the page" } }
+            record("A long touch on a column that fills the screen does nothing")
+            taps2@ run { go(halakhot); taps(3); settle(1200)
+                onMain { check(reader.reading.current == null && reader.hint?.shown == true && reader.hint?.tag == "hint_hold") { "three taps: ${reader.reading.current}, hint ${reader.hint?.tag}" }; snapshot(reader, "hint-hold.png") } }
+            record("Three taps only explain the long touch")
+            // grey text of last week: the first column and half of the second
+            go(zohar)
+            val greyOne = columns.at(zohar, 560f)!!; check(greyOne.grey) { "no grey column: $greyOne" }
+            hold(greyOne, 200f); settle(1800)
+            check(reader.reading.current == greyOne) { "grey: ${reader.reading.current}" }
+            onMainChecked { snapshot(reader, "grey-1.png"); v.moveTo(v.currentXOffset, v.currentYOffset - v.height * .5f); v.loadPages(); reader.reading.follow() }; settle(1500)
+            check(reader.reading.current == greyOne) { "it ran away to ${reader.reading.current}" }
+            onMain { check(tag<View>("column_previous")!!.visibility == View.GONE) { "an arrow back at the first column" } }
+            onMainChecked { tag<View>("column_next")!!.performClick() }; settle(1800)
+            check(reader.reading.current!!.let { it.number == 2 && !it.grey })
+            onMain { val c = reader.reading.current!!; val t = v.frameRectToView(c.page, android.graphics.RectF(c.left, c.head, c.right, c.bottom))!!.top; check(t > 0 && t < v.height * .25f) { "the head is at $t" }; snapshot(reader, "grey-2.png") }
+            SystemClock.sleep(1500); check(reader.reading.current!!.number == 2)
+            record("The grey column can be read whole, and \"הטור הבא\" leads to the head of the second one")
+            onMainChecked { check(tag<View>("column_previous")!!.visibility == View.VISIBLE); tag<View>("column_next")!!.performClick() }; settle(1500)
+            check(reader.reading.current!!.number == 3)
+            onMainChecked { tag<View>("column_previous")!!.performClick() }; settle(1800)
+            onMain { val c = reader.reading.current!!; check(c.number == 2 && reader.reading.ended) { "back to $c, ended ${reader.reading.ended}" }; snapshot(reader, "previous.png") }
+            record("The small arrow goes back to the end of the previous column")
             go(halakhot); taps(2); settle(1500)
             onMain { check(reader.reading.current == null && v.zoom > 1.2f) { "two taps: ${reader.reading.current}, ${v.zoom}" } }
             record("Two taps still only enlarge")
@@ -2457,6 +2489,61 @@ class LeanProbe : Instrumentation() {
         } catch (error: Throwable) {
             result.putString("stream", "FAILED after $passed checks: ${error.stackTraceToString()}")
             finish(Activity.RESULT_CANCELED, result)
+        }
+    }
+
+    /** 0.3.5: the two explanations, old booklets in the list, and the questions. "file": this week's booklet; "paths": it and old ones. */
+    private fun week() {
+        val result = Bundle()
+        try {
+            fresh(); val s = app.settings
+            fun settle(ms: Long = 2000) { SystemClock.sleep(ms); waitForIdleSync() }
+            s.holdHints = 0; s.holdDone = false; s.tapDone = false; s.oldIgnoredWeek = -1
+            val paths = arguments("paths")!!.split(',')
+            val left = java.util.concurrent.CountDownLatch(paths.size)
+            android.media.MediaScannerConnection.scanFile(targetContext, paths.toTypedArray(), null) { _, _ -> left.countDown() }
+            left.await(60, java.util.concurrent.TimeUnit.SECONDS)
+            app.library.all().forEach { app.library.remove(it.id) }; app.scanDue = true
+            val lib = startActivitySync(Intent(targetContext, LibraryActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).putExtra(LibraryActivity.EXTRA_STAY, true)) as LibraryActivity
+            fun <T : View> tag(t: String): T? = lib.window.decorView.findViewWithTag(t)
+            waitFor("weeks read", 90_000) { app.library.all().let { a -> a.size >= 3 && a.all { it.week != null } } }; settle(4000)
+            val old = app.library.all().filter { it.name.contains("old") }
+            onMainChecked { snapshot(lib, "old-list.png")
+                check(tag<android.widget.TextView>("old_delete")!!.text.toString() == "מחק 2 קבצים משבועות קודמים") { tag<android.widget.TextView>("old_delete")?.text ?: "no line" }
+                old.forEach { check(tag<View>("old_" + it.id)?.visibility == View.VISIBLE) { "no mark under ${it.name}" } }
+                app.library.all().filter { it !in old }.forEach { check(tag<View>("old_" + it.id)?.visibility != View.VISIBLE) { "a mark under ${it.name}" } } }
+            record("Two booklets of past weeks are marked, and the line under the list counts them")
+            onMainChecked { tag<View>("old_delete")!!.performClick() }; settle()
+            onMainChecked { snapshotView(lib.lastDialog!!.window!!.decorView, "old-ask.png"); lib.lastAsk!!.no!!.performClick() }; settle()
+            check(old.all { File(Uri.parse(it.uri).path!!).exists() })
+            onMainChecked { tag<View>("old_ignore")!!.performClick() }; settle()
+            onMainChecked { check(tag<View>("old_bar")!!.visibility == View.GONE && tag<View>("old_" + old[0].id)!!.visibility == View.VISIBLE) }
+            record("\"ביטול\" deletes nothing; \"התעלם\" takes the line away and leaves the marks")
+            s.oldIgnoredWeek = -1; refreshList(lib); settle(3000)
+            onMainChecked { tag<View>("old_delete")!!.performClick() }; settle()
+            onMainChecked { lib.lastAsk!!.yes.performClick() }; settle(4000)
+            check(old.none { File(Uri.parse(it.uri).path!!).exists() } && app.library.all().none { it.name.contains("old") } && app.library.all().any { it.name.contains("now") })
+            onMainChecked { check(tag<View>("old_bar")!!.visibility == View.GONE) }
+            record("\"מחיקה\" deletes the old ones only")
+            // questions
+            val faq = startActivitySync(Intent(targetContext, com.yeshsade.otzarot.reader.ui.FaqActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); settle()
+            onMainChecked { for (k in listOf("touch", "bookmark", "grip")) faq.window.decorView.findViewWithTag<View>("faq_$k").performClick() }; settle()
+            onMainChecked { snapshot(faq, "faq.png"); check(faq.window.decorView.findViewWithTag<View>("faq_answer_touch").visibility == View.VISIBLE); faq.finish() }; settle()
+            record("The questions open under a tap")
+            // the explanations, on the first page that has columns
+            val reader = openDoc(); waitLoaded(reader); val v = pdfView(reader)
+            waitFor("the map", 60_000) { reader.reading.columns != null }
+            onMainChecked { v.jumpTo(2, false) }
+            waitFor("the long touch explained", 30_000) { var on = false; onMain { on = reader.hint?.shown == true && reader.hint?.tag == "hint_hold" }; on }; settle(700)
+            onMainChecked { snapshot(reader, "week-hold.png") }; check(s.holdHints == 1)
+            waitFor("the tap explained", 60_000) { var on = false; onMain { on = reader.hint?.shown == true && reader.hint?.tag == "hint_tap" }; on }; settle(700)
+            onMainChecked { snapshot(reader, "week-tap.png") }
+            record("The long touch is explained first, and the tap only after the target button has gone")
+            onMainChecked { reader.finish() }
+            result.putString("stream", "Passed $passed checks.\n"); finish(Activity.RESULT_OK, result)
+        } catch (error: Throwable) {
+            result.putString("stream", "FAILED after $passed checks: ${error.stackTraceToString()}"); finish(Activity.RESULT_CANCELED, result)
         }
     }
 

@@ -115,6 +115,23 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(SORT_REVERSED, false)
         set(v) = prefs.edit().putBoolean(SORT_REVERSED, v).apply()
     val sortOrder get() = SortOrder.restore(sort, sortReversed)
+    // ---------- the two explanations on the page (owner, 2026-12-31) ----------
+    /** The long touch: at each opening of a booklet until the reader did it once, three times at the most. */
+    var holdHints: Int
+        get() = prefs.getInt(HOLD_HINTS, 0)
+        set(v) = prefs.edit().putInt(HOLD_HINTS, v).apply()
+    var holdDone: Boolean
+        get() = prefs.getBoolean(HOLD_DONE, false)
+        set(v) = prefs.edit().putBoolean(HOLD_DONE, v).apply()
+    /** The tap that brings the buttons: once, and never to someone who tapped by himself. */
+    var tapDone: Boolean
+        get() = prefs.getBoolean(TAP_DONE, false)
+        set(v) = prefs.edit().putBoolean(TAP_DONE, v).apply()
+    /** "התעלם" under the list: the line about old booklets stays away until this week (its Sunday, as an epoch day) is over. */
+    var oldIgnoredWeek: Long
+        get() = prefs.getLong(OLD_IGNORED, -1)
+        set(v) = prefs.edit().putLong(OLD_IGNORED, v).apply()
+
     /** "בחר מראה" was shown once, at the first opening (owner, 2026-12-25). */
     var lookAsked: Boolean
         get() = prefs.getBoolean(LOOK_ASKED, false)
@@ -249,6 +266,10 @@ class Settings(context: Context) {
         const val SORT_REVERSED = "sort_reversed"
         const val LIBRARY_FOLDERS = "library_folders"
         const val LOOK_ASKED = "look_asked"
+        const val HOLD_HINTS = "hold_hints"
+        const val HOLD_DONE = "hold_done"
+        const val TAP_DONE = "tap_done"
+        const val OLD_IGNORED = "old_ignored_week"
         const val OPENED_ON = "opened_on"
         const val BM_HINT_NEVER = "bookmark_hint_never"
     }

@@ -176,6 +176,8 @@ class LibraryActivity : AppCompatActivity() {
             addView(stack)
         }
         root.addView(refresher, LinearLayout.LayoutParams(-1, 0, 1f))
+        oldBar = ui.row().apply { visibility = View.GONE; tag = "old_bar" }
+        root.addView(oldBar, LinearLayout.LayoutParams(-1, -2))
 
         ui.install(this, root, header)
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
@@ -317,7 +319,7 @@ class LibraryActivity : AppCompatActivity() {
     private fun openMenu() {
         lastMenu = Drawer.show(this, ui, null, null,
             top = listOf(AppMenu.rotationLock(this), AppMenu.folders(this)),
-            more = emptyList(), pinned = listOf(AppMenu.settings(this)))
+            more = emptyList(), pinned = listOf(AppMenu.faq(this), AppMenu.settings(this)))
     }
 
     /** The day the list was last drawn: after midnight "today"/"yesterday" labels must be redrawn. */
@@ -403,9 +405,11 @@ class LibraryActivity : AppCompatActivity() {
         // while searching only what was found shows
         val read = if (query.isEmpty()) RecentlyRead.of(all) else emptyList()
         fillRecents(read)
+        thisWeek = com.yeshsade.otzarot.reader.data.OldBooklets.now()
+        fillOldBar(if (query.isEmpty()) all.filter(::old) else emptyList())
         val rows = mutableListOf<Row>()
         if (!recentsFixed && read.isNotEmpty()) rows += Row.Recents
-        if (settings.libraryFolders && query.isEmpty()) rows += folderRows(docs) else docs.mapTo(rows) { Row.File(it) }
+        if (settings.libraryFolders && query.isEmpty()) rows += folderRows(docs) else docs.mapTo(rows) { Row.File(it, old = old(it)) }
         // Only cards whose document changed are redrawn (coming back from reading usually changes one).
         // at the top the list stays at its top: a file that just came is seen, not left above the screen
         val atTop = !list.canScrollVertically(-1)
@@ -432,12 +436,12 @@ class LibraryActivity : AppCompatActivity() {
             val next = groups.getOrNull(i + 1)
             val line = at.whatsApp && next != null
             rows += Row.Folder(at, group.docs.size, open, showParent = at.name in twice, divider = !open && !line && next != null && next.place.key != openFolder)
-            if (open) group.docs.forEachIndexed { n, doc -> rows += Row.File(doc, inFolder = true, last = n == group.docs.lastIndex) }
+            if (open) group.docs.forEachIndexed { n, doc -> rows += Row.File(doc, inFolder = true, last = n == group.docs.lastIndex, old = old(doc)) }
             // WhatsApp's folder stands apart from the others
             if (line) rows += Row.Line
         }
         // a file whose place is not known is simply a file, after the folders (owner, 2026-12-24)
-        docs.filter { place(it) == null }.mapTo(rows) { Row.File(it) }
+        docs.filter { place(it) == null }.mapTo(rows) { Row.File(it, old = old(it)) }
         return rows
     }
 
@@ -486,7 +490,7 @@ class LibraryActivity : AppCompatActivity() {
         /** The files read last, when they scroll with the list. */
         object Recents : Row()
         object Line : Row()
-        data class File(val doc: Doc, val inFolder: Boolean = false, val last: Boolean = false) : Row()
+        data class File(val doc: Doc, val inFolder: Boolean = false, val last: Boolean = false, val old: Boolean = false) : Row()
         data class Folder(val place: FolderGroups.Place, val files: Int, val open: Boolean, val showParent: Boolean, val divider: Boolean) : Row()
 
         val id: String get() = when (this) {
@@ -612,6 +616,11 @@ class LibraryActivity : AppCompatActivity() {
                 if (doc.pages > 0) getString(R.string.library_pages, receivedLabel(doc.receivedAt), doc.pages) else receivedLabel(doc.receivedAt)
             (texts.getChildAt(2) as TextView).text =
                 if (doc.lastOpened > 0) getString(R.string.library_continue, doc.page + 1) else getString(R.string.library_unread)
+            texts.getChildAt(3).apply {
+                visibility = if (row.old) View.VISIBLE else View.GONE
+                tag = "old_" + doc.id
+                setOnClickListener { confirmDelete(doc) }
+            }
             loadCover(doc, cover)
         }
     }
@@ -636,6 +645,17 @@ class LibraryActivity : AppCompatActivity() {
         text.addView(ui.label("", 17f, ui.colors.ink, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END })
         text.addView(ui.label("", 13f, ui.colors.muted).apply { setPadding(0, ui.dp(4), 0, 0) })
         text.addView(ui.label("", 13f, ui.colors.accent).apply { setPadding(0, ui.dp(2), 0, 0) })
+        // under a booklet whose week is over: a mark that offers to delete it (owner, 2026-12-29)
+        text.addView(ui.row().apply {
+            visibility = View.GONE
+            minimumHeight = ui.dp(44)
+            isClickable = true; isFocusable = true
+            contentDescription = getString(R.string.library_delete)
+            val red = if (ui.night) 0xFFFF8A80.toInt() else Messages.DANGER
+            addView(ImageView(this@LibraryActivity).apply { setImageResource(R.drawable.ic_trash); imageTintList = ColorStateList.valueOf(red) },
+                LinearLayout.LayoutParams(ui.dp(20), ui.dp(20)).apply { marginEnd = ui.dp(6) })
+            addView(ui.label(getString(R.string.action_delete), 14f, red, true))
+        }, LinearLayout.LayoutParams(-2, -2))
         card.addView(text, LinearLayout.LayoutParams(0, -2, 1f))
 
         card.addView(ImageButton(this).apply {
@@ -749,6 +769,82 @@ class LibraryActivity : AppCompatActivity() {
         lastDialog = lastAsk!!.dialog
     }
 
+    // ---------- booklets whose week is over (owner, 2026-12-29 / 2027-01-01) ----------
+
+    private lateinit var oldBar: LinearLayout
+    private var thisWeek = 0L
+    private fun old(doc: Doc) = com.yeshsade.otzarot.reader.data.OldBooklets.isOld(doc.week, thisWeek)
+
+    /** "מחק N קבצים משבועות קודמים · התעלם", on a strip of its own under the list, so it covers nothing. */
+    private fun fillOldBar(docs: List<Doc>) {
+        oldBar.visibility = if (docs.isEmpty() || app.settings.oldIgnoredWeek == thisWeek) View.GONE else View.VISIBLE
+        if (oldBar.visibility == View.GONE) return
+        oldBar.removeAllViews()
+        oldBar.background = ui.rounded(ui.colors.card, 18f, border = ui.colors.border, topOnly = true)
+        oldBar.setPadding(ui.dp(10), 0, ui.dp(10), 0)
+        fun button(text: String, ink: Int, bold: Boolean, name: String, action: () -> Unit) = ui.label(text, 15f, ink, bold).apply {
+            minimumHeight = ui.dp(52); setPadding(ui.dp(10), 0, ui.dp(10), 0)
+            isClickable = true; isFocusable = true; tag = name
+            setOnClickListener { action() }
+        }
+        val words = if (docs.size == 1) getString(R.string.old_delete_one) else getString(R.string.old_delete_many, docs.size)
+        oldBar.addView(button(words, if (ui.night) 0xFFFF8A80.toInt() else Messages.DANGER, true, "old_delete") { confirmDeleteOld(docs) }, LinearLayout.LayoutParams(0, -2, 1f))
+        oldBar.addView(button(getString(R.string.reader_ignore), ui.colors.muted, false, "old_ignore") { app.settings.oldIgnoredWeek = thisWeek; refresh() })
+    }
+
+    private fun confirmDeleteOld(docs: List<Doc>) {
+        val dialog = android.app.Dialog(this)
+        val sheet = Messages.sheet(ui)
+        val group = Messages.group(ui)
+        group.addView(Messages.header(ui, if (docs.size == 1) getString(R.string.old_confirm_one) else getString(R.string.old_confirm_many, docs.size), null, null))
+        val names = ui.column().apply { setPadding(ui.dp(22), 0, ui.dp(22), 0) }
+        docs.forEach { names.addView(ui.label(it.name, 15f, ui.colors.ink).apply { setPadding(0, ui.dp(4), 0, ui.dp(4)); textDirection = View.TEXT_DIRECTION_LOCALE }) }
+        // a long list scrolls inside the window
+        val rows = minOf(docs.size, 6)
+        group.addView(android.widget.ScrollView(this).apply { isScrollbarFadingEnabled = false; addView(names) },
+            LinearLayout.LayoutParams(-1, if (docs.size <= 4) -2 else ui.dp(34 * rows)))
+        group.addView(Messages.header(ui, null, null, getString(R.string.old_confirm_note)))
+        group.addView(Messages.divider(ui))
+        val yes = Messages.action(ui, getString(R.string.action_delete), if (ui.night) 0xFFFF8A80.toInt() else Messages.DANGER) { dialog.dismiss(); deleteOld(docs) }.apply { tag = "old_yes" }
+        group.addView(yes)
+        sheet.addView(group)
+        val no = Messages.cancel(ui, getString(R.string.action_cancel)) { dialog.dismiss() }
+        sheet.addView(no, Messages.gap(ui))
+        Messages.show(dialog, sheet, ui, cancelable = true)
+        lastDialog = dialog
+        lastAsk = Messages.Ask(dialog, yes, no)
+    }
+
+    private fun deleteOld(docs: List<Doc>) = app.saves.execute {
+        var failed = false
+        for (doc in docs) {
+            if (com.yeshsade.otzarot.reader.data.Files.deleteDocument(this, doc)) { app.library.remove(doc.id); forget(doc) } else failed = true
+        }
+        main.post {
+            if (isDestroyed) return@post
+            if (failed) Messages.notice(this, getString(R.string.library_delete_failed), long = true)
+            refresh()
+        }
+    }
+
+    /** Files never looked at: is there a booklet's map in them, and of which week. Each file is read for it once. */
+    private fun learnWeeks() {
+        if (learning) return
+        val unknown = app.library.all().filter { it.week == null }
+        if (unknown.isEmpty()) return
+        learning = true
+        app.weeks.execute {
+            for (some in unknown.chunked(20)) {
+                val found = some.mapNotNull { d -> com.yeshsade.otzarot.reader.data.OldBooklets.weekOf(this, Uri.parse(d.uri))?.let { d.id to it } }.toMap()
+                app.library.setWeeks(found)
+                if (isDestroyed) break
+                if (found.values.any { com.yeshsade.otzarot.reader.data.OldBooklets.isOld(it, thisWeek) }) main.post { if (!isDestroyed) refresh() }
+            }
+            main.post { learning = false }
+        }
+    }
+    private var learning = false
+
     /** A file name inside a sentence: kept in one piece, so an English name does not scramble the Hebrew around it. */
     private fun isolated(name: String) = androidx.core.text.BidiFormatter.getInstance().unicodeWrap(name)
 
@@ -832,6 +928,7 @@ class LibraryActivity : AppCompatActivity() {
                 loud = false
                 if (isDestroyed) return@post
                 if (changed || told) refresh()
+                learnWeeks()
                 if (!first) newFiles += intake.added
                 if (newFiles > 0) showNewFiles()
                 else if (told) showPill(getString(R.string.scan_done), PILL_DONE_MS)

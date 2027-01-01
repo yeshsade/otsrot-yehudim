@@ -25,6 +25,11 @@ object AppMenu {
         activity.startActivity(Intent(activity, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_FOLDERS, true))
     }
 
+    /** "שאלות ותשובות", above the settings (owner, 2026-12-02 / 31). */
+    fun faq(activity: Activity) = Drawer.Item(R.drawable.ic_help, activity.getString(R.string.drawer_faq), "menu_faq") {
+        activity.startActivity(Intent(activity, FaqActivity::class.java))
+    }
+
     fun settings(activity: Activity) = Drawer.Item(R.drawable.ic_settings, activity.getString(R.string.library_settings), "menu_settings") {
         activity.startActivity(Intent(activity, SettingsActivity::class.java))
     }
